@@ -16,10 +16,11 @@ const loadArrivalTimes = (getCdnConfig: CdnFetcher) => {
 };
 
 /**
- * When a cashOut in the currency usually arrives, as the texts that tell it take it: "within 5 minutes", "in less than a minute".
- * The bundled arrival times apply until the CDN gives its own.
+ * The sentence of the screen that tells when a cashOut in the currency usually arrives: the summary of the request, or its success
+ * screen. Each unit has a whole sentence, so translations can order it as their language needs. The bundled arrival times apply until
+ * the CDN gives its own.
  */
-export const useArrivalTime = (currency: MaybeRefOrGetter<string | undefined>) => {
+export const useArrivalTime = (currency: MaybeRefOrGetter<string | undefined>, screen: 'summary' | 'success') => {
     const { getCdnConfig, i18n } = useCoreContext();
     const arrivalTimes = ref<CashOutArrivalTimes>(LOCAL_ARRIVAL_TIMES);
 
@@ -31,8 +32,7 @@ export const useArrivalTime = (currency: MaybeRefOrGetter<string | undefined>) =
 
     return computed(() => {
         const arrivalTime = getArrivalTime(arrivalTimes.value, toValue(currency));
-        return 'count' in arrivalTime
-            ? i18n.get(arrivalTime.key, { values: { count: arrivalTime.count }, count: arrivalTime.count })
-            : i18n.get(arrivalTime.key);
+        const key = `cashOut.request.${screen}.arrivalTime.${arrivalTime.unit}` as const;
+        return 'count' in arrivalTime ? i18n.get(key, { values: { count: arrivalTime.count }, count: arrivalTime.count }) : i18n.get(key);
     });
 };

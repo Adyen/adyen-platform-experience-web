@@ -15,9 +15,9 @@ vi.mock('@integration-components/core/vue', () => ({
     useCoreContext: () => core,
 }));
 
-const renderArrivalTime = (currency = ref<string | undefined>('EUR')) => {
+const renderArrivalTime = (currency = ref<string | undefined>('EUR'), screen: 'summary' | 'success' = 'summary') => {
     const scope = effectScope();
-    const arrivalTime = scope.run(() => useArrivalTime(currency))!;
+    const arrivalTime = scope.run(() => useArrivalTime(currency, screen))!;
     return { arrivalTime, currency, stop: () => scope.stop() };
 };
 
@@ -32,7 +32,7 @@ describe('useArrivalTime', () => {
         core.getCdnConfig!.mockResolvedValue({ defaultDuration: 'PT30M', durationByCurrency: { EUR: 'PT2H' } });
         const { arrivalTime, stop } = renderArrivalTime();
 
-        await vi.waitFor(() => expect(arrivalTime.value).toBe('cashOut.common.arrivalTime.withinHours {"count":2} count=2'));
+        await vi.waitFor(() => expect(arrivalTime.value).toBe('cashOut.request.summary.arrivalTime.withinHours {"count":2} count=2'));
 
         stop();
     });
@@ -41,7 +41,16 @@ describe('useArrivalTime', () => {
         core.getCdnConfig!.mockResolvedValue({ defaultDuration: 'PT30M', durationByCurrency: { EUR: 'PT30S' } });
         const { arrivalTime, stop } = renderArrivalTime();
 
-        await vi.waitFor(() => expect(arrivalTime.value).toBe('cashOut.common.arrivalTime.lessThanAMinute'));
+        await vi.waitFor(() => expect(arrivalTime.value).toBe('cashOut.request.summary.arrivalTime.lessThanAMinute'));
+
+        stop();
+    });
+
+    test('should tell the arrival time as the sentence of the success screen', async () => {
+        core.getCdnConfig!.mockResolvedValue({ defaultDuration: 'PT30M', durationByCurrency: { EUR: 'PT2H' } });
+        const { arrivalTime, stop } = renderArrivalTime(ref('EUR'), 'success');
+
+        await vi.waitFor(() => expect(arrivalTime.value).toBe('cashOut.request.success.arrivalTime.withinHours {"count":2} count=2'));
 
         stop();
     });
@@ -51,7 +60,7 @@ describe('useArrivalTime', () => {
         core.getCdnConfig!.mockReturnValue(new Promise(() => {}));
         const { arrivalTime, stop } = renderArrivalTime();
 
-        expect(arrivalTime.value).toBe('cashOut.common.arrivalTime.withinMinutes {"count":5} count=5');
+        expect(arrivalTime.value).toBe('cashOut.request.summary.arrivalTime.withinMinutes {"count":5} count=5');
 
         stop();
     });
@@ -63,7 +72,7 @@ describe('useArrivalTime', () => {
 
         currency.value = 'SEK';
 
-        expect(arrivalTime.value).toBe('cashOut.common.arrivalTime.withinMinutes {"count":30} count=30');
+        expect(arrivalTime.value).toBe('cashOut.request.summary.arrivalTime.withinMinutes {"count":30} count=30');
 
         stop();
     });
@@ -74,7 +83,7 @@ describe('useArrivalTime', () => {
 
         await new Promise(resolve => setTimeout(resolve));
 
-        expect(arrivalTime.value).toBe('cashOut.common.arrivalTime.withinMinutes {"count":5} count=5');
+        expect(arrivalTime.value).toBe('cashOut.request.summary.arrivalTime.withinMinutes {"count":5} count=5');
 
         stop();
     });
@@ -83,7 +92,7 @@ describe('useArrivalTime', () => {
         delete core.getCdnConfig;
         const { arrivalTime, stop } = renderArrivalTime(ref('USD'));
 
-        expect(arrivalTime.value).toBe('cashOut.common.arrivalTime.withinMinutes {"count":5} count=5');
+        expect(arrivalTime.value).toBe('cashOut.request.summary.arrivalTime.withinMinutes {"count":5} count=5');
 
         stop();
     });
@@ -101,12 +110,12 @@ describe('useArrivalTime', () => {
         stopSuccessScreen();
     });
 
-    // With the real translations: the phrase of each unit, its singular and plural forms, and the sentences that take it.
+    // With the real translations: the sentence of each unit, in its singular and plural forms, for both screens.
     describe('Texts', () => {
         const { i18n } = new Localization();
-        const arrivalTimeFor = async (duration: string) => {
+        const arrivalTimeFor = async (duration: string, screen: 'summary' | 'success') => {
             core.getCdnConfig!.mockResolvedValue({ defaultDuration: 'PT30M', durationByCurrency: { EUR: duration } });
-            const { arrivalTime, stop } = renderArrivalTime();
+            const { arrivalTime, stop } = renderArrivalTime(ref('EUR'), screen);
             await new Promise(resolve => setTimeout(resolve));
             const text = arrivalTime.value;
             stop();
@@ -118,35 +127,27 @@ describe('useArrivalTime', () => {
         });
 
         test.each([
-            ['PT30S', 'in less than a minute'],
-            ['PT1M', 'within 1 minute'],
-            ['PT5M', 'within 5 minutes'],
-            ['PT1H', 'within 1 hour'],
-            ['PT2H', 'within 2 hours'],
-            ['P1D', 'within 1 day'],
-            ['P3D', 'within 3 days'],
-        ])('should tell %s as "%s"', async (duration, text) => {
-            expect(await arrivalTimeFor(duration)).toBe(text);
-        });
-
-        test.each([
-            ['PT5M', 'Your money usually arrives within 5 minutes. Some transfers may take longer.'],
-            ['PT1M', 'Your money usually arrives within 1 minute. Some transfers may take longer.'],
             ['PT30S', 'Your money usually arrives in less than a minute. Some transfers may take longer.'],
-        ])('should fit %s into the summary', async (duration, text) => {
-            const arrivalTime = await arrivalTimeFor(duration);
-
-            expect(i18n.get('cashOut.request.summary.description', { values: { arrivalTime } })).toBe(text);
+            ['PT1M', 'Your money usually arrives within 1 minute. Some transfers may take longer.'],
+            ['PT5M', 'Your money usually arrives within 5 minutes. Some transfers may take longer.'],
+            ['PT1H', 'Your money usually arrives within 1 hour. Some transfers may take longer.'],
+            ['PT2H', 'Your money usually arrives within 2 hours. Some transfers may take longer.'],
+            ['P1D', 'Your money usually arrives within 1 day. Some transfers may take longer.'],
+            ['P3D', 'Your money usually arrives within 3 days. Some transfers may take longer.'],
+        ])('should tell %s in the summary as "%s"', async (duration, text) => {
+            expect(await arrivalTimeFor(duration, 'summary')).toBe(text);
         });
 
         test.each([
-            ['PT5M', 'You can expect your money to be in your account within 5 minutes. Some transfers may take longer.'],
-            ['PT2H', 'You can expect your money to be in your account within 2 hours. Some transfers may take longer.'],
             ['PT30S', 'You can expect your money to be in your account in less than a minute. Some transfers may take longer.'],
-        ])('should fit %s into the success screen', async (duration, text) => {
-            const arrivalTime = await arrivalTimeFor(duration);
-
-            expect(i18n.get('cashOut.request.success.description', { values: { arrivalTime } })).toBe(text);
+            ['PT1M', 'You can expect your money to be in your account within 1 minute. Some transfers may take longer.'],
+            ['PT5M', 'You can expect your money to be in your account within 5 minutes. Some transfers may take longer.'],
+            ['PT1H', 'You can expect your money to be in your account within 1 hour. Some transfers may take longer.'],
+            ['PT2H', 'You can expect your money to be in your account within 2 hours. Some transfers may take longer.'],
+            ['P1D', 'You can expect your money to be in your account within 1 day. Some transfers may take longer.'],
+            ['P3D', 'You can expect your money to be in your account within 3 days. Some transfers may take longer.'],
+        ])('should tell %s on the success screen as "%s"', async (duration, text) => {
+            expect(await arrivalTimeFor(duration, 'success')).toBe(text);
         });
     });
 });

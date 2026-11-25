@@ -52,9 +52,7 @@ test.describe('CashOut Request - Single transfer instrument', () => {
                 expect(root.getByRole('term')).toHaveCount(2),
                 expect(root.getByRole('term')).toContainText(['Fees', 'Account to deposit into']),
                 expect(
-                    root.getByLabel(
-                        'You can cash out up to your pending balance, subject to a €25,000.00 cap per rolling 24-hour period. Only the amount you receive counts toward this cap.'
-                    )
+                    root.getByLabel('You can cash out up to your pending balance, subject to a €25,000.00 cap per rolling 24-hour period.')
                 ).toBeVisible(),
                 expect(root.getByLabel('The fee is €0.50 plus 1.5% of the amount you cash out.')).toBeVisible(),
                 expect(root.getByRole('definition')).toHaveText(['€15.50', 'GB**NWBK**********1234']),

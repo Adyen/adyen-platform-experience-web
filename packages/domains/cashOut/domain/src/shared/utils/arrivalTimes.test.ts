@@ -8,10 +8,10 @@ const ARRIVAL_TIMES: CashOutArrivalTimes = {
     durationByCurrency: { AUD: 'PT30M', EUR: 'PT5M', GBP: 'PT5M', USD: 'PT5M' },
 };
 
-const MINUTES = 'cashOut.common.arrivalTime.withinMinutes';
-const HOURS = 'cashOut.common.arrivalTime.withinHours';
-const DAYS = 'cashOut.common.arrivalTime.withinDays';
-const LESS_THAN_A_MINUTE = 'cashOut.common.arrivalTime.lessThanAMinute';
+const MINUTES = 'withinMinutes';
+const HOURS = 'withinHours';
+const DAYS = 'withinDays';
+const LESS_THAN_A_MINUTE = 'lessThanAMinute';
 
 const arrivalTimeOf = (duration: unknown) => getArrivalTime({ defaultDuration: duration } as CashOutArrivalTimes, 'SEK');
 
@@ -47,37 +47,37 @@ describe('getArrivalTime', () => {
         ['GBP', 5],
         ['USD', 5],
     ])('should give the arrival time of %s', (currency, minutes) => {
-        expect(getArrivalTime(ARRIVAL_TIMES, currency)).toEqual({ key: MINUTES, count: minutes });
+        expect(getArrivalTime(ARRIVAL_TIMES, currency)).toEqual({ unit: MINUTES, count: minutes });
     });
 
     test('should give the default arrival time for a currency without its own', () => {
-        expect(getArrivalTime(ARRIVAL_TIMES, 'SEK')).toEqual({ key: MINUTES, count: 30 });
-        expect(getArrivalTime({ ...ARRIVAL_TIMES, defaultDuration: 'PT2H' }, 'SEK')).toEqual({ key: HOURS, count: 2 });
+        expect(getArrivalTime(ARRIVAL_TIMES, 'SEK')).toEqual({ unit: MINUTES, count: 30 });
+        expect(getArrivalTime({ ...ARRIVAL_TIMES, defaultDuration: 'PT2H' }, 'SEK')).toEqual({ unit: HOURS, count: 2 });
     });
 
     test('should give the default arrival time without a currency', () => {
-        expect(getArrivalTime(ARRIVAL_TIMES, undefined)).toEqual({ key: MINUTES, count: 30 });
+        expect(getArrivalTime(ARRIVAL_TIMES, undefined)).toEqual({ unit: MINUTES, count: 30 });
     });
 
     // A duration is told in the largest unit it fits in whole; otherwise in minutes, rounded up, as the money arrives "within" it.
     describe('Durations', () => {
         test.each<[string, object]>([
-            ['PT30S', { key: LESS_THAN_A_MINUTE }],
-            ['PT59S', { key: LESS_THAN_A_MINUTE }],
-            ['PT1M', { key: MINUTES, count: 1 }],
-            ['PT60S', { key: MINUTES, count: 1 }],
-            ['PT90S', { key: MINUTES, count: 2 }],
-            ['PT5M', { key: MINUTES, count: 5 }],
-            ['PT90M', { key: MINUTES, count: 90 }],
-            ['PT1H30M', { key: MINUTES, count: 90 }],
-            ['PT60M', { key: HOURS, count: 1 }],
-            ['PT1H', { key: HOURS, count: 1 }],
-            ['PT2H', { key: HOURS, count: 2 }],
-            ['PT36H', { key: HOURS, count: 36 }],
-            ['PT24H', { key: DAYS, count: 1 }],
-            ['P1D', { key: DAYS, count: 1 }],
-            ['P3D', { key: DAYS, count: 3 }],
-            ['P1DT2H', { key: HOURS, count: 26 }],
+            ['PT30S', { unit: LESS_THAN_A_MINUTE }],
+            ['PT59S', { unit: LESS_THAN_A_MINUTE }],
+            ['PT1M', { unit: MINUTES, count: 1 }],
+            ['PT60S', { unit: MINUTES, count: 1 }],
+            ['PT90S', { unit: MINUTES, count: 2 }],
+            ['PT5M', { unit: MINUTES, count: 5 }],
+            ['PT90M', { unit: MINUTES, count: 90 }],
+            ['PT1H30M', { unit: MINUTES, count: 90 }],
+            ['PT60M', { unit: HOURS, count: 1 }],
+            ['PT1H', { unit: HOURS, count: 1 }],
+            ['PT2H', { unit: HOURS, count: 2 }],
+            ['PT36H', { unit: HOURS, count: 36 }],
+            ['PT24H', { unit: DAYS, count: 1 }],
+            ['P1D', { unit: DAYS, count: 1 }],
+            ['P3D', { unit: DAYS, count: 3 }],
+            ['P1DT2H', { unit: HOURS, count: 26 }],
         ])('should tell %s as %j', (duration, arrivalTime) => {
             expect(arrivalTimeOf(duration)).toEqual(arrivalTime);
         });
@@ -90,7 +90,7 @@ describe('getArrivalTime', () => {
             ['no default', { durationByCurrency: {} }],
             ['something else than an object', 'thirty'],
         ])('should give the 30 minutes of the code when the config has %s', (_, arrivalTimes) => {
-            expect(getArrivalTime(arrivalTimes as CashOutArrivalTimes, 'SEK')).toEqual({ key: MINUTES, count: 30 });
+            expect(getArrivalTime(arrivalTimes as CashOutArrivalTimes, 'SEK')).toEqual({ unit: MINUTES, count: 30 });
         });
 
         test.each<[string, unknown]>([
@@ -106,13 +106,13 @@ describe('getArrivalTime', () => {
             ['weeks', 'P1W'],
             ['months or years', 'P1Y2M'],
         ])('should give the 30 minutes of the code for a default that is %s', (_, duration) => {
-            expect(arrivalTimeOf(duration)).toEqual({ key: MINUTES, count: 30 });
+            expect(arrivalTimeOf(duration)).toEqual({ unit: MINUTES, count: 30 });
         });
 
         test('should give the default arrival time when the one of the currency is invalid', () => {
             const arrivalTimes = { defaultDuration: 'PT2H', durationByCurrency: { EUR: 'five minutes' } } as CashOutArrivalTimes;
 
-            expect(getArrivalTime(arrivalTimes, 'EUR')).toEqual({ key: HOURS, count: 2 });
+            expect(getArrivalTime(arrivalTimes, 'EUR')).toEqual({ unit: HOURS, count: 2 });
         });
     });
 

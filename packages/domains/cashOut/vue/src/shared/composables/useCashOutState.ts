@@ -26,6 +26,8 @@ type CashOutStateOptions = {
     initialBalanceAccountId?: MaybeRefOrGetter<string | undefined>;
     /** The eligibility of `initialBalanceAccountId`, already loaded elsewhere, so it isn't fetched again. */
     eligibility?: MaybeRefOrGetter<ICashOutEligibility | undefined>;
+    /** Whether `eligibility` is being loaded again elsewhere, such as on refresh: it is waited for then, instead of fetched here too. */
+    isLoadingEligibility?: MaybeRefOrGetter<boolean | undefined>;
 };
 
 export const getCashOutErrorInfo = (error: AdyenPlatformExperienceError | undefined): ErrorMessageInfo => getCashOutErrorMessage(error);
@@ -35,7 +37,7 @@ export const getCashOutErrorInfo = (error: AdyenPlatformExperienceError | undefi
 const CASH_OUT_PROCESSING_LIMIT_MS = 10 * 60 * 1000;
 
 /** The balance accounts, the selected one and its eligibility, with the component shell state they result in. */
-export const useCashOutState = ({ initialBalanceAccountId, eligibility: givenEligibility }: CashOutStateOptions = {}) => {
+export const useCashOutState = ({ initialBalanceAccountId, eligibility: givenEligibility, isLoadingEligibility }: CashOutStateOptions = {}) => {
     const { i18n } = useCoreContext();
     const formatAmount = useFormatAmount();
     const { balanceAccounts, error: balanceAccountsError, isFetching: isFetchingBalanceAccounts } = useBalanceAccounts();
@@ -51,14 +53,18 @@ export const useCashOutState = ({ initialBalanceAccountId, eligibility: givenEli
     );
 
     // The eligibility given here can't be loaded again here, so once it is outdated, such as on refresh, it gives way to one loaded here,
-    // until another one is given.
+    // until another one is given. While it is loaded again elsewhere, it is waited for; once gone without being loaded, such as when it
+    // failed, it is fetched here.
     const isGivenEligibilityOutdated = ref(false);
     watch(
         () => toValue(givenEligibility),
         () => (isGivenEligibilityOutdated.value = false)
     );
     const usesGivenEligibility = computed(
-        () => !isGivenEligibilityOutdated.value && !!toValue(givenEligibility) && selectedBalanceAccountId.value === toValue(initialBalanceAccountId)
+        () =>
+            !isGivenEligibilityOutdated.value &&
+            (!!toValue(givenEligibility) || !!toValue(isLoadingEligibility)) &&
+            selectedBalanceAccountId.value === toValue(initialBalanceAccountId)
     );
     // Loads the eligibility of the selected balance account again: the given one is loaded here instead, as there is no account key to load
     // it again with while it is used.
@@ -228,5 +234,7 @@ export const useCashOutState = ({ initialBalanceAccountId, eligibility: givenEli
         selectedAccountKey,
         selectedBalanceAccountId,
         shellState,
+        /** Whether the eligibility shown is the one given, which the component that gave it loads again. */
+        usesGivenEligibility,
     } as const;
 };
