@@ -11,7 +11,7 @@ import {
 } from '@adyen/bento-vue3';
 import type { AdyenPlatformExperienceError } from '@integration-components/core';
 import { useCoreContext } from '@integration-components/core/vue';
-import { getAmountAnalyticsProperties } from '@integration-components/cashOut/domain';
+import { getAmountAnalyticsProperties, isAmountAboveAvailableBalanceError } from '@integration-components/cashOut/domain';
 import type { ICashOutEligibility } from '@integration-components/types';
 import type { CashOutResult } from '../../types';
 import { useCashOutFees } from '../../composables/useCashOutFees';
@@ -51,7 +51,7 @@ const analytics = useCashOutAnalytics();
 
 const isCashOutAvailable = computed(() => props.eligibility.isCashoutAvailable);
 const availableForCashOut = computed(() => props.eligibility.availableForCashOutBalance);
-const arrivalTime = useArrivalTime(() => availableForCashOut.value.currency);
+const arrivalTime = useArrivalTime(() => availableForCashOut.value.currency, 'summary');
 
 // What is available stays in the field when the cashOut is unavailable, disabled, but it isn't an amount to request fees for or cash out.
 const amountValue = ref<number | undefined>(availableForCashOut.value.value);
@@ -161,7 +161,9 @@ const cashOut = async () => {
         // An aborted request ends without an error: nothing failed
         analytics.trackBackendError('instruct', instructError.value);
     }
-    props.onResult(instructedCashOut ? { status: 'success', cashOut: instructedCashOut } : { status: 'error' });
+    if (instructedCashOut) props.onResult({ status: 'success', cashOut: instructedCashOut });
+    // An amount above what can be cashed out by then means the balance changed since it was shown
+    else props.onResult({ status: isAmountAboveAvailableBalanceError(instructError.value) ? 'balanceChanged' : 'error' });
 };
 
 // Without the endpoint, the cashOut can be previewed but not sent, so the button is left out like other components' actions.
@@ -227,7 +229,7 @@ const actions = computed<BentoButtonActionsList>(() => [
                 </BentoLoadingSkeleton>
             </template>
             <template #description>
-                {{ i18n.get('cashOut.request.summary.description', { values: { arrivalTime } }) }}
+                {{ arrivalTime }}
             </template>
         </BentoAlert>
         <BentoButtonActions :class="styles.actions" :actions="actions" />
