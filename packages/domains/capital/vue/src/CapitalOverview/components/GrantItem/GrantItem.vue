@@ -92,6 +92,7 @@ const openRepaymentDetails = () => {
         ...sharedCapitalOverviewAnalyticsEventProperties,
         subCategory: 'Grant item',
         label: 'Open repayment',
+        contractType: props.grant.contractType,
     });
 };
 
@@ -101,6 +102,7 @@ const closeRepaymentModal = () => {
         ...sharedCapitalOverviewAnalyticsEventProperties,
         subCategory: 'Repayment',
         label: 'Dismiss repayment',
+        contractType: props.grant.contractType,
     });
 };
 </script>

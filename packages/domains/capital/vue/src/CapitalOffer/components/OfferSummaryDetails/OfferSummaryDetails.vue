@@ -47,7 +47,8 @@ const handleActiveTabIndexUpdate = (index: number) => {
     userEvents.addEvent?.('Moved tabs', {
         ...sharedCapitalOfferAnalyticsEventProperties,
         subCategory: 'Offer summary',
-        selectedTab: index === 0 ? 'New loan' : 'Current loan',
+        selectedTab: index === 0 ? 'New' : 'Current',
+        contractType: props.contractType,
     });
 };
 </script>

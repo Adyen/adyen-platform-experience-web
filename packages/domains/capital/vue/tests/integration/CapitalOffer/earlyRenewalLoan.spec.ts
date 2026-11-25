@@ -14,7 +14,15 @@ const STORY_ID = 'mocked-capital-capital-offer--early-renewal-loan';
 const goToOfferSummary = async (page: Page, analyticsEvents: PageAnalyticsEvent[]) => {
     await page.getByRole('button', { name: 'Review request' }).click();
     await expectAnalyticsEvents(analyticsEvents, [
-        ['Clicked button', { ...sharedCapitalOfferSelectionAnalyticsEventProperties, label: 'Review request', isEarlyRenewal: true }],
+        [
+            'Clicked button',
+            {
+                ...sharedCapitalOfferSelectionAnalyticsEventProperties,
+                label: 'Review request',
+                isEarlyRenewal: true,
+                contractType: 'Loan',
+            },
+        ],
     ]);
 };
 
@@ -113,12 +121,28 @@ test.describe('Early renewal - Loan', () => {
 
         await offerSummary.getByRole('tab', { name: 'Current loan' }).click();
         await offerSummary.getByRole('tab', { name: 'New loan' }).click();
-        await expectAnalyticsEvents(analyticsEvents, [
-            ['Moved tabs', { ...sharedCapitalOfferSummaryAnalyticsEventProperties, selectedTab: 'Current loan' }],
-            ['Moved tabs', { ...sharedCapitalOfferSummaryAnalyticsEventProperties, selectedTab: 'New loan' }],
+        await Promise.all([
+            expectAnalyticsEvents(analyticsEvents, [
+                [
+                    'Moved tabs',
+                    {
+                        ...sharedCapitalOfferSummaryAnalyticsEventProperties,
+                        selectedTab: 'Current',
+                        contractType: 'Loan',
+                    },
+                ],
+                [
+                    'Moved tabs',
+                    {
+                        ...sharedCapitalOfferSummaryAnalyticsEventProperties,
+                        selectedTab: 'New',
+                        contractType: 'Loan',
+                    },
+                ],
+            ]),
+            expect(offerSummary.getByText('Financing', { exact: true })).toHaveCount(1),
+            expect(offerSummary.getByText('€18,600.00')).toBeVisible(),
         ]);
-        await expect(offerSummary.getByText('Financing', { exact: true })).toHaveCount(1);
-        await expect(offerSummary.getByText('€18,600.00')).toBeVisible();
     });
 
     test('should switch to current loan tab when the latter is clicked', async ({ page, analyticsEvents }) => {
@@ -126,24 +150,33 @@ test.describe('Early renewal - Loan', () => {
         const offerSummary = page.getByTestId('capital-offer-summary');
 
         await offerSummary.getByRole('tab', { name: 'Current loan' }).click();
-        await expectAnalyticsEvents(analyticsEvents, [
-            ['Moved tabs', { ...sharedCapitalOfferSummaryAnalyticsEventProperties, selectedTab: 'Current loan' }],
+        await Promise.all([
+            expectAnalyticsEvents(analyticsEvents, [
+                [
+                    'Moved tabs',
+                    {
+                        ...sharedCapitalOfferSummaryAnalyticsEventProperties,
+                        selectedTab: 'Current',
+                        contractType: 'Loan',
+                    },
+                ],
+            ]),
+            expect(offerSummary.getByText('Financing', { exact: true })).toHaveCount(1),
+            expect(offerSummary.getByText('€20,000.00')).toBeVisible(),
+            expect(offerSummary.getByText('Fees', { exact: true })).toHaveCount(2),
+            expect(offerSummary.getByText('€220.00')).toBeVisible(),
+            expect(offerSummary.getByText('Total repayment amount')).toHaveCount(2),
+            expect(offerSummary.getByText('€20,220.00')).toBeVisible(),
+            expect(offerSummary.getByText('Daily repayment')).toBeVisible(),
+            expect(offerSummary.getByText('15% of daily sales')).toBeVisible(),
+            expect(offerSummary.getByText('30-day repayment minimum')).toBeVisible(),
+            expect(offerSummary.getByText('€800.00')).toBeVisible(),
+            expect(offerSummary.getByText('Expected repayment period')).toBeVisible(),
+            expect(offerSummary.getByText('12 months')).toBeVisible(),
+            expect(offerSummary.getByText('Maximum repayment date')).toBeVisible(),
+            expect(offerSummary.getByText('Mar 27, 2026')).toBeVisible(),
+            expect(offerSummary.getByText('Account', { exact: true })).toBeVisible(),
+            expect(offerSummary.getByText('Primary account')).toBeVisible(),
         ]);
-        await expect(offerSummary.getByText('Financing', { exact: true })).toHaveCount(1);
-        await expect(offerSummary.getByText('€20,000.00')).toBeVisible();
-        await expect(offerSummary.getByText('Fees', { exact: true })).toHaveCount(2);
-        await expect(offerSummary.getByText('€220.00')).toBeVisible();
-        await expect(offerSummary.getByText('Total repayment amount')).toHaveCount(2);
-        await expect(offerSummary.getByText('€20,220.00')).toBeVisible();
-        await expect(offerSummary.getByText('Daily repayment')).toBeVisible();
-        await expect(offerSummary.getByText('15% of daily sales')).toBeVisible();
-        await expect(offerSummary.getByText('30-day repayment minimum')).toBeVisible();
-        await expect(offerSummary.getByText('€800.00')).toBeVisible();
-        await expect(offerSummary.getByText('Expected repayment period')).toBeVisible();
-        await expect(offerSummary.getByText('12 months')).toBeVisible();
-        await expect(offerSummary.getByText('Maximum repayment date')).toBeVisible();
-        await expect(offerSummary.getByText('Mar 27, 2026')).toBeVisible();
-        await expect(offerSummary.getByText('Account', { exact: true })).toBeVisible();
-        await expect(offerSummary.getByText('Primary account')).toBeVisible();
     });
 });
