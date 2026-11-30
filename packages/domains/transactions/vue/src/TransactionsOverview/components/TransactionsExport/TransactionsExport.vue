@@ -261,9 +261,7 @@ const popoverActions = computed(() => [
 
             <BentoAlert type="highlight" variant="tip">
                 <template #description>
-                    <BentoTypography variant="body" el="span" strongest>
-                        {{ i18n.get('transactions.overview.export.download.info') }}
-                    </BentoTypography>
+                    {{ i18n.get('transactions.overview.export.download.info') }}
                 </template>
             </BentoAlert>
         </BentoPopover>
