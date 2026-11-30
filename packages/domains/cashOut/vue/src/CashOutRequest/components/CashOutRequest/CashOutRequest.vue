@@ -21,6 +21,7 @@ const props = defineProps<CashOutRequestComponentProps>();
 const cashOutState = useCashOutState({
     initialBalanceAccountId: () => props.initialBalanceAccountId,
     eligibility: () => props.eligibility,
+    isLoadingEligibility: () => props.isLoadingEligibility,
 });
 const {
     balanceAccountOptions,
@@ -32,6 +33,7 @@ const {
     refreshAvailableAmounts,
     selectedAccountKey,
     selectedBalanceAccountId,
+    usesGivenEligibility,
 } = cashOutState;
 
 // In the modal of the overview, the request is part of the overview, so it tells its events as the overview's, which tells its own landing.
@@ -95,6 +97,15 @@ const handleResult = (cashOutResult: CashOutResult) => {
     props.onResultShown?.();
     if (cashOutResult.status === 'success') props.onSubmit?.(cashOutResult.cashOut);
 };
+
+// What is available changed since it was shown, so the form is shown again with what is available by then: loaded again by the
+// component that gave the eligibility, such as the overview for its modal, and here unless the eligibility shown is the one it gave.
+const tryAgain = () => {
+    analytics.track('Clicked button', { label: 'Try again', step: 'result' });
+    result.value = undefined;
+    if (!usesGivenEligibility.value || !props.onTryAgain) refresh();
+    props.onTryAgain?.();
+};
 </script>
 
 <template>
@@ -103,6 +114,7 @@ const handleResult = (cashOutResult: CashOutResult) => {
         :status="result.status"
         :currency="result.status === 'success' ? result.cashOut.amount.currency : undefined"
         :in-modal="props.inModal"
+        :on-try-again="tryAgain"
     />
     <div v-else :class="styles.root">
         <CashOutHeader

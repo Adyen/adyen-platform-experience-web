@@ -10,8 +10,7 @@ test.describe('CashOut Overview - Default', () => {
         await goToStory(page, { id: STORY_ID });
     });
 
-    const AVAILABLE_TO_CASH_OUT_TOOLTIP =
-        'You can cash out up to your pending balance, subject to a $25,000.00 cap per rolling 24-hour period. Only the amount you receive counts toward this cap.';
+    const AVAILABLE_TO_CASH_OUT_TOOLTIP = 'You can cash out up to your pending balance, subject to a $25,000.00 cap per rolling 24-hour period.';
 
     // Like /setup does, the CashOut endpoints are served by cashout-ui, the others by platform-components-external.
     test('should call cashout-ui for the CashOut endpoints and platform-components-external for the others', async ({ page }) => {

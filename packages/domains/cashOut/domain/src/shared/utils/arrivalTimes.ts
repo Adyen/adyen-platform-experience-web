@@ -11,12 +11,7 @@ export type CashOutArrivalTimes = {
 };
 
 /** How the arrival time is told: in less than a minute, or within a whole number of minutes, hours or days. */
-export type CashOutArrivalTime =
-    | { key: 'cashOut.common.arrivalTime.lessThanAMinute' }
-    | {
-          key: 'cashOut.common.arrivalTime.withinMinutes' | 'cashOut.common.arrivalTime.withinHours' | 'cashOut.common.arrivalTime.withinDays';
-          count: number;
-      };
+export type CashOutArrivalTime = { unit: 'lessThanAMinute' } | { unit: 'withinMinutes' | 'withinHours' | 'withinDays'; count: number };
 
 /** The duration when the arrival times give none that can be used. */
 export const DEFAULT_ARRIVAL_DURATION = 'PT30M';
@@ -45,10 +40,10 @@ const toSeconds = (duration: unknown): number | undefined => {
 
 // In the largest unit the duration fits in whole, otherwise in minutes, rounded up, as the money arrives "within" it.
 const toArrivalTime = (seconds: number): CashOutArrivalTime => {
-    if (seconds < SECONDS_PER_MINUTE) return { key: 'cashOut.common.arrivalTime.lessThanAMinute' };
-    if (seconds % SECONDS_PER_DAY === 0) return { key: 'cashOut.common.arrivalTime.withinDays', count: seconds / SECONDS_PER_DAY };
-    if (seconds % SECONDS_PER_HOUR === 0) return { key: 'cashOut.common.arrivalTime.withinHours', count: seconds / SECONDS_PER_HOUR };
-    return { key: 'cashOut.common.arrivalTime.withinMinutes', count: Math.ceil(seconds / SECONDS_PER_MINUTE) };
+    if (seconds < SECONDS_PER_MINUTE) return { unit: 'lessThanAMinute' };
+    if (seconds % SECONDS_PER_DAY === 0) return { unit: 'withinDays', count: seconds / SECONDS_PER_DAY };
+    if (seconds % SECONDS_PER_HOUR === 0) return { unit: 'withinHours', count: seconds / SECONDS_PER_HOUR };
+    return { unit: 'withinMinutes', count: Math.ceil(seconds / SECONDS_PER_MINUTE) };
 };
 
 /** How long a cashOut in the currency usually takes to arrive: the duration of the currency, otherwise the default one. */
