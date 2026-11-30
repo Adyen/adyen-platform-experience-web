@@ -137,7 +137,7 @@ export const cdnModuleIntegrity = ({ entryFileName }: { entryFileName: string })
             if (!dir) return this.error('cdn-module-integrity requires an output directory');
 
             const manifest = Object.fromEntries(
-                await Promise.all([...preloadedFiles].sort().map(async fileName => [fileName, toIntegrity(await readFile(resolve(dir, fileName)))]))
+                await Promise.all([...preloadedFiles].map(async fileName => [fileName, toIntegrity(await readFile(resolve(dir, fileName)))]))
             );
 
             const entryPath = resolve(dir, entryFileName);
