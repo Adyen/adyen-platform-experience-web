@@ -66,8 +66,6 @@ export class Core<CustomTranslations extends object = Record<never, never>> {
         this.localization = new Localization(this.options.locale, cdnTranslationsUrl, SDK_TRANSLATION_SOURCES);
         this.bentoLocalization = new Localization(this.options.locale, `${cdnTranslationsUrl}/bento`, SDK_BENTO_TRANSLATION_SOURCES);
 
-        this.themeReady = this.applyTheme(this.options) ?? ALREADY_RESOLVED_PROMISE;
-        this.themeReady.catch(noop);
         this.setOptions(this.options);
     }
 
@@ -108,6 +106,16 @@ export class Core<CustomTranslations extends object = Record<never, never>> {
         this.session.onSessionCreate = this.options.onSessionCreate;
 
         return this;
+    }
+
+    /**
+     * Apply the theme from the construction options on first use (initialize, update,
+     * or theme root registration), so the constructor stays free of async work.
+     */
+    private applyInitialTheme(): void {
+        if (this.themeInitialized) return;
+        this.themeReady = this.applyTheme(this.options) ?? ALREADY_RESOLVED_PROMISE;
+        this.themeReady.catch(noop);
     }
 
     private applyTheme(options: Partial<CoreOptions<CustomTranslations>>): Promise<void> | undefined {
@@ -168,6 +176,7 @@ export class Core<CustomTranslations extends object = Record<never, never>> {
             this.hasWarnedAboutServerSideInitialization = true;
         }
 
+        this.applyInitialTheme();
         await this.themeReady;
 
         if (!this.coreInitiatedAnalyticsSent && this.analyticsEnabled) {
@@ -198,6 +207,7 @@ export class Core<CustomTranslations extends object = Record<never, never>> {
      * every registered component that belongs to this Core instance.
      */
     public async update(options: CoreUpdateOptions<CustomTranslations> = EMPTY_OBJECT as CoreUpdateOptions<CustomTranslations>): Promise<this> {
+        this.applyInitialTheme();
         const themeUpdate = this.applyTheme(options as Partial<CoreOptions<CustomTranslations>>);
 
         if (themeUpdate) {
@@ -244,6 +254,7 @@ export class Core<CustomTranslations extends object = Record<never, never>> {
     }
 
     public registerThemeRoot(root: Element): void {
+        this.applyInitialTheme();
         this.themeManager.register(root);
     }
 

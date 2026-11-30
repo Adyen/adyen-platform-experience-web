@@ -412,7 +412,7 @@ describe('Core', () => {
 
             await core.initialize();
 
-            // Construction already applied the theme, so only Initiated core has fired.
+            // The construction theme is the initial theme, so only Initiated core has fired.
             expect(sendAnalyticsEvent.mock.calls.map(([payload]) => decodeEvent(payload).event)).toEqual(['Initiated core']);
 
             await core.update({ themeMode: 'dark' });
@@ -431,6 +431,16 @@ describe('Core', () => {
                 previousTheme: 'dark',
                 components: [],
             });
+        });
+
+        it('treats a theme change before initialize as a runtime update of the construction theme', async () => {
+            const core = new Core({ locale: 'en-US', onSessionCreate: vi.fn(), themeMode: 'dark' });
+            const sendAnalyticsEvent = vi.spyOn(core.session, 'sendAnalyticsEvent');
+
+            await core.update({ themeMode: 'light' });
+
+            expect(sendAnalyticsEvent).toHaveBeenCalledOnce();
+            expect(decodeEvent(sendAnalyticsEvent.mock.calls[0]![0]).properties).toMatchObject({ theme: 'light', previousTheme: 'dark' });
         });
 
         it('records the registered components in "Updated theme (runtime)"', async () => {
