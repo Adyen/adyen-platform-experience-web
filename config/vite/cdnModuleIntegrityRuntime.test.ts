@@ -7,18 +7,21 @@ import { createModuleIntegrityImporter } from './cdnModuleIntegrityRuntime';
 const BASE_URL = 'https://cdn.example.com/platform-components/v2.0.0/adyen-platform-experience-web.js';
 const INTEGRITY = { 'chunks/a.js': 'hash-a', 'chunks/b.js': 'hash-b' };
 
-type FakeLink = Pick<HTMLLinkElement, 'rel' | 'crossOrigin' | 'integrity' | 'href'> & {
-    listeners: Partial<Record<'load' | 'error', () => void>>;
-    remove: () => void;
-};
+type FakeElement = Pick<HTMLLinkElement, 'rel' | 'crossOrigin' | 'integrity' | 'href'> &
+    Pick<HTMLScriptElement, 'type' | 'src'> & {
+        tagName: string;
+        listeners: Partial<Record<'load' | 'error', () => void>>;
+        remove: () => void;
+    };
 
 const createDocument = ({ supportsModulePreload = true } = {}) => {
-    const links: FakeLink[] = [];
+    const links: FakeElement[] = [];
     const doc = {
-        head: { appendChild: (link: FakeLink) => links.push(link) },
-        createElement: () => {
-            const listeners: FakeLink['listeners'] = {};
+        head: { appendChild: (link: FakeElement) => links.push(link) },
+        createElement: (tagName: string) => {
+            const listeners: FakeElement['listeners'] = {};
             return {
+                tagName,
                 listeners,
                 relList: { supports: (token: string) => supportsModulePreload && token === 'modulepreload' },
                 addEventListener: (type: 'load' | 'error', listener: () => void) => (listeners[type] = listener),
@@ -39,6 +42,7 @@ describe('createModuleIntegrityImporter', () => {
 
         expect(links).toEqual([
             expect.objectContaining({
+                tagName: 'link',
                 rel: 'modulepreload',
                 crossOrigin: 'anonymous',
                 integrity: 'sha256-hash-b',
@@ -93,12 +97,43 @@ describe('createModuleIntegrityImporter', () => {
         expect(load).not.toHaveBeenCalled();
     });
 
-    test('imports directly in browsers without modulepreload support', async () => {
+    test('loads every file through a module script with its integrity in browsers without modulepreload support', async () => {
         const { doc, links } = createDocument({ supportsModulePreload: false });
+        const load = vi.fn().mockResolvedValue('module');
+        const result = createModuleIntegrityImporter(INTEGRITY, BASE_URL, doc)(load, ['chunks/b.js', 'chunks/a.js']);
 
-        await expect(createModuleIntegrityImporter(INTEGRITY, BASE_URL, doc)(() => Promise.resolve('module'), ['chunks/a.js'])).resolves.toBe(
-            'module'
-        );
-        expect(links).toHaveLength(0);
+        expect(links).toEqual([
+            expect.objectContaining({
+                tagName: 'script',
+                type: 'module',
+                crossOrigin: 'anonymous',
+                integrity: 'sha256-hash-b',
+                src: 'https://cdn.example.com/platform-components/v2.0.0/chunks/b.js',
+            }),
+            expect.objectContaining({
+                tagName: 'script',
+                integrity: 'sha256-hash-a',
+                src: 'https://cdn.example.com/platform-components/v2.0.0/chunks/a.js',
+            }),
+        ]);
+        expect(links[0]).not.toHaveProperty('href');
+
+        links[0]?.listeners.load?.();
+        await flush();
+        expect(load).not.toHaveBeenCalled();
+
+        links[1]?.listeners.load?.();
+        await expect(result).resolves.toBe('module');
+        expect(load).toHaveBeenCalledOnce();
+    });
+
+    test('never imports the module when a module script fails its integrity check in browsers without modulepreload support', async () => {
+        const { doc, links } = createDocument({ supportsModulePreload: false });
+        const load = vi.fn();
+        const result = createModuleIntegrityImporter(INTEGRITY, BASE_URL, doc)(load, ['chunks/a.js']);
+
+        links[0]?.listeners.error?.();
+        await expect(result).rejects.toThrow('Failed to load https://cdn.example.com/platform-components/v2.0.0/chunks/a.js');
+        expect(load).not.toHaveBeenCalled();
     });
 });
