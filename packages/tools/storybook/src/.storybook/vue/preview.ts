@@ -12,6 +12,7 @@ const THEME_VARIABLE_CONTROLS = {
     themeNeutral: { label: 'Neutral', variable: 'neutral' },
     themeBackground: { label: 'Background', variable: 'background' },
     themeLabel: { label: 'Label', variable: 'label' },
+    themeRoundness: { label: 'Roundness', variable: 'roundness' },
 } as const satisfies Record<string, { label: string; variable: keyof ThemeVariables }>;
 
 const THEME_DARK_CONTROL = 'themeDark';
@@ -33,7 +34,7 @@ setup(app => {
 });
 
 // Storybook's Vue3 renderer does not force-remount on globals changes — it only
-// reactively updates args. To make globals (locale, fontFamily, theme, container, illustrations, titles)
+// reactively updates args. To make globals (locale, fontFamily, theme, container, titles)
 // reactive we store them in a module-level reactive object that is mutated each time the
 // render function is called, and expose them via computed refs in setup().
 const storyGlobals = reactive({
@@ -41,7 +42,6 @@ const storyGlobals = reactive({
     fontFamily: undefined as string | undefined,
     theme: 'story' as ThemeMode | 'story',
     container: 'visible' as 'visible' | 'hidden',
-    illustrations: 'visible' as 'visible' | 'hidden',
     titles: 'visible' as 'visible' | 'hidden',
 });
 
@@ -72,17 +72,6 @@ const preview: Preview = {
                 dynamicTitle: true,
             },
         },
-        illustrations: {
-            description: 'Global illustration visibility for components',
-            toolbar: {
-                title: 'Illustrations',
-                items: [
-                    { title: 'Illustrations visible', value: 'visible' },
-                    { title: 'Illustrations hidden', value: 'hidden' },
-                ],
-                dynamicTitle: true,
-            },
-        },
         titles: {
             description: 'Global title visibility for components',
             toolbar: {
@@ -99,7 +88,6 @@ const preview: Preview = {
         ...sharedPreviewConfig.initialGlobals,
         theme: 'story',
         container: 'visible',
-        illustrations: 'visible',
         titles: 'visible',
     },
     argTypes: {
@@ -111,12 +99,13 @@ const preview: Preview = {
             table: { category: 'Theme' },
         },
         ...Object.fromEntries(
-            Object.entries(THEME_VARIABLE_CONTROLS).map(([arg, { label }]) => [
+            Object.entries(THEME_VARIABLE_CONTROLS).map(([arg, { label, variable }]) => [
                 arg,
                 {
                     name: label,
-                    description: `Override the ${label.toLowerCase()} theme color`,
-                    control: { type: 'color' },
+                    description: `Override the ${label.toLowerCase()} theme ${variable === 'roundness' ? 'roundness' : 'color'}`,
+                    control: { type: variable === 'roundness' ? 'select' : 'color' },
+                    ...(variable === 'roundness' && { options: ['small', 'medium', 'large'] satisfies ThemeVariables['roundness'][] }),
                     table: { category: 'Theme' },
                 },
             ])
@@ -127,7 +116,6 @@ const preview: Preview = {
         storyGlobals.fontFamily = context.globals.fontFamily;
         storyGlobals.theme = context.globals.theme ?? 'story';
         storyGlobals.container = context.globals.container ?? 'visible';
-        storyGlobals.illustrations = context.globals.illustrations ?? 'visible';
         storyGlobals.titles = context.globals.titles ?? 'visible';
 
         return {
@@ -155,14 +143,13 @@ const preview: Preview = {
                 return {
                     containerKey: computed(
                         () =>
-                            `${storyGlobals.locale}-${storyGlobals.fontFamily}-${storyGlobals.container}-${storyGlobals.illustrations}-${storyGlobals.titles}-${JSON.stringify(session)}`
+                            `${storyGlobals.locale}-${storyGlobals.fontFamily}-${storyGlobals.container}-${storyGlobals.titles}-${JSON.stringify(session)}`
                     ),
                     component: toRaw(component),
                     locale: computed(() => storyGlobals.locale),
                     fontFamily: computed(() => storyGlobals.fontFamily),
                     theme: computed(() => storyGlobals.theme),
                     container: computed(() => storyGlobals.container),
-                    illustrations: computed(() => storyGlobals.illustrations),
                     titles: computed(() => storyGlobals.titles),
                     session,
                     mockedApi,
@@ -172,7 +159,7 @@ const preview: Preview = {
                     themeVariables,
                 };
             },
-            template: `<Container :key="containerKey" :component="component" :component-props="componentProps" :locale="locale" :font-family="fontFamily" :theme="theme" :theme-dark="themeDark" :theme-variables="themeVariables" :container="container" :illustrations="illustrations" :titles="titles" :session="session" :mocked-api="mockedApi" :compact="compact" />`,
+            template: `<Container :key="containerKey" :component="component" :component-props="componentProps" :locale="locale" :font-family="fontFamily" :theme="theme" :theme-dark="themeDark" :theme-variables="themeVariables" :container="container" :titles="titles" :session="session" :mocked-api="mockedApi" :compact="compact" />`,
         };
     },
 };

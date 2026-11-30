@@ -58,8 +58,7 @@ capital.dailyRepaymentRate	capital	capital.common.fields.cashAdvance.dailyRepaym
 capital.daysAndDaysLeft	capital	capital.common.daysWithDaysLeft
 capital.expectedRepaymentPeriod	capital	capital.common.fields.loan.expectedRepaymentPeriod.label
 capital.expectedRepaymentPeriod	capital	capital.common.fields.cashAdvance.expectedRepaymentPeriod.label
-capital.failed	capital	capital.overview.grantStatuses.loan.failed.label
-capital.failed	capital	capital.overview.grantStatuses.cashAdvance.failed.label
+capital.failed	capital	capital.overview.grantStatuses.failed.label
 capital.fees	capital	capital.common.fields.fees.label
 capital.fullyRepaid	capital	capital.overview.grantStatuses.loan.repaid.label
 capital.fullyRepaid	capital	capital.overview.grantStatuses.cashAdvance.repaid.label
@@ -105,10 +104,8 @@ capital.offerLegalNoticeTitleUS	capital	capital.offer.summary.legalNotice.US.tit
 capital.oneMonth	capital	capital.common.oneMonth
 capital.overview.common.titles.qualificationIntro	-	(no match)
 capital.overview.grants.common.statuses.actionNeeded	capital	capital.overview.grantStatuses.actionNeeded.label
-capital.overview.grants.common.statuses.failed	capital	capital.overview.grantStatuses.loan.failed.label
-capital.overview.grants.common.statuses.failed	capital	capital.overview.grantStatuses.cashAdvance.failed.label
-capital.overview.grants.common.statuses.failed.description	capital	capital.overview.grantStatuses.loan.failed.description
-capital.overview.grants.common.statuses.failed.description	capital	capital.overview.grantStatuses.cashAdvance.failed.description
+capital.overview.grants.common.statuses.failed	capital	capital.overview.grantStatuses.failed.label
+capital.overview.grants.common.statuses.failed.description	capital	capital.overview.grantStatuses.failed.description
 capital.overview.grants.common.statuses.fullyRepaid	capital	capital.overview.grantStatuses.loan.repaid.label
 capital.overview.grants.common.statuses.fullyRepaid	capital	capital.overview.grantStatuses.cashAdvance.repaid.label
 capital.overview.grants.common.statuses.pending	capital	capital.overview.grantStatuses.pending.label
@@ -122,7 +119,8 @@ capital.overview.grants.common.statuses.writtenOff	capital	capital.overview.gran
 capital.overview.grants.common.statuses.writtenOff	capital	capital.overview.grantStatuses.cashAdvance.writtenOff.label
 capital.overview.grants.common.statuses.writtenOff.description	capital	capital.overview.grantStatuses.loan.writtenOff.description
 capital.overview.grants.common.statuses.writtenOff.description	capital	capital.overview.grantStatuses.cashAdvance.writtenOff.description
-capital.overview.grants.item.actions.copyGrantID	capital	capital.overview.grantItem.copy.grantID
+capital.overview.grants.item.actions.copyGrantID	capital	capital.overview.grantItem.loan.copyGrantID.a11yLabel
+capital.overview.grants.item.actions.copyGrantID	capital	capital.overview.grantItem.cashAdvance.copyGrantID.a11yLabel
 capital.overview.grants.item.actions.sendRepayment	capital	capital.overview.grantItem.loan.sendRepayment
 capital.overview.grants.item.actions.sendRepayment	capital	capital.overview.grantItem.cashAdvance.sendRepayment
 capital.overview.grants.item.actions.submitInformation	capital	capital.overview.grantItem.submitInformation.label
@@ -152,7 +150,7 @@ capital.overview.grants.item.details.requestedFunds	capital	capital.overview.gra
 capital.overview.grants.item.details.requestedFunds	capital	capital.overview.grantItem.cashAdvance.requestedFunds
 capital.overview.grants.item.progressBar.a11y.label	-	(no match)
 capital.overview.grants.item.termEnds	capital	capital.overview.grantItem.loan.termEnds
-capital.overview.grants.list.tabs.a11y.label	capital	capital.overview.grantList.a11yLabel
+capital.overview.grants.list.tabs.a11y.label	capital	capital.overview.grantList.statusFilter.a11yLabel
 capital.overview.grants.list.tabs.labels.closed	capital	capital.overview.closed
 capital.overview.grants.list.tabs.labels.inProgress	capital	capital.overview.inProgress
 capital.overview.grants.newGrant.actions.newGrant	capital	capital.overview.loan.requestNewGrant
@@ -205,8 +203,7 @@ capital.unsupportedRegionTitle	capital	capital.common.emptyStates.unsupportedReg
 capital.weCouldNotContinueWithTheOffer	capital	capital.offer.errors.cannotContinue
 capital.weCouldNotContinueWithTheOfferContactSupportForHelp	capital	capital.offer.errors.cannotContinueSupport
 capital.weCouldNotLoadFinancialOffers	capital	capital.offer.errors.unavailable
-capital.weCouldNotProcessThisRequestTryAgain	capital	capital.overview.grantStatuses.loan.failed.description
-capital.weCouldNotProcessThisRequestTryAgain	capital	capital.overview.grantStatuses.cashAdvance.failed.description
+capital.weCouldNotProcessThisRequestTryAgain	capital	capital.overview.grantStatuses.failed.description
 capital.weNeedABitMoreInformationToProcessYourFundsPleaseCompleteTheseActions	capital	capital.overview.grantAlerts.loan.actionsNeeded
 capital.weNeedABitMoreInformationToProcessYourFundsPleaseCompleteTheseActions	capital	capital.overview.grantAlerts.cashAdvance.actionsNeeded
 capital.weNeedABitMoreInformationToProcessYourFundsPleaseCompleteThisAction	capital	capital.overview.grantAlerts.loan.singleActionNeeded
