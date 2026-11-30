@@ -1,8 +1,11 @@
 {
   "mode": "pre",
-  "tag": "alpha",
+  "tag": "beta",
   "changesets": [
+    "bounded-session-recovery",
     "bright-vue-future",
-    "calm-alpha-refresh"
+    "calm-alpha-refresh",
+    "quiet-skills-cli",
+    "steady-session-retry"
   ]
 }

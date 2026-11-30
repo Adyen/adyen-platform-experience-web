@@ -138,13 +138,12 @@ test.describe('Default', () => {
             const refundReasons = ['Requested by customer', 'Issue with item sold', 'Fraudulent', 'Duplicate', 'Other'] as const;
             const refundReasonsCount = refundReasons.length;
 
-            for (let i = refundReasonsCount - 1; i >= 0; i--) {
+            for (const chosenRefundReason of [...refundReasons].reverse()) {
                 await expect(reasonSelectCollapsed).toBeVisible();
                 await expect(reasonSelectExpanded).toBeHidden();
 
                 await reasonSelectCollapsed.click();
 
-                const chosenRefundReason = refundReasons[i];
                 const dropdownList = page.getByRole('listbox');
 
                 await expect(dropdownList).toBeVisible();
@@ -157,10 +156,10 @@ test.describe('Default', () => {
                 await dropdownList.getByRole('option', { name: chosenRefundReason, disabled: false }).click();
                 await expect(dropdownList).toBeHidden();
 
+                await expect(reasonSelectCollapsed).toHaveText(chosenRefundReason);
+
                 for (const refundReason of refundReasons) {
-                    if (refundReason === chosenRefundReason) {
-                        await expect(page.getByText(refundReason, { exact: true })).toBeVisible();
-                    } else {
+                    if (refundReason !== chosenRefundReason) {
                         await expect(page.getByText(refundReason, { exact: true })).toBeHidden();
                     }
                 }
@@ -207,21 +206,20 @@ test.describe('Default', () => {
         test('should freeze interactions when refund is in progress', async ({ page }) => {
             const amountInput = page.getByRole('spinbutton', { name: 'Amount to refund', exact: true });
             const reasonSelect = page.getByRole('combobox', { name: 'Reason for refund', exact: true, expanded: false });
-            const disabledRefundButton = page.getByRole('button', { name: 'Refund €133.75', exact: true, disabled: true });
-            const enabledRefundButton = page.getByRole('button', { name: 'Refund €133.75', exact: true, disabled: false });
+            const refundButton = page.getByRole('button', { name: 'Refund €133.75', exact: true });
 
             await expect(amountInput).toBeEnabled();
             await expect(reasonSelect).toBeEnabled();
-            await expect(disabledRefundButton).toBeHidden();
-            await expect(enabledRefundButton).toBeVisible();
+            await expect(refundButton).toBeEnabled();
 
-            await enabledRefundButton.click();
+            await refundButton.click();
 
             await expect(amountInput).toBeDisabled();
             await expect(reasonSelect).toBeDisabled();
-            await expect(disabledRefundButton).toBeVisible();
-            await expect(disabledRefundButton.getByTestId('loading-indicator')).toBeVisible();
-            await expect(enabledRefundButton).toBeHidden();
+            await expect(page.getByRole('button', { name: 'Go back', exact: true })).toBeDisabled();
+            await expect(refundButton.getByTestId('loading-indicator')).toBeVisible();
+            await expect(refundButton).toBeEnabled();
+            await expect(refundButton).toBeFocused();
         });
 
         test('should refund payment', async ({ page, analyticsEvents }) => {

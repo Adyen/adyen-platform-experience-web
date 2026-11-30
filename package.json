@@ -1,6 +1,6 @@
 {
   "name": "@adyen/adyen-platform-experience-web",
-  "version": "2.0.0-alpha.1",
+  "version": "2.0.0-beta.1",
   "keywords": [
     "adyen",
     "adyen-pe",
@@ -29,7 +29,11 @@
   },
   "sideEffects": [
     "**/*.css",
-    "**/global.{js,ts}"
+    "**/global.{js,ts}",
+    "**/external/chroma-js/**",
+    "**/external/preact/compat/**",
+    "**/external/@preact/signals/**",
+    "**/external/@adyen/kyc-components/**"
   ],
   "main": "./dist/cjs/index.cjs",
   "module": "./dist/es/packages/sdk/src/index.js",
@@ -100,6 +104,8 @@
     "@adyen/bento-design-tokens": "catalog:",
     "@changesets/cli": "3.0.0-next.6",
     "@changesets/get-github-info": "^0.6.0",
+    "@commitlint/cli": "^21.2.4",
+    "@commitlint/config-conventional": "^21.2.4",
     "@eslint/js": "^9.39.2",
     "@integration-components/assets": "workspace:*",
     "@integration-components/capital": "workspace:*",

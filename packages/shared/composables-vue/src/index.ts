@@ -17,6 +17,7 @@ export * from './useCustomDataCells';
 export { default as useCustomDataCells } from './useCustomDataCells';
 
 export { CustomDataCell } from './CustomDataCell';
+export { default as CustomDetailValue } from './CustomDetailValue.vue';
 
 export {
     createDomainErrorResolver,
@@ -26,14 +27,16 @@ export {
     type ErrorWithCode,
 } from '@integration-components/core/vue';
 export { DataOverviewError } from './DataOverviewError';
+export { DataOverviewLoading } from './DataOverviewLoading';
 export { ErrorMessageDisplay } from '@integration-components/core/vue';
 export { ComponentShell } from '@integration-components/core/vue';
 export type { ComponentShellState } from '@integration-components/core/vue';
 export { ComponentAvailabilityGate } from '@integration-components/core/vue';
-export { useShouldHideIllustrations, useShouldHideTitles, useCondensedDataGrid } from '@integration-components/core/vue';
+export { useShouldHideTitles, useCondensedDataGrid } from '@integration-components/core/vue';
 export { CopyText } from './CopyText';
 export { default as EmptyState } from './EmptyState.vue';
 export { LiveAnnouncement } from './LiveAnnouncement';
+export { getBentoLoadingActionState } from './getBentoLoadingActionState';
 export { default as ResponsiveButtonActions } from './ResponsiveButtonActions.vue';
 
 export { default as useTimezoneAwareDateFormatting } from './useTimezoneAwareDateFormatting';

@@ -118,6 +118,12 @@ export const ACTIVE_CASH_ADVANCE: IGrant = {
     unscheduledRepaymentAccounts: [REPAYMENT_ACCOUNT_GB],
 };
 
+export const ACTIVE_REPAYMENT_GB: IGrant = {
+    ...ACTIVE_LOAN,
+    transferInstruments: [{ accountIdentifier: 'GB**ADYB**********0123' }, { accountIdentifier: 'GB**ADYB**********4151' }],
+    unscheduledRepaymentAccounts: [REPAYMENT_ACCOUNT_GB],
+};
+
 export const ACTIVE_REPAYMENT_US: IGrant = {
     ...ACTIVE_LOAN,
     transferInstruments: [{ accountIdentifier: '****8101' }, { accountIdentifier: '****4151' }],
@@ -225,9 +231,9 @@ export const GRANTS_LOAN: IGrant[] = [RENEWING_ACTIVE_LOAN, REPAID_LOAN, REVOKED
 export const GRANTS_CASH_ADVANCE: IGrant[] = [
     RENEWING_ACTIVE_CASH_ADVANCE,
     REPAID_CASH_ADVANCE,
-    FAILED_CASH_ADVANCE,
     REVOKED_CASH_ADVANCE,
     WRITTEN_OFF_CASH_ADVANCE,
+    FAILED_CASH_ADVANCE,
 ];
 
 export const SIGNED_OFFER_LOAN: IGrant = PENDING_LOAN;

@@ -17,12 +17,13 @@ Move them with the same values, without asking: they already applied to every co
 | ----------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------- |
 | Removed the card look (background, padding, border, radius) | `.adyen-pe-component__container`                        | `appearance: { container: 'hidden' }` on the component, or on Core   |
 | Hid titles                                                  | `.adyen-pe-header__title`, `.adyen-pe-header`           | `appearance: { titles: 'hidden' }`                                   |
-| Hid empty-state or error illustrations                      | `.adyen-pe-error-message-display__illustration`         | `appearance: { illustrations: 'hidden' }`                            |
 | Denser data-grid rows                                       | `.adyen-pe-data-grid__cell`, `.adyen-pe-data-grid__row` | `appearance: { dataGrid: { density: 'condensed' } }`                 |
 | Hid a data-grid column                                      | `.adyen-pe-data-grid__cell:nth-child(n)`                | `dataCustomization.dataGrid.fields: [{ key, visibility: 'hidden' }]` |
 | Hid Disputes tabs                                           | `.adyen-pe-tabs__tab` in Disputes Overview              | `tabs: { hidden: [...] }` on `DisputesOverview`                      |
 
 Delete the override once replaced. Overrides on `.adyen-pe-component` itself (e.g. `box-sizing`) stay.
+
+- **No longer needed:** overrides that hid empty-state or error illustrations (e.g. `.adyen-pe-error-message-display__illustration`). v2 has no illustrations, only a small icon, and no option for them. Delete the override and report it as no longer needed, not as a lost customization.
 
 ## 3. Colours, dark mode and corner radius: the theme
 
