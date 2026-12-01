@@ -29,6 +29,10 @@ function componentAvailabilityErrors(type: ExternalComponentType | undefined, fa
             return 'capital.offer.errors.unavailable';
         case 'capitalOverview':
             return 'capital.overview.errors.unavailable';
+        case 'cashOutOverview':
+            return 'cashOut.overview.errors.unavailable';
+        case 'cashOutRequest':
+            return 'cashOut.request.errors.unavailable';
         case 'paymentLinkSettings':
             return 'payByLink.settings.errors.unavailable';
         default:

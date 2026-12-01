@@ -1,0 +1,8 @@
+@use '@integration-components/style';
+@use '@integration-components/style/breakpoints';
+
+.root {
+    @include breakpoints.adyen-pe-screen-sm-and-up {
+        align-self: flex-start;
+    }
+}
