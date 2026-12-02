@@ -16,6 +16,16 @@ const BENTO_VARIABLE_TEST_REGEX = /(^|[^\w-])--b-/;
 const BENTO_DARK_THEME_TEST_REGEX = /(^|[^\w-])\.b-dark-theme(?![\w-])/;
 const SCRIPT_BENTO_VARIABLE_REGEX = /(["'`]|var\()--b-/g;
 const SCRIPT_BENTO_VARIABLE_TEST_REGEX = /(["'`]|var\()--b-/;
+/**
+ * Vue scope ids are hashes baked into Bento's dist, so a host shipping the same Bento version uses the same ids and its
+ * global rules would match our components. Every id gets a private prefix: in stylesheets as attribute selectors
+ * (`[data-v-<hash>]`, `[data-v-<hash>-s]`), in scripts as the quoted `__scopeId` value.
+ */
+const SCOPE_ID_PREFIX = 'data-v-pe-';
+const STYLE_SCOPE_ID_REGEX = /\[data-v-([0-9a-f]{8})(?=[\]-])/g;
+const STYLE_SCOPE_ID_TEST_REGEX = /\[data-v-[0-9a-f]{8}[\]-]/;
+const SCRIPT_SCOPE_ID_REGEX = /(["'`])data-v-([0-9a-f]{8})(?=["'`])/g;
+const SCRIPT_SCOPE_ID_TEST_REGEX = /["'`]data-v-[0-9a-f]{8}["'`]/;
 
 const textDecoder = new TextDecoder();
 const textEncoder = new TextEncoder();
@@ -37,7 +47,8 @@ const isScriptModule = (id: string) => /\.(?:[cm]?[jt]sx?|vue)$/i.test(splitModu
 
 const sourceToString = (source: string | Uint8Array) => (typeof source === 'string' ? source : textDecoder.decode(source));
 
-const hasBentoStyles = (source: string): boolean => BENTO_VARIABLE_TEST_REGEX.test(source) || BENTO_DARK_THEME_TEST_REGEX.test(source);
+const hasBentoStyles = (source: string): boolean =>
+    BENTO_VARIABLE_TEST_REGEX.test(source) || BENTO_DARK_THEME_TEST_REGEX.test(source) || STYLE_SCOPE_ID_TEST_REGEX.test(source);
 
 /**
  * Moves Bento's default blocks onto theme roots, under private names. Nothing is declared on `:root`: public variables
@@ -200,9 +211,15 @@ const scopeRules = (css: string): string => {
 const rewriteString = (source: string): string =>
     rewriteReferences(rewriteDefaultBlocks(source))
         .replace(BENTO_DECLARATION_REGEX, `$1${SDK_VARIABLE_PREFIX}$2$3`)
-        .replace(BENTO_DARK_THEME_REGEX, `$1${SDK_DARK_THEME_SELECTOR}`);
+        .replace(BENTO_DARK_THEME_REGEX, `$1${SDK_DARK_THEME_SELECTOR}`)
+        .replace(STYLE_SCOPE_ID_REGEX, `[${SCOPE_ID_PREFIX}$1`);
 
-const rewriteScript = (source: string): string => rewriteReferences(source).replace(SCRIPT_BENTO_VARIABLE_REGEX, `$1${DEFAULT_VARIABLE_PREFIX}`);
+const needsScriptRewrite = (source: string): boolean => SCRIPT_BENTO_VARIABLE_TEST_REGEX.test(source) || SCRIPT_SCOPE_ID_TEST_REGEX.test(source);
+
+const rewriteScript = (source: string): string =>
+    rewriteReferences(source)
+        .replace(SCRIPT_BENTO_VARIABLE_REGEX, `$1${DEFAULT_VARIABLE_PREFIX}`)
+        .replace(SCRIPT_SCOPE_ID_REGEX, `$1${SCOPE_ID_PREFIX}$2`);
 
 const rewriteSource = (source: string | Uint8Array): string | Uint8Array => {
     const sourceString = sourceToString(source);
@@ -236,7 +253,7 @@ const rewriteBentoVariables = (): Plugin => ({
             return hasBentoStyles(code) ? { code: rewriteString(code), map: null } : null;
         }
 
-        if (isScriptModule(id) && SCRIPT_BENTO_VARIABLE_TEST_REGEX.test(code)) {
+        if (isScriptModule(id) && needsScriptRewrite(code)) {
             return { code: rewriteScript(code), map: null };
         }
 

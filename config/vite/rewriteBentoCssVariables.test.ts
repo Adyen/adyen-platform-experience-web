@@ -83,6 +83,40 @@ describe('rewriteBentoCssVariables', () => {
         });
     });
 
+    describe('renaming Vue scope ids', () => {
+        const SCRIPT = 'export default _export_sfc(_sfc_main, [["__scopeId", "data-v-1a2b3c4d"]]);';
+
+        test('renames scope ids in bundled stylesheets, including slotted ids', () => {
+            expect(rewriteAsset('.a[data-v-1a2b3c4d]{x:y}.b[data-v-1a2b3c4d-s]{x:y}')).toBe(
+                '.a[data-v-pe-1a2b3c4d]{x:y}.b[data-v-pe-1a2b3c4d-s]{x:y}'
+            );
+        });
+
+        test('renames scope ids in style modules while serving', () => {
+            expect(transform.call({}, '.a[data-v-1a2b3c4d]{x:y}', 'Component.vue?vue&type=style&index=0&scoped=1a2b3c4d&lang.css')).toEqual({
+                code: '.a[data-v-pe-1a2b3c4d]{x:y}',
+                map: null,
+            });
+        });
+
+        test.each(['/node_modules/@adyen/bento-vue3/dist/chunks/button.js', '/node_modules/.vite/deps/chunk-ABC.js?v=1a2b3c4d', 'Component.vue'])(
+            'renames scope ids in %s',
+            id => {
+                expect(transform.call({}, SCRIPT, id)).toEqual({ code: SCRIPT.replace('data-v-', 'data-v-pe-'), map: null });
+            }
+        );
+
+        test('leaves the bare prefix and other data-v- names alone', () => {
+            expect(transform.call({}, 'const prefix = "data-v-";const name = "data-v-app";', 'library.js')).toBeNull();
+            expect(rewriteAsset('[data-v-app]{x:y}')).toBe('[data-v-app]{x:y}');
+        });
+
+        test('leaves renamed ids unchanged', () => {
+            expect(rewriteAsset('.a[data-v-pe-1a2b3c4d]{x:y}')).toBe('.a[data-v-pe-1a2b3c4d]{x:y}');
+            expect(transform.call({}, SCRIPT.replace('data-v-', 'data-v-pe-'), 'Component.vue')).toBeNull();
+        });
+    });
+
     test('does not transform modules that are neither styles nor scripts', () => {
         expect(transform.call({}, '{"variable":"--b-a"}', 'data.json')).toBeNull();
     });
