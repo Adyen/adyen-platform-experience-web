@@ -1,3 +1,4 @@
+import { operations as accountsOps } from './resources/AccountsResourceV1';
 import { operations as balanceAccountsOps } from './resources/BalanceAccountsResourceV1';
 import { operations as payoutsOps } from './resources/PayoutsResourceV1';
 import { operations as transactionsV1Ops } from './resources/TransactionsResourceV1';
@@ -8,17 +9,20 @@ import { operations as capitalGrantOfferOps } from './resources/CapitalGrantOffe
 import { operations as capitalGrantsOps } from './resources/CapitalGrantsResourceV1';
 import { operations as capitalMissingActionsOps } from './resources/CapitalMissingActionsResourceV1';
 import { operations as capitalStateOps } from './resources/CapitalStateResourceV1';
+import { operations as cashOutOps } from './resources/CashOutResourceV1';
 import { operations as analyticsOps } from './resources/PlatformComponentsUxdsResourceV1';
 import { operations as payByLinkOps } from './resources/PayByLinkResourceV1';
 import { operations as onboardingConfigurationOps } from './resources/OnboardingConfigurationResourceV1';
 import { components as setupComponents } from './resources/SetupResourceV1';
 
-export type EndpointsOperations = analyticsOps &
+export type EndpointsOperations = accountsOps &
+    analyticsOps &
     balanceAccountsOps &
     capitalGrantOfferOps &
     capitalGrantsOps &
     capitalMissingActionsOps &
     capitalStateOps &
+    cashOutOps &
     onboardingConfigurationOps &
     payoutsOps &
     reportsOps &

@@ -96,6 +96,7 @@ const handleActionButtonClick = async (actionType: IMissingActionType) => {
         ...sharedCapitalOverviewAnalyticsEventProperties,
         subCategory: 'Grant item',
         label: GRANT_ACTION_CONFIGS[actionType].eventLabel,
+        contractType: props.contractType,
     });
 };
 
@@ -117,6 +118,7 @@ const handleClose = (actionType: IMissingActionType, analyticsProperties: { labe
                 userEvents.addEvent?.('Clicked button', {
                     ...sharedCapitalOverviewAnalyticsEventProperties,
                     ...analyticsProperties,
+                    contractType: props.contractType,
                 });
                 close();
             }
@@ -141,6 +143,7 @@ const handleBusinessFinancingComplete = () => {
         ...sharedCapitalOverviewAnalyticsEventProperties,
         subCategory: 'AnaCredit information',
         label: 'Finish AnaCredit information',
+        contractType: props.contractType,
     });
 };
 
@@ -156,6 +159,7 @@ const handleTermsOfServiceAccept = () => {
         ...sharedCapitalOverviewAnalyticsEventProperties,
         subCategory: 'ToS',
         label: 'Sign ToS',
+        contractType: props.contractType,
     });
 };
 
@@ -166,6 +170,7 @@ const handleTermsOfServiceComplete = () => {
         ...sharedCapitalOverviewAnalyticsEventProperties,
         subCategory: 'ToS',
         label: 'Finish ToS',
+        contractType: props.contractType,
     });
 };
 

@@ -25,7 +25,12 @@ const openOfferAndExpectAnalytics = async (page: Page, analyticsEvents: PageAnal
         [
             [
                 'Clicked button',
-                { ...sharedCapitalOverviewAnalyticsEventProperties, label: 'Open offer', hasGrants: true, hasOffer: true, isEarlyRenewal: false },
+                {
+                    ...sharedCapitalOverviewAnalyticsEventProperties,
+                    label: 'Open offer',
+                    isEarlyRenewal: false,
+                    contractType: 'Loan',
+                },
             ],
             ['Landed on page', landedOnPageAnalyticsEventProperties],
             ['Changed offer amount', changedOfferAmountAnalyticsEventProperties],
@@ -40,7 +45,7 @@ const goToOfferSummaryAndExpectAnalytics = async (page: Page, analyticsEvents: P
     await getOfferModal(page).getByRole('button', { name: 'Review request' }).click();
 
     await expectAnalyticsEvents(analyticsEvents, [
-        ['Clicked button', { ...sharedCapitalOfferSelectionAnalyticsEventProperties, label: 'Review request' }],
+        ['Clicked button', { ...sharedCapitalOfferSelectionAnalyticsEventProperties, contractType: 'Loan', label: 'Review request' }],
     ]);
 };
 
@@ -54,6 +59,7 @@ test.describe('Eligible - Loan', () => {
                     ...sharedCapitalOverviewAnalyticsEventProperties,
                     hasGrants: true,
                     hasOffer: true,
+                    offerContractType: 'Loan',
                 },
             ],
         ]);
@@ -80,7 +86,15 @@ test.describe('Eligible - Loan', () => {
         await getOfferModal(page).getByRole('button', { name: 'Close', exact: true }).click();
 
         await expectAnalyticsEvents(analyticsEvents, [
-            ['Clicked button', { ...sharedCapitalOverviewAnalyticsEventProperties, subCategory: 'Offer', label: 'Dismiss offer' }],
+            [
+                'Clicked button',
+                {
+                    ...sharedCapitalOverviewAnalyticsEventProperties,
+                    subCategory: 'Offer',
+                    label: 'Dismiss offer',
+                    contractType: 'Loan',
+                },
+            ],
         ]);
 
         await expect(getOfferModal(page)).toBeHidden();
@@ -94,7 +108,7 @@ test.describe('Eligible - Loan', () => {
         await getOfferModal(page).getByRole('button', { name: 'Submit €13,000 request' }).click();
 
         await expectAnalyticsEvents(analyticsEvents, [
-            ['Clicked button', { ...sharedCapitalOfferSummaryAnalyticsEventProperties, label: 'Submit request' }],
+            ['Clicked button', { ...sharedCapitalOfferSummaryAnalyticsEventProperties, contractType: 'Loan', label: 'Submit request' }],
         ]);
 
         await expect(getOfferModal(page)).toBeHidden();

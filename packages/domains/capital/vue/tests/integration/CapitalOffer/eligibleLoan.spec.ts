@@ -21,7 +21,14 @@ const expectPageLoadAnalyticsEvents = (analyticsEvents: PageAnalyticsEvent[]) =>
 const goToOfferSummary = async (page: Page, analyticsEvents: PageAnalyticsEvent[]) => {
     await page.getByRole('button', { name: 'Review request' }).click();
     await expectAnalyticsEvents(analyticsEvents, [
-        ['Clicked button', { ...sharedCapitalOfferSelectionAnalyticsEventProperties, label: 'Review request' }],
+        [
+            'Clicked button',
+            {
+                ...sharedCapitalOfferSelectionAnalyticsEventProperties,
+                label: 'Review request',
+                contractType: 'Loan',
+            },
+        ],
     ]);
 };
 
@@ -74,6 +81,7 @@ test.describe('Eligible - Loan', () => {
                 'Changed offer amount',
                 {
                     ...sharedCapitalOfferSelectionAnalyticsEventProperties,
+                    contractType: 'Loan',
                     currency: 'EUR',
                     value: 100000,
                     valuePercentage: 0,
@@ -116,6 +124,7 @@ test.describe('Eligible - Loan', () => {
                 'Changed offer term',
                 {
                     ...sharedCapitalOfferSelectionAnalyticsEventProperties,
+                    contractType: 'Loan',
                     allTerms: [90, 180, 360],
                     availableRates: [800, 1100, 1500],
                     availableTerms: [90, 180, 360],
@@ -197,7 +206,7 @@ test.describe('Eligible - Loan', () => {
         await goToOfferSummary(page, analyticsEvents);
         await page.getByRole('button', { name: 'Go back' }).click();
         await expectAnalyticsEvents(analyticsEvents, [
-            ['Clicked button', { ...sharedCapitalOfferSummaryAnalyticsEventProperties, label: 'Go back' }],
+            ['Clicked button', { ...sharedCapitalOfferSummaryAnalyticsEventProperties, contractType: 'Loan', label: 'Go back' }],
         ]);
         await expect(page.getByText('Business financing request')).toBeVisible();
     });
@@ -208,7 +217,7 @@ test.describe('Eligible - Loan', () => {
 
         await requestFundsButton.click();
         await expectAnalyticsEvents(analyticsEvents, [
-            ['Clicked button', { ...sharedCapitalOfferSummaryAnalyticsEventProperties, label: 'Submit request' }],
+            ['Clicked button', { ...sharedCapitalOfferSummaryAnalyticsEventProperties, contractType: 'Loan', label: 'Submit request' }],
         ]);
         await expect(requestFundsButton).toBeDisabled();
     });

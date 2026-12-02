@@ -24,6 +24,7 @@ const { i18n } = useCoreContext();
 const userEvents = useEventDispatcherContext();
 const requestedGrant = ref<IGrant>();
 const { capitalState, error, isLoading } = useEnhancedCapitalState(() => true, requestedGrant);
+const offerContractType = computed(() => capitalState.value?.dynamicOfferConfig?.contractType);
 const isEarlyRenewal = computed(() => !!capitalState.value?.renewableGrants.length);
 const isOfferModalOpen = ref(false);
 const shouldTrackOfferClose = ref(true);
@@ -40,6 +41,7 @@ useLandedPageEvent(
         hasGrants: capitalState.value?.hasGrants,
         hasOffer: !!capitalState.value?.dynamicOfferConfig,
         isEarlyRenewal: isEarlyRenewal.value,
+        offerContractType: offerContractType.value ?? null,
     }),
     () => !error.value && !!capitalState.value?.isRegionSupported
 );
@@ -51,9 +53,8 @@ const openOfferModal = () => {
         ...sharedCapitalOverviewAnalyticsEventProperties,
         subCategory: 'Grants overview',
         label: 'Open offer',
-        hasGrants: capitalState.value?.hasGrants,
-        hasOffer: !!capitalState.value?.dynamicOfferConfig,
         isEarlyRenewal: isEarlyRenewal.value,
+        contractType: offerContractType.value,
     });
 };
 
@@ -66,6 +67,7 @@ const closeOfferModal = () => {
         ...sharedCapitalOverviewAnalyticsEventProperties,
         subCategory: 'Offer',
         label: 'Dismiss offer',
+        contractType: offerContractType.value,
     });
 };
 

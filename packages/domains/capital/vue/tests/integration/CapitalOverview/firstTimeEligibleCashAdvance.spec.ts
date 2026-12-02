@@ -16,6 +16,7 @@ test.describe('First-time eligible - Cash advance', () => {
                     hasGrants: false,
                     hasOffer: true,
                     isEarlyRenewal: false,
+                    offerContractType: 'CashAdvance',
                 },
             ],
         ]);
