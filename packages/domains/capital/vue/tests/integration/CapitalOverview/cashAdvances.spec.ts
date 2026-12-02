@@ -1,11 +1,24 @@
-import { test, expect } from '@playwright/test';
-import { goToStory } from '@integration-components/testing/playwright/utils';
+import { test, expect } from '@integration-components/testing/fixtures/eventDispatcher/events';
+import { expectAnalyticsEvents, goToStory } from '@integration-components/testing/playwright/utils';
+import {
+    dismissRepaymentAnalyticsEventProperties,
+    openRepaymentButtonAnalyticsEventProperties,
+    sharedCapitalOverviewAnalyticsEventProperties,
+} from '../../../../fixtures/CapitalOverview/constants/analytics';
 
 const STORY_ID = 'mocked-capital-capital-overview--cash-advances';
 
 test.describe('Cash advances', () => {
-    test.beforeEach(async ({ page }) => {
+    test.beforeEach(async ({ page, analyticsEvents }) => {
         await goToStory(page, { id: STORY_ID });
+        await expectAnalyticsEvents(analyticsEvents, [
+            [
+                'Landed on page',
+                {
+                    ...sharedCapitalOverviewAnalyticsEventProperties,
+                },
+            ],
+        ]);
     });
 
     test('should render active cash advance', async ({ page }) => {
@@ -41,11 +54,21 @@ test.describe('Cash advances', () => {
         ]);
     });
 
-    test('should render cash advance fulfillment details', async ({ page }) => {
+    test('should render cash advance fulfillment details', async ({ page, analyticsEvents }) => {
         await page.getByRole('button', { name: 'Fulfill your advance', exact: true }).click();
 
         const repaymentModal = page.getByRole('dialog');
+
         await Promise.all([
+            expectAnalyticsEvents(analyticsEvents, [
+                [
+                    'Clicked button',
+                    {
+                        ...openRepaymentButtonAnalyticsEventProperties,
+                        contractType: 'CashAdvance',
+                    },
+                ],
+            ]),
             expect(
                 repaymentModal.getByText(
                     'Request to buy back part of your future sales by transferring money to the provided bank account. Payments are recommended to be made from your verified bank accounts.'
@@ -57,6 +80,30 @@ test.describe('Cash advances', () => {
                     'Wait 1-3 business days. We will review your request; If we cannot accept it, we return your transfer to your original bank account or balance account. Your fee and your daily earnings deduction do not change.'
                 )
             ).toBeVisible(),
+        ]);
+    });
+
+    test('should emit relevant analytic event when repayment dismiss button is clicked', async ({ page, analyticsEvents }) => {
+        const dismissButton = page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true });
+
+        await page.getByRole('button', { name: 'Fulfill your advance', exact: true }).click();
+        await dismissButton.click();
+        await dismissButton.waitFor({ state: 'detached' });
+        await expectAnalyticsEvents(analyticsEvents, [
+            [
+                'Clicked button',
+                {
+                    ...openRepaymentButtonAnalyticsEventProperties,
+                    contractType: 'CashAdvance',
+                },
+            ],
+            [
+                'Clicked button',
+                {
+                    ...dismissRepaymentAnalyticsEventProperties,
+                    contractType: 'CashAdvance',
+                },
+            ],
         ]);
     });
 

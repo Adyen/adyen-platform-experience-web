@@ -16,6 +16,7 @@ test.describe('Early renewal - Loan', () => {
                     hasGrants: true,
                     hasOffer: true,
                     isEarlyRenewal: true,
+                    offerContractType: 'Loan',
                 },
             ],
         ]);

@@ -1,6 +1,6 @@
-import { ref } from 'vue';
+import { ref, type MaybeRefOrGetter, toValue } from 'vue';
 import { useConfigContext, useCoreContext, useEventDispatcherContext } from '@integration-components/core/vue';
-import type { IMissingActionType } from '@integration-components/types';
+import type { IContractType, IMissingActionType } from '@integration-components/types';
 import { EMPTY_OBJECT } from '@integration-components/utils';
 import { GRANT_ACTION_CONFIGS, sharedCapitalOverviewAnalyticsEventProperties } from '../../../../domain/src/CapitalOverview/constants';
 
@@ -14,7 +14,7 @@ const redirectTopWindow = (url: string) => {
     }
 };
 
-export const useHostedAction = () => {
+export const useHostedAction = (contractType: MaybeRefOrGetter<IContractType>) => {
     const { i18n } = useCoreContext();
     const config = useConfigContext();
     const userEvents = useEventDispatcherContext();
@@ -56,6 +56,7 @@ export const useHostedAction = () => {
                 ...sharedCapitalOverviewAnalyticsEventProperties,
                 subCategory: 'Grant item',
                 label: GRANT_ACTION_CONFIGS[actionType].eventLabel,
+                contractType: toValue(contractType),
             });
         }
     };
