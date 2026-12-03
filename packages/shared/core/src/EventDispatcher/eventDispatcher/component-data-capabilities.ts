@@ -8,6 +8,12 @@ export const COMPONENT_DATA_EVENT_CAPABILITIES = {
     capitalOverview: {
         callbackProps: ['onContactSupport'],
     },
+    cashOutOverview: {
+        callbackProps: ['onContactSupport', 'onSubmit'],
+    },
+    cashOutRequest: {
+        callbackProps: ['onContactSupport', 'onSubmit'],
+    },
     disputes: {
         callbackProps: ['onContactSupport', 'onRecordSelection'],
         dataCustomization: ['dataGrid', 'details'],
