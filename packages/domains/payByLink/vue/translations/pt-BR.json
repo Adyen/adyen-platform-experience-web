@@ -243,7 +243,7 @@
     "payByLink.settings.errors.unavailable": "Não foi possível carregar as configurações dos deus links de pagamento.",
     "payByLink.settings.generalTerms.description": "Os termos gerais devem incluir:",
     "payByLink.settings.generalTerms.governingLaw": "Uma menção à lei pertinente ao relacionamento entre você e seus consumidores.",
-    "payByLink.settings.generalTerms.legalEntity": "Nome da pessoa jurídica responsável pelo processamento dos pagamentos. É a pessoa jurídica da conta de comerciante online que você utiliza para criar o link de pagamento.",
+    "payByLink.settings.generalTerms.legalEntity": "Nome da pessoa jurídica responsável pelo processamento dos pagamentos. É a pessoa jurídica da merchant account que você utiliza para criar o link de pagamento.",
     "payByLink.settings.generalTerms.paymentExplanation": "Uma explicação de como os pagamentos são realizados, por exemplo, imediatamente ou por meio de uma assinatura.",
     "payByLink.settings.generalTerms.productDescription": "Descrição do produto ou serviço que você vende.",
     "payByLink.settings.generalTerms.thirdParties": "Menção de terceiros envolvidos no fornecimento do serviço ou produto.",
