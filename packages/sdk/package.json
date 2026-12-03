@@ -21,7 +21,7 @@
         "@playwright/test": "catalog:",
         "@storybook/vue3": "catalog:",
         "@vitejs/plugin-vue": "^6.0.5",
-        "terser": "5.46.2",
+        "terser": "5.51.3",
         "tsc-alias": "^1.8.17",
         "vite": "catalog:"
     }
