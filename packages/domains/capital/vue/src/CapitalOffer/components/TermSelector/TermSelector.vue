@@ -79,6 +79,7 @@ const emitChangeEvent = (term: number) => {
         relativeToDefault: getRelativeToDefault(term, 180),
         selectedRate,
         selectedTerm: term,
+        contractType: props.contractType,
     });
 };
 

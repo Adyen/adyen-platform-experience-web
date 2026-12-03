@@ -15,7 +15,14 @@ test.describe('Loans', () => {
     test.beforeEach(async ({ page, analyticsEvents }) => {
         await setTime(page);
         await goToStory(page, { id: STORY_ID });
-        await expectAnalyticsEvents(analyticsEvents, [['Landed on page', sharedCapitalOverviewAnalyticsEventProperties]]);
+        await expectAnalyticsEvents(analyticsEvents, [
+            [
+                'Landed on page',
+                {
+                    ...sharedCapitalOverviewAnalyticsEventProperties,
+                },
+            ],
+        ]);
     });
 
     test('should render loans screen with tabs', async ({ page }) => {
@@ -97,12 +104,20 @@ test.describe('Loans', () => {
 
     test('should show repayment details after send repayment button is clicked', async ({ page, analyticsEvents }) => {
         await page.getByRole('button', { name: 'Send repayment', exact: true }).click();
-        await expectAnalyticsEvents(analyticsEvents, [['Clicked button', openRepaymentButtonAnalyticsEventProperties]]);
 
         const repaymentModal = page.getByRole('dialog');
         const copyIconButtons = repaymentModal.getByRole('button', { name: /^Copy (IBAN|account owner)$/ });
 
         await Promise.all([
+            expectAnalyticsEvents(analyticsEvents, [
+                [
+                    'Clicked button',
+                    {
+                        ...openRepaymentButtonAnalyticsEventProperties,
+                        contractType: 'Loan',
+                    },
+                ],
+            ]),
             expect(repaymentModal.getByText('Manual bank transfer')).toBeVisible(),
             expect(
                 repaymentModal.getByText(
@@ -127,15 +142,28 @@ test.describe('Loans', () => {
         ]);
     });
 
-    test('should return to loans list when send repayment dismiss button is clicked', async ({ page, analyticsEvents }) => {
-        await page.getByRole('button', { name: 'Send repayment', exact: true }).click();
-        await expectAnalyticsEvents(analyticsEvents, [['Clicked button', openRepaymentButtonAnalyticsEventProperties]]);
-
+    test('should return to loans list when repayment dismiss button is clicked', async ({ page, analyticsEvents }) => {
         const dismissButton = page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true });
 
+        await page.getByRole('button', { name: 'Send repayment', exact: true }).click();
         await dismissButton.click();
         await dismissButton.waitFor({ state: 'detached' });
-        await expectAnalyticsEvents(analyticsEvents, [['Clicked button', dismissRepaymentAnalyticsEventProperties]]);
+        await expectAnalyticsEvents(analyticsEvents, [
+            [
+                'Clicked button',
+                {
+                    ...openRepaymentButtonAnalyticsEventProperties,
+                    contractType: 'Loan',
+                },
+            ],
+            [
+                'Clicked button',
+                {
+                    ...dismissRepaymentAnalyticsEventProperties,
+                    contractType: 'Loan',
+                },
+            ],
+        ]);
         await Promise.all([
             expect(page.getByTestId('grant-amount-label').first()).toBeVisible(),
             expect(page.getByRole('progressbar').first()).toBeVisible(),

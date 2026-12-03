@@ -94,7 +94,7 @@
     "transactions.details.timeline.amount": "Cantidad",
     "transactions.details.timeline.status": "Estado",
     "transactions.details.title": "Detalles de la transacción",
-    "transactions.details.views.details": "Details",
+    "transactions.details.views.details": "Detalles",
     "transactions.details.views.summary": "Resumen",
     "transactions.details.views.timeline": "Calendario",
     "transactions.details.viewSelect.a11yLabel": "Vistas de detalles de la transacción",

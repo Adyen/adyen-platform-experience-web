@@ -16,6 +16,7 @@ export const sharedCapitalOfferSummaryAnalyticsEventProperties = {
 export const landedOnPageAnalyticsEventProperties = {
     ...sharedCapitalOfferSelectionAnalyticsEventProperties,
     isEarlyRenewal: false,
+    contractType: 'Loan',
 } as const;
 
 export const changedOfferAmountAnalyticsEventProperties = {
@@ -27,6 +28,7 @@ export const changedOfferAmountAnalyticsEventProperties = {
     max: 2500000,
     relativeToDefault: 'Equal',
     isEarlyRenewal: false,
+    contractType: 'Loan',
 };
 
 export const changedOfferTermAnalyticsEventProperties = {
@@ -38,4 +40,5 @@ export const changedOfferTermAnalyticsEventProperties = {
     selectedRate: 1100,
     selectedTerm: 180,
     isEarlyRenewal: false,
+    contractType: 'Loan',
 };
