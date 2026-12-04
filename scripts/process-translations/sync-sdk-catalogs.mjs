@@ -216,8 +216,6 @@ const runWatchMode = async () => {
         console.error(`The initial synchronization failed and will retry on the next change: ${error.message}`);
     }
 
-    console.log(`Watching for domain catalog changes under ${getRelativePath(domainsDirectory)} and ${getRelativePath(i18nConfigPath)}...`);
-
     const watchers = [];
 
     const stopWatching = exitCode => {
@@ -296,6 +294,8 @@ const runWatchMode = async () => {
     // disposition.
     process.once('SIGINT', () => stopWatching(0));
     process.once('SIGTERM', () => stopWatching(0));
+
+    console.log(`Watching for domain catalog changes under ${getRelativePath(domainsDirectory)} and ${getRelativePath(i18nConfigPath)}...`);
 };
 
 // The module can be imported (by tests) without side effects; the CLI part below only runs when the

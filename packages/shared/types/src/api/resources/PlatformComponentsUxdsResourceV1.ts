@@ -50,6 +50,8 @@ export interface components {
             | 'reports'
             | 'capitalOverview'
             | 'capitalOffer'
+            | 'cashOutOverview'
+            | 'cashOutRequest'
             | 'disputes'
             | 'disputesManagement'
             | 'paymentLinkCreation'

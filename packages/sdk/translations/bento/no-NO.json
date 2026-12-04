@@ -102,5 +102,6 @@
     "bento.timeline.cancel": "Avbryt",
     "bento.timelineItem.showLess": "Vis mindre",
     "bento.timelineItem.showMore": "Vis %{items} til",
+    "bento.titleDetails.lastUpdated": "Sist oppdatert: %{date}",
     "bento.toastItem.dismiss": "Avvis"
 }

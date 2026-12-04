@@ -53,6 +53,7 @@ useLandedPageEvent(
         ...sharedCapitalOfferAnalyticsEventProperties,
         subCategory: 'Offer selection',
         isEarlyRenewal: !!capitalState.value?.renewableGrants.length,
+        contractType: dynamicOfferConfig.value?.contractType,
     }),
     () => !!capitalState.value
 );

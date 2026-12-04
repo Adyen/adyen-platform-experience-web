@@ -1,4 +1,5 @@
 import { HttpMethod } from '@integration-components/core';
+import { CASH_OUT_UI_BASE_URL } from './endpoints';
 
 export const analyticsEndpoints = {
     sendEngageEvent: {
@@ -92,6 +93,54 @@ export const payoutsOverviewComponentView = {
         versions: [1],
     },
     ...analyticsEndpoints,
+};
+
+export const cashOutComponentView = {
+    getBalanceAccounts: {
+        method: 'GET' as HttpMethod,
+        url: 'balanceAccounts',
+        versions: [1],
+    },
+    getAccounts: {
+        method: 'GET' as HttpMethod,
+        url: 'accounts',
+        versions: [1],
+    },
+    getCashOutAvailableAmounts: {
+        method: 'GET' as HttpMethod,
+        url: '{accountKey}/cashout/availableAmounts',
+        versions: [1],
+        baseUrl: CASH_OUT_UI_BASE_URL,
+    },
+    getCashOutEligibility: {
+        method: 'GET' as HttpMethod,
+        url: '{accountKey}/cashout/eligibility',
+        versions: [1],
+        baseUrl: CASH_OUT_UI_BASE_URL,
+    },
+    getCashOutFees: {
+        method: 'GET' as HttpMethod,
+        url: '{accountKey}/cashout/fees',
+        versions: [1],
+        baseUrl: CASH_OUT_UI_BASE_URL,
+    },
+    getCashOutState: {
+        method: 'GET' as HttpMethod,
+        url: '{accountKey}/cashout/state',
+        versions: [1],
+        baseUrl: CASH_OUT_UI_BASE_URL,
+    },
+    ...analyticsEndpoints,
+};
+
+export const cashOutComponentManage = {
+    ...cashOutComponentView,
+    instructCashOut: {
+        method: 'POST' as HttpMethod,
+        url: '{accountKey}/cashout',
+        versions: [1],
+        baseUrl: CASH_OUT_UI_BASE_URL,
+    },
 };
 
 export const capitalComponentManage = {

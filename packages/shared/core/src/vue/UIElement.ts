@@ -15,6 +15,9 @@ const getTranslationDomain = (componentName: ExternalComponentType): Translation
         case 'capitalOverview':
         case 'capitalOffer':
             return 'capital';
+        case 'cashOutOverview':
+        case 'cashOutRequest':
+            return 'cashOut';
         case 'disputes':
         case 'disputesManagement':
             return 'disputes';

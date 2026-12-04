@@ -2,6 +2,7 @@ import { setupWorker } from 'msw/browser';
 import { getMockHandlers } from '@integration-components/testing/msw';
 import { analyticsMock } from './eventDispatcher';
 import { balanceAccountMock } from './balanceAccounts';
+import { cashOutMocks } from '../../packages/domains/cashOut/mocks/mock-server/cashOut';
 import { disputesMocks } from '../../packages/domains/disputes/mocks/mock-server/disputes';
 import { onboardingMocks } from './onboarding';
 import { payByLinkMocks } from '../../packages/domains/payByLink/mocks/mock-server/payByLink';
@@ -14,6 +15,7 @@ import { transactionsMocks } from '../../packages/domains/transactions/mocks/moc
 export const mocks = [
     analyticsMock,
     balanceAccountMock,
+    cashOutMocks,
     disputesMocks,
     onboardingMocks,
     payByLinkMocks,

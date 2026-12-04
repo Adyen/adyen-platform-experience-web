@@ -115,6 +115,7 @@ const handleReview = async () => {
             subCategory: 'Offer selection',
             label: 'Review request',
             isEarlyRenewal: isEarlyRenewal.value,
+            contractType: contractType.value,
         });
     }
 };
