@@ -102,5 +102,6 @@
     "bento.timeline.cancel": "Annuleren",
     "bento.timelineItem.showLess": "Minder weergeven",
     "bento.timelineItem.showMore": "Nog %{items} weergeven",
+    "bento.titleDetails.lastUpdated": "Laatst bijgewerkt: %{date}",
     "bento.toastItem.dismiss": "Negeren"
 }

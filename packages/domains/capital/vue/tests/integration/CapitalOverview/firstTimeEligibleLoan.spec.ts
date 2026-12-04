@@ -16,6 +16,7 @@ test.describe('First-time eligible - Loan', () => {
                     hasGrants: false,
                     hasOffer: true,
                     isEarlyRenewal: false,
+                    offerContractType: 'Loan',
                 },
             ],
         ]);

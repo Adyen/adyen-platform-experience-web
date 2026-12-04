@@ -16,6 +16,7 @@ test.describe('Early renewal - Cash advance', () => {
                     hasGrants: true,
                     hasOffer: true,
                     isEarlyRenewal: true,
+                    offerContractType: 'CashAdvance',
                 },
             ],
         ]);
