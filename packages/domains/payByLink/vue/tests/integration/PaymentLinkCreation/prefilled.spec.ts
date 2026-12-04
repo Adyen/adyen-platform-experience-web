@@ -64,9 +64,11 @@ test.describe('Payment link creation - Link creation success', () => {
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
         await createPaymentLinkButton.click();
         await expect(createPaymentLinkButton.getByTestId('loading-indicator')).toBeVisible();
-        await expect(createPaymentLinkButton).toBeEnabled();
-        await expect(createPaymentLinkButton).toBeFocused();
-        await expect(page.getByRole('button', { name: 'Go back', exact: true })).toBeDisabled();
+        await Promise.all([
+            expect(createPaymentLinkButton).toBeEnabled(),
+            expect(createPaymentLinkButton).toBeFocused(),
+            expect(page.getByRole('button', { name: 'Go back', exact: true })).toBeDisabled(),
+        ]);
         await createPaymentLinkButton.click();
 
         // Verify success

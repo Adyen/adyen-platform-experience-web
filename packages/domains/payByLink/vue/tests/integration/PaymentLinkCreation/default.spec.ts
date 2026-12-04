@@ -36,9 +36,12 @@ test.describe('Payment link creation - Store data in progress', () => {
         await configurationRequest;
 
         const continueButton = page.getByRole('button', { name: 'Continue', exact: true });
-        await expect(continueButton.getByTestId('loading-indicator')).toBeVisible();
-        await expect(continueButton).toBeEnabled();
-        await expect(continueButton.getByTestId('loading-indicator')).toBeHidden();
+        const loadingIndicator = continueButton.getByTestId('loading-indicator');
+        await Promise.all([
+            expect(loadingIndicator).toBeVisible(),
+            expect(continueButton.filter({ has: page.getByTestId('loading-indicator') })).toBeEnabled(),
+        ]);
+        await expect(loadingIndicator).toBeHidden();
         await expect(continueButton).toBeEnabled();
     });
 });
