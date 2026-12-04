@@ -1,4 +1,4 @@
-import { ALREADY_RESOLVED_PROMISE, EMPTY_OBJECT, hasOwnProperty, noop } from '@integration-components/utils';
+import { ALREADY_RESOLVED_PROMISE, EMPTY_OBJECT, hasOwnProperty, isShallowEqual, noop } from '@integration-components/utils';
 import { AuthSession } from './session/AuthSession';
 import Localization from './Localization';
 import { Assets, AssetOptions } from './Assets/Assets';
@@ -8,8 +8,11 @@ import { SDK_BENTO_TRANSLATION_SOURCES, SDK_TRANSLATION_SOURCES } from '../../..
 import { SERVER_SIDE_INITIALIZATION_WARNING, shouldWarnAboutServerSideInitialization } from './runtime';
 import { ThemeManager } from './theme/ThemeManager';
 import { FALLBACK_ENV, getConfigFromCdn, getDatasetFromCdn, resolveEnvironment } from './utils';
-import type { CoreOptions, CoreUpdateOptions, OnErrorHandler, ResolvedEnvironment } from './types';
+import type { CoreOptions, CoreUpdateOptions, CustomTheme, OnErrorHandler, ResolvedEnvironment } from './types';
 import type { I18n } from './Localization/types';
+
+const isSameCustomTheme = (a: CustomTheme | undefined, b: CustomTheme | undefined): boolean =>
+    isShallowEqual(a?.light, b?.light) && isShallowEqual(a?.dark, b?.dark);
 
 /**
  * Minimal contract that UI element classes must satisfy so Core can manage them uniformly.
@@ -121,7 +124,8 @@ export class Core<CustomTranslations extends object = Record<never, never>> {
     private applyTheme(options: Partial<CoreOptions<CustomTranslations>>): Promise<void> | undefined {
         const nextThemeMode = hasOwnProperty(options, 'themeMode') ? options.themeMode : this.options.themeMode;
         const nextCustomTheme = hasOwnProperty(options, 'customTheme') ? options.customTheme : this.options.customTheme;
-        const themeChanged = !this.themeInitialized || nextThemeMode !== this.options.themeMode || nextCustomTheme !== this.options.customTheme;
+        const themeChanged =
+            !this.themeInitialized || nextThemeMode !== this.options.themeMode || !isSameCustomTheme(nextCustomTheme, this.options.customTheme);
 
         if (!themeChanged) return;
 

@@ -433,6 +433,26 @@ describe('Core', () => {
             });
         });
 
+        it('compares custom themes by value, not by reference', async () => {
+            const core = new Core({
+                locale: 'en-US',
+                onSessionCreate: vi.fn(),
+                themeMode: 'dark',
+                customTheme: { dark: { primary: '#84adff' } },
+            });
+            const sendAnalyticsEvent = vi.spyOn(core.session, 'sendAnalyticsEvent');
+            const sentEvents = () => sendAnalyticsEvent.mock.calls.map(([payload]) => decodeEvent(payload).event);
+
+            await core.initialize();
+            await core.update({ customTheme: { dark: { primary: '#84adff' } } });
+
+            expect(sentEvents()).toEqual(['Initiated core']);
+
+            await core.update({ customTheme: { dark: { primary: '#0050b3' } } });
+
+            expect(sentEvents()).toEqual(['Initiated core', 'Updated theme (runtime)']);
+        });
+
         it('treats a theme change before initialize as a runtime update of the construction theme', async () => {
             const core = new Core({ locale: 'en-US', onSessionCreate: vi.fn(), themeMode: 'dark' });
             const sendAnalyticsEvent = vi.spyOn(core.session, 'sendAnalyticsEvent');
