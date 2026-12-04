@@ -1,4 +1,4 @@
-import { EMPTY_OBJECT, hasOwnProperty } from '@integration-components/utils';
+import { ALREADY_RESOLVED_PROMISE, EMPTY_OBJECT, hasOwnProperty, isShallowEqual, noop } from '@integration-components/utils';
 import { AuthSession } from './session/AuthSession';
 import Localization from './Localization';
 import { Assets, AssetOptions } from './Assets/Assets';
@@ -8,8 +8,11 @@ import { SDK_BENTO_TRANSLATION_SOURCES, SDK_TRANSLATION_SOURCES } from '../../..
 import { SERVER_SIDE_INITIALIZATION_WARNING, shouldWarnAboutServerSideInitialization } from './runtime';
 import { ThemeManager } from './theme/ThemeManager';
 import { FALLBACK_ENV, getConfigFromCdn, getDatasetFromCdn, resolveEnvironment } from './utils';
-import type { CoreOptions, CoreUpdateOptions, OnErrorHandler, ResolvedEnvironment } from './types';
+import type { CoreOptions, CoreUpdateOptions, CustomTheme, OnErrorHandler, ResolvedEnvironment } from './types';
 import type { I18n } from './Localization/types';
+
+const isSameCustomTheme = (a: CustomTheme | undefined, b: CustomTheme | undefined): boolean =>
+    isShallowEqual(a?.light, b?.light) && isShallowEqual(a?.dark, b?.dark);
 
 /**
  * Minimal contract that UI element classes must satisfy so Core can manage them uniformly.
@@ -53,6 +56,7 @@ export class Core<CustomTranslations extends object = Record<never, never>> {
     private readyCustomTranslationsAnalytics = false;
     private coreInitiatedAnalyticsSent = false;
     private themeInitialized = false;
+    private themeReady: Promise<void> = ALREADY_RESOLVED_PROMISE;
     private readonly themeManager = new ThemeManager();
 
     constructor(options: CoreOptions<CustomTranslations>) {
@@ -83,32 +87,8 @@ export class Core<CustomTranslations extends object = Record<never, never>> {
         const environmentChanged = options.environment !== undefined && options.environment !== this.options.environment;
         const loadingContextChanged = options.loadingContext !== undefined && options.loadingContext !== this.options.loadingContext;
         const analyticsChanged = options.analytics !== undefined && options.analytics !== this.options.analytics;
-        const nextThemeMode = hasOwnProperty(options, 'themeMode') ? options.themeMode : this.options.themeMode;
-        const nextCustomTheme = hasOwnProperty(options, 'customTheme') ? options.customTheme : this.options.customTheme;
-        const themeChanged = !this.themeInitialized || nextThemeMode !== this.options.themeMode || nextCustomTheme !== this.options.customTheme;
-
-        if (themeChanged) {
-            const previousThemeMode = this.options.themeMode;
-            this.themeManager.apply(nextThemeMode, nextCustomTheme);
-
-            // The first apply comes from construction and is covered by 'Initiated core';
-            // every later change is a runtime theme update via core.update().
-            if (this.themeInitialized && this.analyticsEnabled) {
-                const payload = getUpdatedThemeEventPayload({
-                    previousThemeMode,
-                    themeMode: nextThemeMode,
-                    components: this.components
-                        .filter(component => component.core === this && component.type !== undefined)
-                        .map(component => component.type as string),
-                    locale: this.options.locale,
-                });
-
-                if (payload) this.session.sendAnalyticsEvent(payload);
-            }
-        }
 
         this.options = { ...this.options, ...options };
-        this.themeInitialized = true;
 
         this.localization.locale = this.options.locale;
         this.localization.customTranslations = this.options.translations;
@@ -129,6 +109,46 @@ export class Core<CustomTranslations extends object = Record<never, never>> {
         this.session.onSessionCreate = this.options.onSessionCreate;
 
         return this;
+    }
+
+    /**
+     * Apply the theme from the construction options on first use (initialize, update,
+     * or theme root registration), so the constructor stays free of async work.
+     */
+    private applyInitialTheme(): void {
+        if (this.themeInitialized) return;
+        this.themeReady = this.applyTheme(this.options) ?? ALREADY_RESOLVED_PROMISE;
+        this.themeReady.catch(noop);
+    }
+
+    private applyTheme(options: Partial<CoreOptions<CustomTranslations>>): Promise<void> | undefined {
+        const nextThemeMode = hasOwnProperty(options, 'themeMode') ? options.themeMode : this.options.themeMode;
+        const nextCustomTheme = hasOwnProperty(options, 'customTheme') ? options.customTheme : this.options.customTheme;
+        const themeChanged =
+            !this.themeInitialized || nextThemeMode !== this.options.themeMode || !isSameCustomTheme(nextCustomTheme, this.options.customTheme);
+
+        if (!themeChanged) return;
+
+        // The first apply comes from construction and is covered by 'Initiated core';
+        // every later change is a runtime theme update via core.update().
+        const isRuntimeUpdate = this.themeInitialized;
+        const previousThemeMode = this.options.themeMode;
+        this.themeInitialized = true;
+
+        return this.themeManager.apply(nextThemeMode, nextCustomTheme).then(() => {
+            if (!isRuntimeUpdate || !this.analyticsEnabled) return;
+
+            const payload = getUpdatedThemeEventPayload({
+                previousThemeMode,
+                themeMode: nextThemeMode,
+                components: this.components
+                    .filter(component => component.core === this && component.type !== undefined)
+                    .map(component => component.type as string),
+                locale: this.options.locale,
+            });
+
+            if (payload) this.session.sendAnalyticsEvent(payload);
+        });
     }
 
     private applyEnvironmentAssets(): void {
@@ -160,6 +180,9 @@ export class Core<CustomTranslations extends object = Record<never, never>> {
             this.hasWarnedAboutServerSideInitialization = true;
         }
 
+        this.applyInitialTheme();
+        await this.themeReady;
+
         if (!this.coreInitiatedAnalyticsSent && this.analyticsEnabled) {
             const payload = getInitiatedCoreEventPayload(this.options);
             if (payload) {
@@ -188,6 +211,14 @@ export class Core<CustomTranslations extends object = Record<never, never>> {
      * every registered component that belongs to this Core instance.
      */
     public async update(options: CoreUpdateOptions<CustomTranslations> = EMPTY_OBJECT as CoreUpdateOptions<CustomTranslations>): Promise<this> {
+        this.applyInitialTheme();
+        const themeUpdate = this.applyTheme(options as Partial<CoreOptions<CustomTranslations>>);
+
+        if (themeUpdate) {
+            await themeUpdate;
+            this.themeReady = ALREADY_RESOLVED_PROMISE;
+        }
+
         this.setOptions(options as Partial<CoreOptions<CustomTranslations>>);
 
         const optionKeys = Object.keys(options);
@@ -227,6 +258,7 @@ export class Core<CustomTranslations extends object = Record<never, never>> {
     }
 
     public registerThemeRoot(root: Element): void {
+        this.applyInitialTheme();
         this.themeManager.register(root);
     }
 

@@ -35,8 +35,6 @@ jobs:
                 scripts/release/version.mjs
                 scripts/release-v1/release-v1.mjs
                 scripts/release-v1/release-v1.test.mjs
-                scripts/upload-assets/generate-umd-file.sh
-                scripts/upload-assets/package-assets.sh
         steps:
             - name: Checkout V1 maintenance branch
               uses: actions/checkout@v4.2.2
