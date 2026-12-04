@@ -1,5 +1,11 @@
 # @adyen/adyen-platform-experience-web
 
+## 2.0.0-beta.2
+
+### Minor Changes
+
+- a007d4d: - Added the `CashOutOverview` and `CashOutRequest` components, with their `CashOutOverviewProps`, `CashOutRequestProps` and `CashOutState` types.
+
 ## 2.0.0-beta.1
 
 ### Patch Changes
