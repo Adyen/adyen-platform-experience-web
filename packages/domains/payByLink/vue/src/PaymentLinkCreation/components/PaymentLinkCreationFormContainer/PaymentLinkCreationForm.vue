@@ -12,7 +12,7 @@ import {
     BentoTypography,
     type BentoButtonActionsList,
 } from '@adyen/bento-vue3';
-import { useShouldHideTitles } from '@integration-components/composables-vue';
+import { getBentoLoadingActionState, useShouldHideTitles } from '@integration-components/composables-vue';
 import type { PaymentLinkSettingsItem } from '../../../../../domain/src';
 import type { PaymentLinkCreationComponentProps } from '../../types';
 import type { usePaymentLinkFormData } from './usePaymentLinkFormData';
@@ -21,7 +21,6 @@ import { useInvalidFields } from './useInvalidFields';
 import { PAYMENT_LINK_WIZARD_KEY } from '../../composables/wizardContext';
 import FormStepRenderer from './FormStepRenderer.vue';
 import PaymentLinkCreationFormSkeleton from './PaymentLinkCreationFormSkeleton.vue';
-import ArrowRightIcon from '@adyen/ui-assets-icons-16/vue/arrow-right';
 import styles from './PaymentLinkCreationForm.module.scss';
 
 type PaymentLinkCreationFormProps = Pick<PaymentLinkCreationComponentProps, 'fieldsConfig' | 'storeIds' | 'onContactSupport'> & {
@@ -171,10 +170,9 @@ const buttonActions = computed<BentoButtonActionsList>(() => {
     const actions: BentoButtonActionsList = [
         {
             title: wizard.isLastStep.value ? i18n.get('payByLink.creation.steps.submit') : i18n.get('payByLink.creation.steps.continue'),
-            disabled: nextButtonDisabled.value || isNextStepLoading.value,
+            ...getBentoLoadingActionState(isNextStepLoading.value, nextButtonDisabled.value),
             event: wizard.isLastStep.value ? handleSubmit : handleContinue,
             variant: 'primary',
-            iconRight: wizard.isLastStep.value ? undefined : ArrowRightIcon,
         },
     ];
 
@@ -226,9 +224,11 @@ const buttonActions = computed<BentoButtonActionsList>(() => {
                         {{ message }}
                     </li>
                 </ul>
-                <BentoButton v-if="props.onContactSupport" variant="tertiary" @click="props.onContactSupport">
-                    {{ i18n.get('payByLink.common.contactSupport.label') }}
-                </BentoButton>
+                <div v-if="props.onContactSupport">
+                    <BentoButton variant="tertiary" @click="props.onContactSupport">
+                        {{ i18n.get('payByLink.common.contactSupport.label') }}
+                    </BentoButton>
+                </div>
             </template>
 
             <PaymentLinkCreationFormSkeleton v-if="showStepSkeleton" :step="currentFormStepId" />
@@ -261,9 +261,11 @@ const buttonActions = computed<BentoButtonActionsList>(() => {
 
                 <BentoAlert v-if="accountIsMisconfigured" :class="styles.warningAlert" type="warning" role="alert">
                     {{ i18n.get('payByLink.common.errors.accountConfiguration') }}
-                    <template #description>
+                    <template v-if="!props.onContactSupport" #description>
                         <span>{{ i18n.get('payByLink.common.errors.contactSupport') }}</span>
-                        <BentoButton v-if="props.onContactSupport" variant="tertiary" @click="props.onContactSupport">
+                    </template>
+                    <template v-if="props.onContactSupport" #actions>
+                        <BentoButton variant="tertiary" @click="props.onContactSupport">
                             {{ i18n.get('payByLink.common.contactSupport.label') }}
                         </BentoButton>
                     </template>

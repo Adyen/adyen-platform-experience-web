@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue';
-import { BentoButtonActions, BentoModal, BentoTypography, type BentoButtonActionsList } from '@adyen/bento-vue3';
+import { BentoModal, BentoModalFullscreen, type BentoButtonActionsList } from '@adyen/bento-vue3';
+import { useResponsiveContainer, containerQueries } from '@integration-components/composables-vue';
 import { useCoreContext } from '@integration-components/core/vue';
 import { useTermsRequirementsConfig } from '../composables/useTermsRequirementsConfig';
-import styles from './Requirements.module.scss';
+import RequirementsContent from './RequirementsContent.vue';
 
 const props = defineProps<{
     termsAndConditionsUrl?: string;
@@ -16,10 +17,17 @@ const emit = defineEmits<{
 
 const { i18n } = useCoreContext();
 const { termsRequirementsConfig, getTermsRequirementsConfig } = useTermsRequirementsConfig();
+const isMobile = useResponsiveContainer(containerQueries.down.xs);
 
 onMounted(() => {
     void getTermsRequirementsConfig();
 });
+
+function onFullscreenOpenChange(isOpen: boolean) {
+    if (!isOpen) {
+        emit('goBack');
+    }
+}
 
 function onAcceptRequirements() {
     emit('acceptRequirements');
@@ -48,33 +56,19 @@ const actionButtons = computed<BentoButtonActionsList>(() => {
 </script>
 
 <template>
-    <BentoModal :is-open="true" :is-dismissible="true" size="large" @close-modal="emit('goBack')">
+    <BentoModalFullscreen
+        v-if="isMobile"
+        :is-open="true"
+        :title="i18n.get(termsRequirementsConfig.titleKey)"
+        @update:is-open="onFullscreenOpenChange"
+    >
+        <RequirementsContent :config="termsRequirementsConfig" :action-buttons="actionButtons" />
+    </BentoModalFullscreen>
+
+    <BentoModal v-else :is-open="true" :is-dismissible="true" size="large" @close-modal="emit('goBack')">
         {{ i18n.get(termsRequirementsConfig.titleKey) }}
         <template #content>
-            <div :class="styles.root">
-                <div :class="styles.sectionsContainer">
-                    <div v-for="section in termsRequirementsConfig.sections" :key="section.id" :class="styles.section">
-                        <BentoTypography variant="title" el="div">
-                            {{ i18n.get(section.titleKey) }}
-                        </BentoTypography>
-                        <div :class="styles.sectionContent">
-                            <BentoTypography variant="body">
-                                {{ i18n.get(section.descriptionKey) }}
-                            </BentoTypography>
-                            <ul :class="styles.list">
-                                <li v-for="item in section.items" :key="item.key">
-                                    <BentoTypography variant="body">
-                                        {{ i18n.get(item.key) }}
-                                    </BentoTypography>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-                <div :class="styles.buttonsContainer">
-                    <BentoButtonActions :actions="actionButtons" layout="buttons-end" />
-                </div>
-            </div>
+            <RequirementsContent :config="termsRequirementsConfig" :action-buttons="actionButtons" />
         </template>
     </BentoModal>
 </template>
