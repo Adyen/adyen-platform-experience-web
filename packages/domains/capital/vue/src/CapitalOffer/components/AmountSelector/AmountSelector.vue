@@ -48,6 +48,7 @@ const emitChangeEvent = (amountValue: number) => {
         relativeToDefault: getRelativeToDefault(amountValue, getDefaultAmountValue(config)),
         value: amountValue,
         valuePercentage: getPercentageOfRange(amountValue, config.minAmount.value, config.maxAmount.value),
+        contractType: config.contractType,
     });
 };
 

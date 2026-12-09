@@ -83,6 +83,7 @@ async function handleRequestFunds() {
         subCategory: 'Offer summary',
         label: 'Submit request',
         isEarlyRenewal: isEarlyRenewal.value,
+        contractType: props.contractType,
     });
 }
 
@@ -93,6 +94,7 @@ function handleBack() {
         subCategory: 'Offer summary',
         label: 'Go back',
         isEarlyRenewal: isEarlyRenewal.value,
+        contractType: props.contractType,
     });
 }
 

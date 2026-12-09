@@ -102,5 +102,6 @@
     "bento.timeline.cancel": "Peruuta",
     "bento.timelineItem.showLess": "Näytä vähemmän",
     "bento.timelineItem.showMore": "Näytä %{items} lisää",
+    "bento.titleDetails.lastUpdated": "Päivitetty viimeksi: %{date}",
     "bento.toastItem.dismiss": "Hylkää"
 }

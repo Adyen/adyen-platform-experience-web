@@ -1,0 +1,35 @@
+@use '@integration-components/style';
+
+.root {
+    display: flex;
+    flex-direction: column;
+    gap: style.token(spacer-070);
+}
+
+.balance {
+    display: flex;
+    flex-direction: column;
+    gap: style.token(spacer-040);
+}
+
+.availableForCashOut {
+    display: flex;
+    flex-direction: column;
+    gap: style.token(spacer-040);
+}
+
+.availableForCashOutLabel {
+    align-items: center;
+    display: flex;
+    gap: style.token(spacer-020);
+}
+
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: style.token(spacer-070);
+}
+
+.startButton {
+    align-self: flex-start;
+}

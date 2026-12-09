@@ -18,4 +18,10 @@
     *::after {
         box-sizing: border-box;
     }
+
+    // A large theme roundness makes `border-radius-s` half the checkbox size, turning it into a circle.
+    // The `xs`-based cap only reduces the largest roundness and keeps the smaller levels unchanged.
+    .b-checkbox-input .b-checkbox-input__outline {
+        border-radius: min(#{style.token(border-radius-s)}, calc(#{style.token(border-radius-xs)} + #{style.token(border-width-m)}));
+    }
 }

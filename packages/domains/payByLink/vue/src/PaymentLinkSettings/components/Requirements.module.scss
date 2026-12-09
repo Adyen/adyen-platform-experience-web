@@ -6,6 +6,10 @@
     gap: style.token(spacer-080);
 }
 
+.rootMobile {
+    padding: style.token(spacer-070) style.token(spacer-090);
+}
+
 .sectionsContainer {
     display: flex;
     flex-direction: column;
@@ -23,7 +27,6 @@
     display: flex;
     flex-direction: column;
     gap: style.token(spacer-040);
-    padding-left: style.token(spacer-060);
 }
 
 .list {

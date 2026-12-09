@@ -14,7 +14,7 @@ const props = defineProps<{
 }>();
 
 const { i18n, refreshComponent } = useCoreContext();
-const { error, handleActionClick, loadingAction } = useHostedAction();
+const { error, handleActionClick, loadingAction } = useHostedAction(() => props.contractType);
 
 const alertTitles = useActionsAlertTitles(
     () => props.expirationDate,

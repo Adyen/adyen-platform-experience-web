@@ -13,7 +13,8 @@
     @include adyen-pe-screen-sm-and-up {
         align-items: center;
         flex-direction: row;
-        gap: style.token(spacer-120);
+        flex-wrap: wrap;
+        gap: style.token(spacer-060) style.token(spacer-120);
     }
 }
 
