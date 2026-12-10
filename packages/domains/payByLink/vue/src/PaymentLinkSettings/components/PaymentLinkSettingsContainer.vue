@@ -24,6 +24,8 @@ providePaymentLinkSettings({
     storeIds: props.storeIds,
     embeddedInOverview: props.embeddedInOverview,
     navigateBack: props.navigateBack,
+    onSettingsSave: props.onSettingsSave,
+    onSettingsSaveError: props.onSettingsSaveError,
 });
 </script>
 

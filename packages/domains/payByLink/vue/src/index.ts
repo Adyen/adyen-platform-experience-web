@@ -6,4 +6,9 @@ export { PaymentLinkSettingsElement } from './PaymentLinkSettings';
 export type { PaymentLinkCreationComponentProps, PaymentLinkCreationExternalProps } from './PaymentLinkCreation';
 export type { PaymentLinkDetailsComponentProps, PaymentLinkDetailsExternalProps } from './PaymentLinkDetails';
 export type { PaymentLinksOverviewComponentProps, PaymentLinksOverviewExternalProps } from './PaymentLinksOverview';
-export type { PaymentLinkSettingsComponentProps, PaymentLinkSettingsExternalProps } from './PaymentLinkSettings';
+export type {
+    PaymentLinkSettingsComponentProps,
+    PaymentLinkSettingsExternalProps,
+    PaymentLinkSettingsSaveErrorEvent,
+    PaymentLinkSettingsSaveEvent,
+} from './PaymentLinkSettings';

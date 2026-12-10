@@ -5,12 +5,13 @@ import type { EndpointHttpCallables } from '@integration-components/core';
 import { menuItem } from '../constants';
 import { isThemePayload } from '@integration-components/payByLink/domain';
 import { getThemePayload } from '../utils/getThemePayload';
+import type { PaymentLinkSettingsCallbacks } from '@integration-components/payByLink/domain';
 import type { PaymentLinkSettingsData, PaymentLinkSettingsItem, PaymentLinkSettingsPayload } from '../types';
 
 type UpdatePayByLinkThemeRequest = Parameters<EndpointHttpCallables<'updatePayByLinkTheme'>>[0];
 type SavePayByLinkSettingsRequest = Parameters<EndpointHttpCallables<'savePayByLinkSettings'>>[0];
 
-export interface UseSaveActionParams {
+export interface UseSaveActionParams extends PaymentLinkSettingsCallbacks {
     selectedStore: Ref<string | undefined>;
     payload: Ref<PaymentLinkSettingsPayload>;
     activeMenuItem: Ref<PaymentLinkSettingsItem | null>;
@@ -36,6 +37,8 @@ export function useSaveAction({
     setSavedData,
     setPayload,
     navigateBack,
+    onSettingsSave,
+    onSettingsSaveError,
 }: UseSaveActionParams) {
     const { updatePayByLinkTheme, savePayByLinkSettings } = useConfigContext().endpoints;
     const navigationTimeout = ref<ReturnType<typeof setTimeout>>();
@@ -43,6 +46,14 @@ export function useSaveAction({
     onUnmounted(() => {
         if (navigationTimeout.value) clearTimeout(navigationTimeout.value);
     });
+
+    const notify = <T>(callback: ((event: T) => void) | undefined, event: T) => {
+        try {
+            callback?.(event);
+        } catch (error) {
+            console.error(error);
+        }
+    };
 
     const onSaveComplete = () => {
         if (navigateBack && isFunction(navigateBack)) {
@@ -70,11 +81,13 @@ export function useSaveAction({
             setIsSaveError(false);
             setIsSaveSuccess(true);
             setIsSaving(false);
-        } catch {
+        } catch (error) {
             setIsSaveError(true);
             setIsSaveSuccess(false);
             setIsSaving(false);
+            return notify(onSettingsSaveError, { storeId: store, settingsItem: menuItem.theme, error });
         }
+        notify(onSettingsSave, { storeId: store, settingsItem: menuItem.theme });
     }
 
     async function onSaveTermsAndConditions() {
@@ -95,11 +108,13 @@ export function useSaveAction({
             setIsSaveError(false);
             setIsSaveSuccess(true);
             onSaveComplete();
-        } catch {
+        } catch (error) {
             setIsSaveError(true);
             setIsSaveSuccess(false);
             setIsSaving(false);
+            return notify(onSettingsSaveError, { storeId: store, settingsItem: menuItem.termsAndConditions, error });
         }
+        notify(onSettingsSave, { storeId: store, settingsItem: menuItem.termsAndConditions });
     }
 
     function onSave() {

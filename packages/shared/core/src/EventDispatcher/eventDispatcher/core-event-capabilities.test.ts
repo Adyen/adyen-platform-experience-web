@@ -18,9 +18,9 @@ it('matches the tracked props declared by each component external props type', (
         disputesManagement: { callbackProps: ['onContactSupport', 'onAccept', 'onDefend'], dataCustomization: ['details'] },
         paymentLinkCreation: { callbackProps: ['onContactSupport', 'onCreate'], fieldsConfig: 'fieldsConfig' },
         paymentLinkDetails: { callbackProps: ['onContactSupport'] },
-        paymentLinkSettings: { callbackProps: ['onContactSupport'] },
+        paymentLinkSettings: { callbackProps: ['onContactSupport', 'onSettingsSave', 'onSettingsSaveError'] },
         paymentLinksOverview: {
-            callbackProps: ['onContactSupport', 'onRecordSelection'],
+            callbackProps: ['onContactSupport', 'onRecordSelection', 'onSettingsSave', 'onSettingsSaveError'],
             pagination: true,
         },
         payoutDetails: { callbackProps: ['onContactSupport'], dataCustomization: ['details'] },
