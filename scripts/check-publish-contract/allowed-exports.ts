@@ -50,6 +50,8 @@ export const ALLOWED_DECLARATION_EXPORTS = [
     'PaymentLinkDetailsProps',
     'PaymentLinkSettings',
     'PaymentLinkSettingsProps',
+    'PaymentLinkSettingsSaveErrorEvent',
+    'PaymentLinkSettingsSaveEvent',
     'PaymentLinksOverview',
     'PaymentLinksOverviewProps',
     'PayoutDetails',

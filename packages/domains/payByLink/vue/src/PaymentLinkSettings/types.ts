@@ -8,6 +8,8 @@ export type {
     PaymentLinkSettingsItem,
     PaymentLinkSettingsMenuItem,
     PaymentLinkSettingsPayload,
+    PaymentLinkSettingsSaveErrorEvent,
+    PaymentLinkSettingsSaveEvent,
     SettingsErrorContent,
     StoreItem,
     ThemeFormData,

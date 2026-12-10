@@ -1,7 +1,7 @@
 import { computed, inject, provide, ref, watch, type ComputedRef, type InjectionKey, type Ref } from 'vue';
 import { useResponsiveContainer, containerQueries } from '@integration-components/composables-vue';
 import type { AdyenPlatformExperienceError } from '@integration-components/core';
-import type { StoreIds } from '@integration-components/payByLink/domain';
+import type { PaymentLinkSettingsCallbacks, StoreIds } from '@integration-components/payByLink/domain';
 import { DEFAULT_MENU_ITEM, menuItem } from '../constants';
 import type { MenuItemType, PaymentLinkSettingsData, PaymentLinkSettingsItem, PaymentLinkSettingsPayload, StoreItem } from '../types';
 import { useSettingsPermission } from './useSettingsPermission';
@@ -45,7 +45,7 @@ export interface PaymentLinkSettingsContextValue {
 
 const PAYMENT_LINK_SETTINGS_CONTEXT: InjectionKey<PaymentLinkSettingsContextValue> = Symbol('PaymentLinkSettingsContext');
 
-export interface ProvidePaymentLinkSettingsOptions {
+export interface ProvidePaymentLinkSettingsOptions extends PaymentLinkSettingsCallbacks {
     selectedMenuItems: MenuItemType[];
     storeIds?: StoreIds;
     embeddedInOverview?: boolean;
@@ -53,7 +53,7 @@ export interface ProvidePaymentLinkSettingsOptions {
 }
 
 export function providePaymentLinkSettings(options: ProvidePaymentLinkSettingsOptions): PaymentLinkSettingsContextValue {
-    const { selectedMenuItems: menuItems, storeIds, embeddedInOverview, navigateBack } = options;
+    const { selectedMenuItems: menuItems, storeIds, embeddedInOverview, navigateBack, onSettingsSave, onSettingsSaveError } = options;
 
     const isSmContainer = useResponsiveContainer(containerQueries.down.xs);
     const { themeEnabled, termsAndConditionsEnabled } = useSettingsPermission();
@@ -123,6 +123,8 @@ export function providePaymentLinkSettings(options: ProvidePaymentLinkSettingsOp
         setSavedData,
         setPayload,
         navigateBack,
+        onSettingsSave,
+        onSettingsSaveError,
     });
 
     const themeFetchEnabled = computed(() => activeMenuItem.value === menuItem.theme);
