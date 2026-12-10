@@ -8,7 +8,7 @@ import type { ReportsListResponse, ReportsOverviewComponentProps } from '../type
 
 interface UseReportsListProps {
     fetchEnabled: boolean;
-    balanceAccountId: string | undefined;
+    accountKey: string | undefined;
     createdSince: string;
     createdUntil: string;
     pagination?: ReportsOverviewComponentProps['pagination'];
@@ -17,7 +17,7 @@ interface UseReportsListProps {
 export function useReportsList(props: () => UseReportsListProps) {
     const config = useConfigContext();
     const getReports = computed(() => config.endpoints.getReports);
-    const canFetch = computed(() => isFunction(getReports.value) && props().fetchEnabled);
+    const canFetch = computed(() => isFunction(getReports.value) && props().fetchEnabled && !!props().accountKey);
 
     const pageLimit = usePageLimit({
         options: DEFAULT_PAGE_LIMITS,
@@ -27,25 +27,29 @@ export function useReportsList(props: () => UseReportsListProps) {
     return useCursorPaginatedRecords<IReport>({
         getFetchKey: () => {
             if (!canFetch.value) return null;
-            const { balanceAccountId, createdSince, createdUntil } = props();
-            return JSON.stringify({ balanceAccountId, createdSince, createdUntil });
+            const { accountKey, createdSince, createdUntil } = props();
+            return JSON.stringify({
+                accountKey,
+                createdSince,
+                createdUntil,
+            });
         },
         fetchPage: async ({ cursor, limit, signal }) => {
             const fn = getReports.value;
-            if (!isFunction(fn)) return { records: undefined };
+            const { accountKey } = props();
+            if (!isFunction(fn) || !accountKey) return { records: undefined };
 
-            const { balanceAccountId, createdSince, createdUntil } = props();
+            const { createdSince, createdUntil } = props();
 
             const query: NonNullable<Parameters<NonNullable<typeof config.endpoints.getReports>>[1]>['query'] = {
                 limit,
                 type: 'payout',
-                balanceAccountId: balanceAccountId ?? '',
                 createdSince,
                 createdUntil,
                 ...(cursor ? { cursor } : {}),
             };
 
-            const json: ReportsListResponse = await fn({ signal }, { query });
+            const json: ReportsListResponse = await fn({ signal }, { path: { accountKey }, query });
 
             return {
                 records: json?.data,

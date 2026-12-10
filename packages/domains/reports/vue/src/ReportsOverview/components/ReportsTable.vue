@@ -16,6 +16,7 @@ import {
     DataOverviewLoading,
     type ErrorMessageInfo,
     useCondensedDataGrid,
+    useBalanceAccounts,
 } from '@integration-components/composables-vue';
 import { DATE_FORMAT_REPORTS, downloadBlob } from '@integration-components/utils';
 import DownloadIcon from '@adyen/ui-assets-icons-16/vue/download';
@@ -74,6 +75,7 @@ const isCondensed = useCondensedDataGrid();
 // the `refreshing` primitive into a one-time snapshot and capture a stale
 // `endpoints` reference, breaking reactivity when the session is refreshed.
 const config = useConfigContext();
+const { selectedBalanceAccountKey } = useBalanceAccounts(() => props.balanceAccountId);
 
 // ── Download freeze logic ──
 const frozen = ref(false);
@@ -124,7 +126,8 @@ function onDownloadErrorAlert(reportKey: string, error?: AdyenPlatformExperience
 // ── Download handler ──
 async function handleDownload(item: IReport) {
     const downloadReport = config.endpoints.downloadReport;
-    if (typeof downloadReport !== 'function') return;
+    const accountKey = selectedBalanceAccountKey.value;
+    if (typeof downloadReport !== 'function' || !accountKey) return;
 
     const reportKey = getReportKey(item);
     if (frozen.value || isDownloadingReport(reportKey)) return;
@@ -141,8 +144,8 @@ async function handleDownload(item: IReport) {
         const result = await downloadReport(
             {},
             {
+                path: { accountKey },
                 query: {
-                    balanceAccountId: props.balanceAccountId ?? '',
                     createdAt: item.createdAt ?? '',
                     type: item.type ?? '',
                 },

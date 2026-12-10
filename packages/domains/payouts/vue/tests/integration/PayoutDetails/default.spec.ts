@@ -3,6 +3,7 @@ import { expectAnalyticsEvents, goToStory } from '@integration-components/testin
 import { payoutDetailsAnalyticsEventProperties } from '../../../../fixtures/constants/analytics';
 import { BentoPayoutBreakdown } from '../../../../fixtures/utils/breakdown';
 import { getFormattedPayoutDate } from '../../../../fixtures/utils/dateFormat';
+import { BALANCE_ACCOUNTS } from '@integration-components/testing/fixtures';
 
 const STORY_ID = 'mocked-payouts-payout-details--default';
 const NOW = Date.now();
@@ -10,7 +11,12 @@ const NOW = Date.now();
 test.describe('Default', () => {
     test.beforeEach(async ({ page, analyticsEvents }) => {
         await page.clock.setFixedTime(NOW);
+        const payoutRequest = page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/payouts/breakdown'));
         await goToStory(page, { id: STORY_ID });
+        const url = new URL((await payoutRequest).url());
+        expect(url.pathname).toContain(`/${encodeURIComponent(BALANCE_ACCOUNTS[0].accountKey)}/payouts/breakdown`);
+        expect(url.searchParams.has('balanceAccountId')).toBe(false);
+        expect(url.searchParams.has('createdAt')).toBe(true);
         await expectAnalyticsEvents(analyticsEvents, [['Landed on page', payoutDetailsAnalyticsEventProperties]]);
     });
 

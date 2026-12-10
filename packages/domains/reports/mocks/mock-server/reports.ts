@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
-import { BALANCE_ACCOUNTS_SINGLE } from '@integration-components/testing/fixtures';
-import { withDelay, compareDates, getPaginationLinks } from '@integration-components/testing/msw';
+import { BALANCE_ACCOUNTS, BALANCE_ACCOUNTS_SINGLE } from '@integration-components/testing/fixtures';
+import { withDelay, compareDates, getPaginationLinks, getBalanceAccountId } from '@integration-components/testing/msw';
 import { REPORTS_ENDPOINTS as endpoints } from '../endpoints';
 import { getReports } from '../mock-data/reports';
 
@@ -14,7 +14,11 @@ export const createDownloadReportHandler = (options?: { downloadError?: boolean;
     return http.get(
         endpoints.downloadReport,
         withDelay(
-            async ({ request }) => {
+            async ({ request, params }) => {
+                const balanceAccountId = getBalanceAccountId(params);
+                if (!BALANCE_ACCOUNTS.some(account => account.id === balanceAccountId)) {
+                    return HttpResponse.text('Cannot find matching balance account', { status: 404 });
+                }
                 const url = new URL(request.url);
                 const createdAt = url.searchParams.get('createdAt');
                 const reportDate = new Date(createdAt || Date.now()).toISOString().split('T', 1)[0]?.split('-');
@@ -56,7 +60,7 @@ export const createDownloadReportHandler = (options?: { downloadError?: boolean;
 export const reportsMock = [
     http.get(
         endpoints.reports,
-        withDelay(({ request }) => {
+        withDelay(({ request, params }) => {
             if (networkError) {
                 return HttpResponse.error();
             }
@@ -81,7 +85,7 @@ export const reportsMock = [
             }
             const url = new URL(request.url);
 
-            const balanceAccountId = url.searchParams.get('balanceAccountId');
+            const balanceAccountId = getBalanceAccountId(params);
             const createdSince = url.searchParams.get('createdSince');
             const createdUntil = url.searchParams.get('createdUntil');
             const cursor = +(url.searchParams.get('cursor') ?? 0);
@@ -96,10 +100,11 @@ export const reportsMock = [
                 reports = reports
                     .filter(
                         report =>
+                            !!report.createdAt &&
                             (!createdSince || compareDates(report.createdAt, createdSince, 'ge')) &&
                             (!createdUntil || compareDates(report.createdAt, createdUntil, 'le'))
                     )
-                    .sort(({ createdAt: a }, { createdAt: b }) => (+new Date(a) - +new Date(b)) * direction);
+                    .sort(({ createdAt: a }, { createdAt: b }) => (+new Date(a ?? 0) - +new Date(b ?? 0)) * direction);
             }
 
             const data = reports.slice(cursor, cursor + limit);

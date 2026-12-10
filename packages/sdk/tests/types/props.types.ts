@@ -120,8 +120,9 @@ export type _PaymentLinkCreationTakesOnCreate = Assert<HasKey<PaymentLinkCreatio
 export type _PayoutDetailsKeepsRequiredIdAndDate = Assert<Same<Pick<PayoutDetailsProps, 'id' | 'date'>, { id: string; date: string }>>;
 export type _PayoutDetailsAcceptsOptionalCurrencyCode = Assert<Same<Pick<PayoutDetailsProps, 'currencyCode'>, { currencyCode?: string }>>;
 export type _GetPayoutQueryAcceptsCurrencyCode = Assert<
-    Same<OperationParameters<'getPayout'>['query'], { balanceAccountId: string; createdAt?: string; currencyCode?: string }>
+    Same<OperationParameters<'getPayout'>['query'], { createdAt: string; currencyCode?: string }>
 >;
+export type _GetPayoutPathTakesAccountKey = Assert<Same<OperationParameters<'getPayout'>['path'], { accountKey?: string }>>;
 export type _CapitalOfferPropsDoNotRequireSubmit = Assert<Pick<CapitalOfferProps, never> extends Pick<CapitalOfferProps, 'onSubmit'> ? true : false>;
 export type _CapitalOfferDoesNotPublishFundsRequest = Assert<LacksKey<CapitalOfferProps, 'onFundsRequest'>>;
 

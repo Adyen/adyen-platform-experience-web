@@ -3,6 +3,8 @@ import type { Page } from '@playwright/test';
 import { expectAnalyticsEvents, expectBalanceAccountPaginationReset, goToStory } from '@integration-components/testing/playwright/utils';
 import { testBalanceAccountFilter, testDateRangeFilter } from '../../../../fixtures/integration/filters';
 import { reportsOverviewAnalyticsEventProperties } from '../../../../fixtures/constants/analytics';
+import { BALANCE_ACCOUNTS } from '@integration-components/testing/fixtures';
+import { BalanceAccountFilter } from '@integration-components/testing/playwright/utils/filters';
 
 const STORY_ID = 'mocked-reports-reports-overview--default';
 const REPORTS_PER_PAGE = 10;
@@ -15,7 +17,11 @@ test.describe('Default', () => {
 
     test.beforeEach(async ({ page, analyticsEvents }) => {
         await page.clock.setFixedTime(NOW);
+        const reportsRequest = page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/reports'));
         await goToStory(page, { id: STORY_ID });
+        const url = new URL((await reportsRequest).url());
+        expect(url.pathname).toContain(`/${encodeURIComponent(BALANCE_ACCOUNTS[0].accountKey)}/reports`);
+        expect(url.searchParams.has('balanceAccountId')).toBe(false);
         await expectAnalyticsEvents(analyticsEvents, [['Landed on page', reportsOverviewAnalyticsEventProperties]]);
     });
 
@@ -105,6 +111,19 @@ test.describe('Default', () => {
             await page.setViewportSize({ width: 479, height: 800 }); // and switch to smaller viewport container
             await downloadFirstReport();
         });
+
+        test('should download a report using the selected balance account key', async ({ page }) => {
+            await expect(getReportRows(page)).toHaveCount(REPORTS_PER_PAGE);
+            const downloadRequest = page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/reports/download'));
+            const downloadEvent = page.waitForEvent('download');
+            await page.getByRole('button', { name: 'Download report', exact: true }).first().click();
+            const url = new URL((await downloadRequest).url());
+            expect(url.pathname).toContain(`/${encodeURIComponent(BALANCE_ACCOUNTS[0].accountKey)}/reports/download`);
+            expect(url.searchParams.has('balanceAccountId')).toBe(false);
+            expect(url.searchParams.get('type')).toBe('payout');
+            expect(url.searchParams.get('createdAt')).toBeTruthy();
+            expect((await downloadEvent).suggestedFilename()).toMatch(/^balanceaccount_payout_report_\d{4}_\d{2}_\d{2}\.csv$/);
+        });
     });
 });
 
@@ -122,7 +141,27 @@ test.describe('Filters', () => {
     testDateRangeFilter({ variant, now });
 
     test('should reset pagination when selecting another balance account', async ({ page }) => {
-        await expectBalanceAccountPaginationReset({ endpointPath: '/reports', page, variant });
+        await expectBalanceAccountPaginationReset({
+            endpointPath: '/reports',
+            page,
+            variant,
+            accountKeyForBalanceAccount: id => BALANCE_ACCOUNTS.find(account => account.id === id)?.accountKey,
+        });
         await expect(getReportRows(page)).toHaveCount(REPORTS_PER_PAGE);
+    });
+
+    test('should download from the new account after changing the balance account filter', async ({ page }) => {
+        await expect(getReportRows(page)).toHaveCount(REPORTS_PER_PAGE);
+        const filter = new BalanceAccountFilter.Bento(page);
+        await filter.selectFirstUnselected();
+        await expect(filter.button).toHaveText(/S\. Hopper - (Secondary Account)?/);
+        await expect(getReportRows(page)).toHaveCount(REPORTS_PER_PAGE);
+        const downloadRequest = page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/reports/download'));
+        const downloadEvent = page.waitForEvent('download');
+        await page.getByRole('button', { name: 'Download report', exact: true }).first().click();
+        const url = new URL((await downloadRequest).url());
+        expect(url.pathname).toContain(`/${encodeURIComponent(BALANCE_ACCOUNTS[1].accountKey)}/reports/download`);
+        expect(url.searchParams.has('balanceAccountId')).toBe(false);
+        expect((await downloadEvent).suggestedFilename()).toMatch(/^balanceaccount_payout_report_\d{4}_\d{2}_\d{2}\.csv$/);
     });
 });

@@ -1,5 +1,6 @@
-import { ref, computed, watch, onUnmounted } from 'vue';
+import { ref, computed, watch, onScopeDispose } from 'vue';
 import { useConfigContext } from '@integration-components/core/vue';
+import { useBalanceAccounts } from '@integration-components/composables-vue/useBalanceAccounts';
 import { isFunction } from '@integration-components/utils';
 import type { IPayoutDetails } from '@integration-components/types';
 import type { OperationParameters } from '@integration-components/types/api/endpoints';
@@ -19,6 +20,14 @@ interface UsePayoutDetailsProps {
  */
 export function usePayoutDetails(props: () => UsePayoutDetailsProps) {
     const config = useConfigContext();
+    const {
+        selectedBalanceAccountKey,
+        isFetching: isFetchingBalanceAccounts,
+        error: balanceAccountsError,
+    } = useBalanceAccounts(
+        () => props().balanceAccountId,
+        () => props().fetchEnabled
+    );
 
     const data = ref<IPayoutDetails | undefined>(undefined);
     const error = ref<Error | undefined>(undefined);
@@ -26,12 +35,13 @@ export function usePayoutDetails(props: () => UsePayoutDetailsProps) {
     let abortController: AbortController | null = null;
 
     const getPayout = computed(() => config.endpoints.getPayout);
-    const canFetch = computed(() => isFunction(getPayout.value) && props().fetchEnabled);
+    const canFetch = computed(() => isFunction(getPayout.value) && props().fetchEnabled && !!selectedBalanceAccountKey.value);
 
     async function runFetch() {
         const fn = getPayout.value;
-        const { balanceAccountId, createdAt, currencyCode } = props();
-        if (!isFunction(fn) || !canFetch.value || !balanceAccountId || !createdAt) return;
+        const { createdAt, currencyCode } = props();
+        const accountKey = selectedBalanceAccountKey.value;
+        if (!isFunction(fn) || !canFetch.value || !accountKey || !createdAt) return;
 
         if (abortController) abortController.abort();
         abortController = new AbortController();
@@ -42,11 +52,10 @@ export function usePayoutDetails(props: () => UsePayoutDetailsProps) {
 
         try {
             const query: OperationParameters<'getPayout'>['query'] = {
-                balanceAccountId,
                 createdAt,
                 ...(currencyCode ? { currencyCode } : {}),
             };
-            const json = await fn({ signal }, { query });
+            const json = await fn({ signal }, { path: { accountKey }, query: query });
             if (!signal.aborted) {
                 data.value = json as IPayoutDetails;
             }
@@ -64,22 +73,29 @@ export function usePayoutDetails(props: () => UsePayoutDetailsProps) {
     const fetchKey = computed(() => {
         if (!canFetch.value) return null;
         const { balanceAccountId, createdAt, currencyCode } = props();
-        return JSON.stringify({ balanceAccountId, createdAt, currencyCode });
+        return JSON.stringify({ balanceAccountId, accountKey: selectedBalanceAccountKey.value, createdAt, currencyCode });
     });
 
     watch(
         fetchKey,
         newKey => {
-            if (!newKey) return;
+            abortController?.abort();
             data.value = undefined;
+            error.value = undefined;
+            isFetching.value = false;
+            if (!newKey) return;
             void runFetch();
         },
         { immediate: true }
     );
 
-    onUnmounted(() => {
+    onScopeDispose(() => {
         if (abortController) abortController.abort();
     });
 
-    return { data, error, isFetching } as const;
+    return {
+        data,
+        error: computed(() => balanceAccountsError.value ?? error.value),
+        isFetching: computed(() => isFetchingBalanceAccounts.value || isFetching.value),
+    } as const;
 }

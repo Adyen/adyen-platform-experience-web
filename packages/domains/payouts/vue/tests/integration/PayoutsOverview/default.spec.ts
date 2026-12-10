@@ -8,6 +8,7 @@ import {
 import { testBalanceAccountFilter, testDateRangeFilter } from '../../../../fixtures/integration/filters';
 import { payoutDetailsAnalyticsEventProperties, payoutsOverviewAnalyticsEventProperties } from '../../../../fixtures/constants/analytics';
 import { openPayoutDetailsModal } from './shared/utils';
+import { BALANCE_ACCOUNTS } from '@integration-components/testing/fixtures';
 
 const STORY_ID = 'mocked-payouts-payouts-overview--default';
 
@@ -16,7 +17,11 @@ test.describe('Default', () => {
 
     test.beforeEach(async ({ page, analyticsEvents }) => {
         await page.clock.setFixedTime(NOW);
+        const payoutRequest = page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/payouts'));
         await goToStory(page, { id: STORY_ID });
+        const url = new URL((await payoutRequest).url());
+        expect(url.pathname).toContain(`/${encodeURIComponent(BALANCE_ACCOUNTS[0].accountKey)}/payouts`);
+        expect(url.searchParams.has('balanceAccountId')).toBe(false);
         await expectAnalyticsEvents(analyticsEvents, [['Landed on page', payoutsOverviewAnalyticsEventProperties]]);
     });
 
@@ -59,7 +64,12 @@ test.describe('Default', () => {
 
     test.describe('Details modal', () => {
         test.beforeEach(async ({ page, analyticsEvents }) => {
+            const payoutRequest = page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/payouts/breakdown'));
             await openPayoutDetailsModal(page, 0);
+            const url = new URL((await payoutRequest).url());
+            expect(url.pathname).toContain(`/${encodeURIComponent(BALANCE_ACCOUNTS[0].accountKey)}/payouts/breakdown`);
+            expect(url.searchParams.has('balanceAccountId')).toBe(false);
+            expect(url.searchParams.has('createdAt')).toBe(true);
             await expectAnalyticsEvents(analyticsEvents, [['Landed on page', payoutDetailsAnalyticsEventProperties]]);
         });
 
@@ -93,5 +103,10 @@ test.describe('Filters', () => {
 
 test('should reset pagination when selecting another balance account', async ({ page }) => {
     await goToStory(page, { id: STORY_ID, args: { 'pagination.disableLimitSelection': '!true' } });
-    await expectBalanceAccountPaginationReset({ endpointPath: '/payouts', page, variant: 'Bento' });
+    await expectBalanceAccountPaginationReset({
+        endpointPath: '/payouts',
+        page,
+        variant: 'Bento',
+        accountKeyForBalanceAccount: id => BALANCE_ACCOUNTS.find(account => account.id === id)?.accountKey,
+    });
 });
