@@ -10,14 +10,15 @@ dotenv.config({ path: './envs/.env' });
 const environment = process.env.NODE_ENV as 'live' | 'test';
 const ENV = ENVS[environment] || ENVS.test;
 
-sessionAwareTest('/payouts endpoint should return consistent data', async ({ requestContext, headers }) => {
+sessionAwareTest('/{accountKey}/payouts endpoint should return consistent data', async ({ requestContext, headers }) => {
     const payoutsList = await requestContext.get(
         getRequestURL({
             version: 1,
             method: 'get',
-            endpoint: '/payouts',
+            endpoint: '/{accountKey}/payouts',
             params: {
-                query: { balanceAccountId: ENV.balanceAccountId, createdSince: ENV.createdSince, createdUntil: ENV.createdUntil },
+                path: { accountKey: ENV.balanceAccountId },
+                query: { createdSince: ENV.createdSince, createdUntil: ENV.createdUntil },
             },
         }),
         { headers }
@@ -30,14 +31,15 @@ sessionAwareTest('/payouts endpoint should return consistent data', async ({ req
     expect(responseData.data[0]).toStrictEqual(ENV.payouts_list_response![0]);
 });
 
-sessionAwareTest('/payouts/breakdown endpoint should return consistent data', async ({ requestContext, headers }) => {
+sessionAwareTest('/{accountKey}/payouts/breakdown endpoint should return consistent data', async ({ requestContext, headers }) => {
     const payoutsDetails = await requestContext.get(
         getRequestURL({
             version: 1,
             method: 'get',
-            endpoint: '/payouts/breakdown',
+            endpoint: '/{accountKey}/payouts/breakdown',
             params: {
-                query: { balanceAccountId: ENV.balanceAccountId, createdAt: ENV.payoutCreationDate },
+                path: { accountKey: ENV.balanceAccountId },
+                query: { createdAt: ENV.payoutCreationDate },
             },
         }),
         { headers }

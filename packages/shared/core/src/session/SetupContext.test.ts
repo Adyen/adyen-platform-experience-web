@@ -258,15 +258,19 @@ describe('SetupContext endpoint base URLs', () => {
 
     it('routes endpoints independently while preserving query parameters and default API versions', async () => {
         const { fetch, setup } = await initialize({
-            getPayout: { method: 'GET', url: 'payouts', baseUrl: 'https://standalone-component-ui-test.adyen.com/cashout-ui/api/{version}' },
+            getPayout: {
+                method: 'GET',
+                url: '/{accountKey}/payouts',
+                baseUrl: 'https://standalone-component-ui-test.adyen.com/cashout-ui/api/{version}',
+            },
             getTransaction: { method: 'GET', url: '/{accountKey}/transactions/{transactionId}' },
         });
 
-        await setup.endpoints.getPayout!({}, { query: { balanceAccountId: 'account-id' } });
+        await setup.endpoints.getPayout!({}, { path: { accountKey: 'account-key' }, query: { createdAt: '2026-11-01' } });
         await setup.endpoints.getTransaction!({}, { path: { accountKey: 'account-key', transactionId: 'transaction-id' } });
 
         expect(String(fetch.mock.calls[2]?.[0])).toBe(
-            'https://standalone-component-ui-test.adyen.com/cashout-ui/api/v1/payouts?balanceAccountId=account-id'
+            'https://standalone-component-ui-test.adyen.com/cashout-ui/api/v1/account-key/payouts?createdAt=2026-11-01'
         );
         expect(String(fetch.mock.calls[3]?.[0])).toBe(
             'https://platform-components-external-test.adyen.com/platform-components-external/api/v2/account-key/transactions/transaction-id'

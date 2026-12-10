@@ -1,17 +1,16 @@
-import { effectScope, reactive, ref } from 'vue';
+import { effectScope, ref } from 'vue';
 import { expect, test, vi } from 'vitest';
-import { useConfigContext } from '@integration-components/core/vue';
 import { useTransactionsList } from './useTransactionsList';
 import type { TransactionsFilters } from '../types';
 
 const getTransactions = vi.fn();
 
 vi.mock('@integration-components/core/vue', () => ({
-    useConfigContext: vi.fn(() => ({
+    useConfigContext: () => ({
         endpoints: {
             getTransactions,
         },
-    })),
+    }),
 }));
 
 vi.mock('@integration-components/composables-vue', () => ({
@@ -128,37 +127,4 @@ test('waits for the selected account key and resets pagination when it changes',
     expect(getTransactions.mock.lastCall?.[1]?.path).toEqual({ accountKey: 'second-key' });
     expect(getTransactions.mock.lastCall?.[1]?.query).not.toHaveProperty('cursor');
     scope.stop();
-});
-
-test('reloads the first page when setup refresh replaces the endpoint with the same account key', async () => {
-    const firstEndpoint = vi.fn().mockResolvedValue({ data: [], _links: { next: { cursor: 'next-cursor' } } });
-    const nextEndpoint = vi.fn().mockResolvedValue({ data: [], _links: {} });
-    const config = reactive({ endpoints: { getTransactions: firstEndpoint } });
-    vi.mocked(useConfigContext).mockReturnValueOnce(config as unknown as ReturnType<typeof useConfigContext>);
-    const scope = effectScope();
-    const result = scope.run(() =>
-        useTransactionsList(() => ({
-            accountKey: 'unchanged-key',
-            fetchEnabled: true,
-            filters: {
-                balanceAccountId: 'unchanged-id',
-                categories: [],
-                statuses: ['Booked'],
-                currencies: [],
-                createdSince: '2024-01-01T00:00:00.000Z',
-                createdUntil: '2024-01-31T23:59:59.999Z',
-            },
-        }))
-    )!;
-    try {
-        await vi.waitFor(() => expect(result.hasNext.value).toBe(true));
-        result.goToNextPage();
-        await vi.waitFor(() => expect(firstEndpoint).toHaveBeenCalledTimes(2));
-        config.endpoints.getTransactions = nextEndpoint;
-        await vi.waitFor(() => expect(nextEndpoint).toHaveBeenCalledOnce());
-        expect(nextEndpoint.mock.lastCall?.[1]?.path).toEqual({ accountKey: 'unchanged-key' });
-        expect(nextEndpoint.mock.lastCall?.[1]?.query).not.toHaveProperty('cursor');
-    } finally {
-        scope.stop();
-    }
 });

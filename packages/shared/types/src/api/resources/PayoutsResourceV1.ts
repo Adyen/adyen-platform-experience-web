@@ -4,72 +4,99 @@
  */
 
 export interface paths {
-    '/v1/payouts/breakdown': {
-        /**
-         * Get payout details
-         * @description Given a payout ID, it retrieves its details
-         */
-        get: operations['getPayout'];
-    };
-    '/v1/payouts': {
+    '/v1/{accountKey}/payouts': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
         /**
          * Get payouts
          * @description Given filters, provides list of payouts for a balance account
          */
         get: operations['getPayouts'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/v1/{accountKey}/payouts/breakdown': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get payout details
+         * @description Given a payout ID, it retrieves its details
+         */
+        get: operations['getPayout'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
 }
-
 export type webhooks = Record<string, never>;
-
 export interface components {
     schemas: {
-        /** @description Unpaid amount */
         Amount: {
-            /** @description The three-character [ISO currency code](https://docs.adyen.com/development-resources/currency-codes). */
+            /** @description The three-character [ISO currency code](https://docs.adyen.com/development-resources/currency-codes#currency-codes) of the amount. */
             currency: string;
             /**
              * Format: int64
-             * @description The amount of the transaction, in [minor units](https://docs.adyen.com/development-resources/currency-codes).
+             * @description The numeric value of the amount, in [minor units](https://docs.adyen.com/development-resources/currency-codes#minor-units).
              */
             value: number;
         };
         AmountBreakdowns: {
-            adjustmentBreakdown?: components['schemas']['AmountGroupedDTO'][];
-            fundsCapturedBreakdown?: components['schemas']['AmountGroupedDTO'][];
+            adjustmentBreakdown: components['schemas']['AmountGroupedDTO'][];
+            fundsCapturedBreakdown: components['schemas']['AmountGroupedDTO'][];
         };
         AmountGroupedDTO: {
-            amount?: components['schemas']['Amount'];
-            category?: string;
+            amount: components['schemas']['Amount'];
+            category: string;
         };
-        /** @description Payouts made within the filters provided for given balanceAccountId */
+        Link: {
+            /** @description Cursor for a different page */
+            cursor: string;
+        };
+        Links: {
+            /** @description Link to a different page */
+            next?: components['schemas']['Link'];
+            /** @description Link to a different page */
+            prev?: components['schemas']['Link'];
+        };
         PayoutDTO: {
+            /** @description Adjustment amount */
             adjustmentAmount: components['schemas']['Amount'];
             /**
              * Format: date-time
              * @description Date created
              */
             createdAt: string;
+            /** @description Funds Captured amount */
             fundsCapturedAmount: components['schemas']['Amount'];
+            /** @description Payout amount */
             payoutAmount: components['schemas']['Amount'];
+            /** @description Unpaid amount */
             unpaidAmount: components['schemas']['Amount'];
             isSumOfSameDayPayouts?: boolean;
         };
         PayoutResponseDTO: {
-            amountBreakdowns?: components['schemas']['AmountBreakdowns'];
-            payout?: components['schemas']['PayoutDTO'];
-        };
-        /** @description Link to a different page */
-        Link: {
-            /** @description Cursor for a different page */
-            cursor: string;
-        };
-        /** @description Links */
-        Links: {
-            next: components['schemas']['Link'];
-            prev: components['schemas']['Link'];
+            amountBreakdowns: components['schemas']['AmountBreakdowns'];
+            payout: components['schemas']['PayoutDTO'];
         };
         PayoutsResponseDTO: {
+            /** @description Links */
             _links: components['schemas']['Links'];
             /** @description Payouts made within the filters provided for given balanceAccountId */
             data: components['schemas']['PayoutDTO'][];
@@ -81,52 +108,58 @@ export interface components {
     headers: never;
     pathItems: never;
 }
-
 export type $defs = Record<string, never>;
-
-export type external = Record<string, never>;
-
 export interface operations {
-    /**
-     * Get payout details
-     * @description Given a payout ID, it retrieves its details
-     */
-    getPayout: {
-        parameters: {
-            query: {
-                balanceAccountId: string;
-                createdAt?: string;
-                currencyCode?: string;
-            };
-        };
-        responses: {
-            /** @description OK - the request has succeeded. */
-            200: {
-                content: {
-                    'application/json': components['schemas']['PayoutResponseDTO'];
-                };
-            };
-        };
-    };
-    /**
-     * Get payouts
-     * @description Given filters, provides list of payouts for a balance account
-     */
     getPayouts: {
         parameters: {
-            query: {
-                balanceAccountId: string;
+            query?: {
                 createdSince?: string;
                 createdUntil?: string;
                 cursor?: string;
                 limit?: number;
+                minPayoutAmount?: number;
+                maxPayoutAmount?: number;
             };
+            header?: never;
+            path: {
+                accountKey: string;
+            };
+            cookie?: never;
         };
+        requestBody?: never;
         responses: {
             /** @description OK - the request has succeeded. */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
                 content: {
                     'application/json': components['schemas']['PayoutsResponseDTO'];
+                };
+            };
+        };
+    };
+    getPayout: {
+        parameters: {
+            query: {
+                createdAt: string;
+                currencyCode?: string;
+            };
+            header?: never;
+            path: {
+                accountKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK - the request has succeeded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PayoutResponseDTO'];
                 };
             };
         };
