@@ -1,5 +1,5 @@
 import { ExternalComponentType } from '@integration-components/types';
-import { components } from '@integration-components/types/api/resources/SetupResourceV1';
+import { components } from '@integration-components/types/api/resources/SetupResourceV2';
 import { AuthSession } from './session/AuthSession';
 import type { HttpOptions } from './Http/types';
 import { EndpointData, EndpointName, EndpointsOperations, SetupEndpoint } from '@integration-components/types/api/endpoints';
@@ -75,6 +75,8 @@ export interface SetupResponse extends Omit<components['schemas']['SetupResponse
 }
 
 export interface SetupContextObject {
+    /** Accounts cached after their first successful load, until the session provider or API context changes. */
+    readonly accounts?: ReadonlyArray<Readonly<EndpointData<'getAccounts'>['data'][number]>>;
     readonly endpoints: {
         [K in EndpointName]?: EndpointHttpCallable<K>;
     };

@@ -9,6 +9,7 @@ export class AuthSession {
     private _canSkipSessionRefresh = false;
     private _refreshPromisorSignal: AbortSignal | undefined;
     private _sessionIsFrozen = false;
+    private _sessionSourceChanged = false;
 
     private readonly _errorContainer = createErrorContainer();
     private readonly _specification = new AuthSessionSpecification();
@@ -45,6 +46,7 @@ export class AuthSession {
     });
 
     private readonly _watchlist = createWatchlist({
+        accounts: () => this._setupContext.accounts,
         endpoints: () => this._setupContext.endpoints,
         extraConfig: () => this._setupContext.extraConfig,
         hasError: () => this._errorContainer.hasError,
@@ -72,6 +74,7 @@ export class AuthSession {
                 }),
 
                 this._sessionContext.on(EVT_SESSION_READY, () => {
+                    this._sessionSourceChanged = false;
                     void this._refresh((this._canSkipSessionRefresh = true));
                 }),
             ];
@@ -82,7 +85,7 @@ export class AuthSession {
                 unlisteners.length = 0;
             };
 
-            if (!this.context.refreshing && boolOrTrue(this.context.isExpired)) {
+            if (!this.context.refreshing && (this._sessionSourceChanged || boolOrTrue(this.context.isExpired))) {
                 this._refresh();
             }
         };
@@ -93,7 +96,9 @@ export class AuthSession {
     }
 
     set loadingContext(loadingContext: typeof this._setupContext.loadingContext) {
+        if (this._setupContext.loadingContext === loadingContext) return;
         this._setupContext.loadingContext = loadingContext;
+        this._invalidateAccounts();
     }
 
     set analyticsPayload(payload: Array<URLSearchParams>) {
@@ -118,12 +123,15 @@ export class AuthSession {
         if (this._specification.onSessionCreate === onSessionCreate) return;
 
         this._specification.onSessionCreate = onSessionCreate;
-        if (!this._refreshPromisorSignal) return;
+        this._invalidateAccounts();
+    }
 
-        if (isFunction(this._specification.onSessionCreate)) {
-            this._canSkipSessionRefresh = false;
-            this._refresh();
-        }
+    private _invalidateAccounts() {
+        this._setupContext.invalidateAccounts();
+        this._sessionSourceChanged = true;
+        this._canSkipSessionRefresh = false;
+        this._onAuthStateChanged();
+        if (!this._watchlist.idle && isFunction(this._specification.onSessionCreate)) this._refresh();
     }
 
     private _onAuthStateChanged() {

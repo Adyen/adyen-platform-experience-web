@@ -15,34 +15,39 @@ export const analyticsEndpoints = {
 };
 
 export const transactionsOverviewComponentView = {
+    getAccounts: {
+        method: 'GET' as HttpMethod,
+        url: 'accounts',
+        versions: [1],
+    },
     getBalanceAccounts: {
         method: 'GET' as HttpMethod,
-        url: 'balanceAccounts',
+        url: '{accountKey}/balanceAccounts',
         versions: [1],
     },
     getBalances: {
         method: 'GET' as HttpMethod,
-        url: 'balanceAccounts/{balanceAccountId}/balances',
+        url: '{accountKey}/balances',
         versions: [1],
     },
     getTransaction: {
         method: 'GET' as HttpMethod,
-        url: 'transactions/{transactionId}',
+        url: '{accountKey}/transactions/{transactionId}',
         versions: [1, 2],
     },
     getTransactionTotals: {
         method: 'GET' as HttpMethod,
-        url: 'transactions/totals',
+        url: '{accountKey}/transactions/totals',
         versions: [1, 2],
     },
     getTransactions: {
         method: 'GET' as HttpMethod,
-        url: 'transactions',
+        url: '{accountKey}/transactions',
         versions: [1, 2],
     },
     downloadTransactions: {
         method: 'GET' as HttpMethod,
-        url: 'transactions/download',
+        url: '{accountKey}/transactions/download',
         versions: [1, 2],
     },
     ...analyticsEndpoints,
@@ -52,7 +57,7 @@ export const transactionsOverviewComponentManageRefunds = {
     ...transactionsOverviewComponentView,
     initiateRefund: {
         method: 'POST' as HttpMethod,
-        url: 'transactions/{transactionId}/refund',
+        url: '{accountKey}/transactions/{transactionId}/refundPayment',
         versions: [1],
     },
 };

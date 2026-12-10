@@ -171,15 +171,22 @@ export const expectBalanceAccountPaginationReset = async ({
     endpointPath,
     page,
     variant,
+    accountKeyForBalanceAccount,
 }: {
     endpointPath: string;
     page: Page;
     variant: keyof typeof BalanceAccountFilter;
+    accountKeyForBalanceAccount?: (id: string) => string | undefined;
 }) => {
     const Filter = BalanceAccountFilter[variant];
     await expectPaginationReset({
         endpointPath,
-        isFilterRequest: (request, balanceAccountId) => new URL(request.url()).searchParams.get('balanceAccountId') === balanceAccountId,
+        isFilterRequest: (request, balanceAccountId) => {
+            const url = new URL(request.url());
+            return accountKeyForBalanceAccount && balanceAccountId
+                ? url.pathname.endsWith(`/${accountKeyForBalanceAccount(balanceAccountId)}${endpointPath}`)
+                : url.searchParams.get('balanceAccountId') === balanceAccountId;
+        },
         page,
         triggerFilterChange: () => new Filter(page).selectFirstUnselected(),
     });

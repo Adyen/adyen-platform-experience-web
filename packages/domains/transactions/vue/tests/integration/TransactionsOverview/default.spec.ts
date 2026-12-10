@@ -15,20 +15,42 @@ import { BALANCE_ACCOUNTS } from '@integration-components/testing/fixtures/balan
 import { testBalanceAccountFilter, testDateRangeFilter } from '../../../../fixtures/integration/filters';
 import { sharedTransactionsListAnalyticsEventProperties } from '../../../../fixtures/constants/TransactionsOverview';
 import { goToView } from '../../../../fixtures/integration/utils';
+import type { EndpointData } from '@integration-components/types/api/endpoints';
+import { BalanceAccountFilter } from '@integration-components/testing/playwright/utils/filters';
 
 const STORY_ID = 'mocked-transactions-transactions-overview--default';
 
 test('should never request transactions without a selected balance account', async ({ page }) => {
-    const requestedBalanceAccountIds = new Set<string | null>();
+    const requestedAccountKeys = new Set<string | undefined>();
+    const sessionRequests: URL[] = [];
+    const balancesRequests: URL[] = [];
+    const accountsResponse = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/accounts'));
 
     page.on('request', request => {
         const url = new URL(request.url());
-        if (url.pathname.endsWith('/transactions')) requestedBalanceAccountIds.add(url.searchParams.get('balanceAccountId'));
+        if (url.pathname.endsWith('/balanceAccounts')) sessionRequests.push(url);
+        if (url.pathname.endsWith('/balances')) balancesRequests.push(url);
+        if (url.pathname.endsWith('/transactions')) {
+            requestedAccountKeys.add(url.pathname.split('/').at(-2));
+            expect(url.searchParams.has('balanceAccountId')).toBe(false);
+        }
     });
 
     await goToStory(page, { id: STORY_ID });
-    await expect.poll(() => requestedBalanceAccountIds.has(BALANCE_ACCOUNTS[0].id)).toBe(true);
-    expect(requestedBalanceAccountIds).toEqual(new Set([BALANCE_ACCOUNTS[0].id]));
+    await expect.poll(() => requestedAccountKeys.has(BALANCE_ACCOUNTS[0].accountKey)).toBe(true);
+    expect(requestedAccountKeys).toEqual(new Set([BALANCE_ACCOUNTS[0].accountKey]));
+    const { data } = (await (await accountsResponse).json()) as EndpointData<'getAccounts'>;
+    const sessionKey = data.find(account => account.accountType === 'BalanceAccountHolder')?.accountKey ?? data[0]?.accountKey;
+    expect(sessionKey).toBeTruthy();
+    await expect.poll(() => balancesRequests.length).toBeGreaterThan(0);
+    for (const url of balancesRequests) {
+        expect(url.pathname).toContain(`/${BALANCE_ACCOUNTS[0].accountKey}/`);
+        expect(url.searchParams.has('balanceAccountId')).toBe(false);
+    }
+    for (const url of sessionRequests) {
+        expect(url.pathname).toContain(`/${sessionKey}/`);
+        expect(url.searchParams.has('balanceAccountId')).toBe(false);
+    }
 });
 
 const getExportDialog = (page: Page) => {
@@ -41,11 +63,48 @@ const getPSPReferenceInput = (filterDialog: Locator) => {
 
 test.describe('Default', () => {
     const NOW = Date.now();
+    let sessionAccountKey: string | undefined;
 
     test.beforeEach(async ({ page, analyticsEvents }) => {
         await page.clock.setFixedTime(NOW);
+        const accountsResponse = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/accounts'));
         await goToStory(page, { id: STORY_ID });
+        const { data } = (await (await accountsResponse).json()) as EndpointData<'getAccounts'>;
+        sessionAccountKey = data.find(account => account.accountType === 'BalanceAccountHolder')?.accountKey ?? data[0]?.accountKey;
         await expectAnalyticsEvents(analyticsEvents, [['Landed on page', sharedTransactionsListAnalyticsEventProperties]]);
+    });
+
+    test('should scope balances, list, totals and export to the selected key while details use the session key', async ({
+        page,
+        analyticsEvents,
+    }) => {
+        const paths: URL[] = [];
+        page.on('request', request => paths.push(new URL(request.url())));
+        const filter = new BalanceAccountFilter.Bento(page);
+        const selectedId = await filter.selectFirstUnselected();
+        const selected = BALANCE_ACCOUNTS.find(account => account.id === selectedId);
+        expect(selected).toBeDefined();
+        await Promise.all([
+            expect.poll(() => paths.some(url => url.pathname.endsWith(`/${selected?.accountKey}/transactions`))).toBe(true),
+            expect.poll(() => paths.some(url => url.pathname.endsWith(`/${selected?.accountKey}/transactions/totals`))).toBe(true),
+            expect.poll(() => paths.some(url => url.pathname.endsWith(`/${selected?.accountKey}/balances`))).toBe(true),
+        ]);
+        await expect(page.getByRole('grid')).toBeVisible();
+
+        // Ignore filter analytics, already covered by the filter specs.
+        analyticsEvents.length = 0;
+        await openExportPopover(page, analyticsEvents);
+        await downloadTransactions(page, analyticsEvents, 'Default');
+        expect(paths.some(url => url.pathname.endsWith(`/${selected?.accountKey}/transactions/download`))).toBe(true);
+        for (const url of paths.filter(url => url.pathname.includes('/transactions'))) {
+            expect(url.searchParams.has('balanceAccountId')).toBe(false);
+        }
+
+        const detailsRequest = page.waitForRequest(request => /\/transactions\/[^/]+$/.test(new URL(request.url()).pathname));
+        await openTransactionDetailsModal(page, analyticsEvents);
+        const detailsUrl = new URL((await detailsRequest).url());
+        expect(detailsUrl.pathname).not.toContain(`/${selected?.accountKey}/transactions/`);
+        expect(detailsUrl.pathname).toContain(`/${sessionAccountKey}/transactions/`);
     });
 
     test.describe('View: Transactions', () => {
@@ -658,7 +717,8 @@ test.describe('Filters', () => {
         await setExactPspReference(page, analyticsEvents, pspReference);
         const requestUrl = new URL((await pspReferenceRequest).url());
 
-        expect(requestUrl.searchParams.get('balanceAccountId')).toBe(BALANCE_ACCOUNTS[0].id);
+        expect(requestUrl.pathname).toContain(`/${BALANCE_ACCOUNTS[0].accountKey}/transactions`);
+        expect(requestUrl.searchParams.has('balanceAccountId')).toBe(false);
         expect(requestUrl.searchParams.getAll('categories')).toEqual(['Payment']);
         expect(requestUrl.searchParams.getAll('currencies')).toEqual(['USD']);
         expect(requestUrl.searchParams.getAll('statuses')).toEqual(['Booked']);
@@ -666,6 +726,11 @@ test.describe('Filters', () => {
     });
 
     test('should reset pagination when selecting another balance account', async ({ page }) => {
-        await expectBalanceAccountPaginationReset({ endpointPath: '/transactions', page, variant });
+        await expectBalanceAccountPaginationReset({
+            endpointPath: '/transactions',
+            page,
+            variant,
+            accountKeyForBalanceAccount: id => BALANCE_ACCOUNTS.find(account => account.id === id)?.accountKey,
+        });
     });
 });

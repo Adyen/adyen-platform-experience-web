@@ -64,6 +64,13 @@ Stories compose handlers per scenario — see `stories/mocked/` for examples.
 
 ## Common Gotchas
 
+- **Account-scoped paths**: Use `getBalanceAccountId(params)` from
+  `@integration-components/testing/msw` to resolve a path's `accountKey` against
+  the balance-account fixtures. Unmatched `BalanceAccount.<id>` keys fall back
+  to `<id>`. Non-balance session keys return `undefined`, so transaction details
+  can still look up by transaction ID alone. Pass a custom balance-account list
+  as the second argument when a mock uses different fixtures.
+
 - **URL patterns**: Use `*` prefix in handler URLs (e.g., `*/grants`) to match both proxy and direct paths
 - **Local assets**: When `VITE_LOCAL_ASSETS` is enabled, dataset fetches use `/datasets/` paths —
   mock both the API endpoint AND the local asset path for full coverage

@@ -4,47 +4,7 @@
  */
 
 export interface paths {
-    '/v2/transactions/{transactionId}': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get transaction details
-         * @description Given a transaction ID, it retrieves its details
-         */
-        get: operations['getTransaction'];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/v2/transactions/totals': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get transaction totals
-         * @description Given filters, provides total of incomings and expenses for all transactions matching the criteria
-         */
-        get: operations['getTransactionTotals'];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/v2/transactions': {
+    '/v2/{accountKey}/transactions': {
         parameters: {
             query?: never;
             header?: never;
@@ -64,10 +24,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/v2/{accountKey}/transactions/download': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download transactions
+         * @description Given filters, provides a CSV file with found transactions
+         */
+        get: operations['downloadTransactions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/v2/{accountKey}/transactions/totals': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get transaction totals
+         * @description Given filters, provides total of incomings and expenses and their breakdowns per Category for all transactions matching the criteria
+         */
+        get: operations['getTransactionTotals'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/v2/{accountKey}/transactions/{transactionId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get transaction details
+         * @description Given a transaction ID, it retrieves its details
+         */
+        get: operations['getTransaction'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
-
 export type webhooks = Record<string, never>;
-
 export interface components {
     schemas: {
         Amount: {
@@ -79,29 +97,54 @@ export interface components {
              */
             value: number;
         };
-        AmountAdjustment: {
-            /** @description The three-character [ISO currency code](https://docs.adyen.com/development-resources/currency-codes#currency-codes) of the amount. */
-            currency: string;
-            /** @description Amount adjustment type */
-            type: string;
-            /**
-             * Format: int64
-             * @description The numeric value of the amount, in [minor units](https://docs.adyen.com/development-resources/currency-codes#minor-units).
-             */
-            value: number;
-        };
         BankAccount: {
             /** @description Last four digits of the account number or IBAN. */
             accountNumberLastFourDigits: string;
         };
+        Breakdown: {
+            /** @description Expenses breakdown per Category */
+            expenses: components['schemas']['BreakdownItem'][];
+            /** @description Incomings breakdown per Category */
+            incomings: components['schemas']['BreakdownItem'][];
+        };
+        BreakdownItem: {
+            /** @description Category of the breakdown item */
+            category: components['schemas']['CategoryV2'];
+            /**
+             * Format: int64
+             * @description Value for the breakdown category
+             */
+            value: number;
+        };
         /** @enum {string} */
-        Category: 'ATM' | 'Capital' | 'Correction' | 'Payment' | 'Refund' | 'Chargeback' | 'Transfer' | 'Other';
+        CategoryV2: 'ATM' | 'Capital' | 'Correction' | 'Payment' | 'Refund' | 'Chargeback' | 'Transfer' | 'Other';
+        /** @description Standardized error response following RFC-7807 format */
+        DefaultErrorResponseEntity: {
+            /** @description A human-readable explanation specific to this occurrence of the problem. */
+            detail?: string;
+            /** @description Unique business error code. */
+            errorCode?: string;
+            /** @description A URI that identifies the specific occurrence of the problem if applicable. */
+            instance?: string;
+            /** @description Array of fields with validation errors when applicable. */
+            invalidFields?: components['schemas']['InvalidField'][];
+            /** @description The unique reference for the request. */
+            requestId?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code.
+             */
+            status?: number;
+            /** @description A short, human-readable summary of the problem type. */
+            title?: string;
+            /** @description A URI that identifies the validation error type. It points to human-readable documentation for the problem type. */
+            type?: string;
+        };
+        /** @enum {string} */
+        DisplayableType: 'tip' | 'surcharge' | 'split' | 'fee' | 'other';
         Event: {
             amount: components['schemas']['Amount'];
-            /**
-             * Format: date-time
-             * @description Date created
-             */
+            /** Format: date-time */
             createdAt: string;
             status: string;
             type: string;
@@ -109,6 +152,24 @@ export interface components {
         ExistingRefund: {
             amount: components['schemas']['Amount'];
             status: components['schemas']['RefundStatus'];
+        };
+        InvalidField: {
+            /** @description Description of the validation error. */
+            message: string;
+            /** @description The field that has an invalid value. */
+            name: string;
+            /** @description The invalid value. */
+            value: string;
+        };
+        Link: {
+            /** @description Cursor for a different page */
+            cursor: string;
+        };
+        Links: {
+            /** @description Link to a different page */
+            next?: components['schemas']['Link'];
+            /** @description Link to a different page */
+            prev?: components['schemas']['Link'];
         };
         PaymentMethod: {
             /** @description Payment method name, such as PayPal, Mastercard etc. */
@@ -138,33 +199,44 @@ export interface components {
         };
         /** @enum {string} */
         RefundType: 'partial' | 'full';
-        SingleTransaction: {
+        /** @enum {string} */
+        SortDirection: 'asc' | 'desc';
+        /** @enum {string} */
+        Status: 'Pending' | 'Booked' | 'Reversed' | 'Unknown';
+        StreamingOutput: Record<string, never>;
+        TransactionDetailsBreakdownItem: {
+            currency: string;
+            type: components['schemas']['DisplayableType'];
+            /** Format: int64 */
+            value: number;
+        };
+        TransactionDetailsV2: {
             /** @description Additions */
-            additions?: components['schemas']['AmountAdjustment'][];
-            /** @description Amount */
+            additions?: components['schemas']['TransactionDetailsBreakdownItem'][];
+            /** @description Amount before deductions */
             amountBeforeDeductions: components['schemas']['Amount'];
             /** @description BalanceAccount ID */
             balanceAccountId: string;
             /** @description Information about the bank account */
             bankAccount?: components['schemas']['BankAccount'];
             /** @description Category */
-            category: components['schemas']['Category'];
+            category: components['schemas']['CategoryV2'];
             /**
              * Format: date-time
              * @description Date created
              */
             createdAt: string;
             /** @description Deductions */
-            deductions?: components['schemas']['AmountAdjustment'][];
-            /** @description Events */
+            deductions?: components['schemas']['TransactionDetailsBreakdownItem'][];
+            /** @description Event timeline */
             events?: components['schemas']['Event'][];
             /** @description ID */
             id: string;
-            /** @description The merchant reference of the payment */
+            /** @description Merchant reference */
             merchantReference?: string;
-            /** @description Amount */
+            /** @description Net Amount */
             netAmount: components['schemas']['Amount'];
-            /** @description Amount in original PSP payment */
+            /** @description Original amount */
             originalAmount?: components['schemas']['Amount'];
             /** @description Payment method or payment instrument */
             paymentMethod?: components['schemas']['PaymentMethod'];
@@ -177,15 +249,40 @@ export interface components {
             /** @description Status */
             status: components['schemas']['Status'];
         };
-        TransactionsListItem: {
-            /** @description Amount before deductions  */
+        TransactionTotal: {
+            /** @description Available breakdowns */
+            breakdown: components['schemas']['Breakdown'];
+            /** @description ISO currency code */
+            currency: string;
+            /**
+             * Format: int64
+             * @description Sum of expenses of payments
+             */
+            expenses: number;
+            /**
+             * Format: int64
+             * @description Sum of incomings of payments
+             */
+            incomings: number;
+            /**
+             * Format: int64
+             * @description Sum of incomings and expenses
+             */
+            total: number;
+        };
+        TransactionTotalsResponseV2: {
+            /** @description Collection of transaction totals per currency */
+            data: components['schemas']['TransactionTotal'][];
+        };
+        TransactionV2: {
+            /** @description Amount before deductions */
             amountBeforeDeductions: components['schemas']['Amount'];
             /** @description BalanceAccount ID */
             balanceAccountId: string;
             /** @description Information about the bank account */
             bankAccount?: components['schemas']['BankAccount'];
             /** @description Category */
-            category: components['schemas']['Category'];
+            category: components['schemas']['CategoryV2'];
             /**
              * Format: date-time
              * @description Date created
@@ -193,7 +290,7 @@ export interface components {
             createdAt: string;
             /** @description ID */
             id: string;
-            /** @description Net amount */
+            /** @description Net Amount */
             netAmount: components['schemas']['Amount'];
             /** @description Payment method or payment instrument */
             paymentMethod?: components['schemas']['PaymentMethod'];
@@ -202,57 +299,12 @@ export interface components {
             /** @description Status */
             status: components['schemas']['Status'];
         };
-        /** @enum {string} */
-        Status: 'Pending' | 'Booked' | 'Reversed';
-        TransactionCategoryTotal: {
-            value: number;
-            category: components['schemas']['Category'];
-        };
-        TransactionTotal: {
-            /** @description ISO currency code */
-            currency: string;
-            /**
-             * Format: int64
-             * @description Sum of expenses of transactions (negative transaction amount values)
-             */
-            expenses: number;
-            /**
-             * Format: int64
-             * @description Sum of incomings of transactions (positive transaction amount values)
-             */
-            incomings: number;
-            /**
-             * Format: int64
-             * @description Net of incomings and expenses of transactions
-             */
-            total: number;
-            breakdown: {
-                expenses: components['schemas']['TransactionCategoryTotal'][];
-                incomings: components['schemas']['TransactionCategoryTotal'][];
-            };
-        };
-        TransactionTotalsResponse: {
-            /** @description Collection of transaction totals per currency */
-            data: components['schemas']['TransactionTotal'][];
-        };
-        Link: {
-            /** @description Cursor for a different page */
-            cursor: string;
-        };
-        Links: {
-            /** @description Link to a different page */
-            next?: components['schemas']['Link'];
-            /** @description Link to a different page */
-            prev?: components['schemas']['Link'];
-        };
-        TransactionsResponse: {
+        TransactionsResponseV2: {
             /** @description Links */
             _links: components['schemas']['Links'];
             /** @description Transactions made within the filters provided for given balanceAccountId */
-            data: components['schemas']['TransactionsListItem'][];
+            data: components['schemas']['TransactionV2'][];
         };
-        /** @enum {string} */
-        SortDirection: 'asc' | 'desc';
     };
     responses: never;
     parameters: never;
@@ -260,17 +312,121 @@ export interface components {
     headers: never;
     pathItems: never;
 }
-
 export type $defs = Record<string, never>;
-
-export type external = Record<string, never>;
-
 export interface operations {
+    getTransactions: {
+        parameters: {
+            query?: {
+                createdSince?: string;
+                createdUntil?: string;
+                categories?: string[];
+                currencies?: string[];
+                cursor?: string;
+                sortDirection?: components['schemas']['SortDirection'];
+                limit?: number;
+                paymentPspReference?: string;
+            };
+            header?: never;
+            path: {
+                accountKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK - the request has succeeded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TransactionsResponseV2'];
+                };
+            };
+        };
+    };
+    downloadTransactions: {
+        parameters: {
+            query: {
+                createdSince?: string;
+                createdUntil?: string;
+                categories?: string[];
+                currencies?: string[];
+                paymentPspReference?: string;
+                columns: string[];
+                sortDirection?: components['schemas']['SortDirection'];
+            };
+            header?: never;
+            path: {
+                accountKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK - the request has succeeded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'text/csv': components['schemas']['StreamingOutput'];
+                };
+            };
+            /** @description Client Error */
+            '4XX': {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DefaultErrorResponseEntity'];
+                };
+            };
+            /** @description Server Error */
+            '5XX': {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DefaultErrorResponseEntity'];
+                };
+            };
+        };
+    };
+    getTransactionTotals: {
+        parameters: {
+            query?: {
+                createdSince?: string;
+                createdUntil?: string;
+                categories?: string[];
+                currencies?: string[];
+                paymentPspReference?: string;
+            };
+            header?: never;
+            path: {
+                accountKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK - the request has succeeded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TransactionTotalsResponseV2'];
+                };
+            };
+        };
+    };
     getTransaction: {
         parameters: {
             query?: never;
             header?: never;
             path: {
+                accountKey: string;
                 transactionId: string;
             };
             cookie?: never;
@@ -283,74 +439,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    'application/json': components['schemas']['SingleTransaction'];
-                };
-            };
-        };
-    };
-    /**
-     * Get transaction totals
-     * @description Given filters, provides total of incomings and expenses for all transactions matching the criteria
-     */
-    getTransactionTotals: {
-        parameters: {
-            query: {
-                balanceAccountId: string;
-                createdSince?: string;
-                createdUntil?: string;
-                categories?: components['schemas']['Category'][];
-                statuses?: components['schemas']['Status'][];
-                currencies?: string[];
-                paymentPspReference?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK - the request has succeeded. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['TransactionTotalsResponse'];
-                };
-            };
-        };
-    };
-    /**
-     * Get transactions
-     * @description Given filters, provides list of transactions for a balance account
-     */
-    getTransactions: {
-        parameters: {
-            query: {
-                balanceAccountId: string;
-                createdSince?: string;
-                createdUntil?: string;
-                categories?: components['schemas']['Category'][];
-                statuses?: components['schemas']['Status'][];
-                currencies?: string[];
-                paymentPspReference?: string;
-                cursor?: string;
-                sortDirection?: components['schemas']['SortDirection'];
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK - the request has succeeded. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['TransactionsResponse'];
+                    'application/json': components['schemas']['TransactionDetailsV2'];
                 };
             };
         };

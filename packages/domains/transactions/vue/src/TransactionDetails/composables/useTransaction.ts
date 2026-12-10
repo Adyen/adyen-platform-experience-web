@@ -1,6 +1,6 @@
 import { ref, computed, watch, onUnmounted } from 'vue';
 import { useConfigContext } from '@integration-components/core/vue';
-import { useBalanceAccounts } from '@integration-components/composables-vue';
+import { useBalanceAccounts, useSessionAccountKey } from '@integration-components/composables-vue';
 import { isFunction } from '@integration-components/utils';
 import { createDuplexTransactionNavigator } from '../../../../domain/src';
 import type { TransactionDetails, TransactionNavigator } from '../../../../domain/src';
@@ -15,6 +15,7 @@ const getNavigatorState = (nav: TransactionNavigator) => ({
 
 export function useTransaction(id: () => string) {
     const config = useConfigContext();
+    const sessionAccountKey = useSessionAccountKey();
 
     const transactionId = ref<string | undefined>(id());
     const transaction = ref<TransactionDetails | undefined>(undefined);
@@ -28,7 +29,7 @@ export function useTransaction(id: () => string) {
     const transactionNavigator = createDuplexTransactionNavigator();
     const navigatorState = ref(getNavigatorState(transactionNavigator));
 
-    const { balanceAccounts } = useBalanceAccounts();
+    const { balanceAccounts } = useBalanceAccounts(undefined, () => !!sessionAccountKey.value);
 
     let abortController: AbortController | null = null;
     let lastFetchedTransactionId = id();
@@ -43,7 +44,8 @@ export function useTransaction(id: () => string) {
 
     async function fetchTransaction(txId?: string) {
         const fn = getTransaction.value;
-        if (!isFunction(fn) || !txId) return;
+        const accountKey = sessionAccountKey.value;
+        if (!isFunction(fn) || !txId || !accountKey) return;
 
         if (abortController) abortController.abort();
         abortController = new AbortController();
@@ -53,7 +55,7 @@ export function useTransaction(id: () => string) {
         error.value = undefined;
 
         try {
-            const result = await fn({ signal }, { path: { transactionId: txId } });
+            const result = await fn({ signal }, { path: { accountKey, transactionId: txId } });
             if (!signal.aborted) {
                 transaction.value = result as TransactionDetails;
                 lastFetchedTransactionId = txId;
@@ -81,8 +83,14 @@ export function useTransaction(id: () => string) {
     });
 
     watch(
-        transactionId,
-        async newId => {
+        [transactionId, getTransaction, sessionAccountKey],
+        async ([newId, endpoint, accountKey], [, previousEndpoint, previousAccountKey]) => {
+            abortController?.abort();
+            if (endpoint !== previousEndpoint || accountKey !== previousAccountKey) transaction.value = undefined;
+            if (!endpoint || !accountKey) {
+                fetchingTransaction.value = false;
+                return;
+            }
             if (!newId) {
                 transactionId.value = lastFetchedTransactionId;
                 return;

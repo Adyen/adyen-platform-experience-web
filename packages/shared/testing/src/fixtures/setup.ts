@@ -25,5 +25,6 @@ export const setupBasicResponse = {
         ...payByLinkComponentView,
         ...payByLinkComponentManageLinks,
         ...payByLinkComponentManageSettings,
+        getBalanceAccounts: transactionsOverviewComponentView.getBalanceAccounts,
     } satisfies Record<EndpointName, { method: HttpMethod; url: string; versions: number[] }>,
 };

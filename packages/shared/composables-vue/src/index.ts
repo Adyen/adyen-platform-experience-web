@@ -2,6 +2,7 @@ export * from './useAccountBalances';
 export { default as useAccountBalances } from './useAccountBalances';
 
 export * from './useBalanceAccounts';
+export * from './useSessionAccountKey';
 export { default as useBalanceAccounts } from './useBalanceAccounts';
 
 export * from './useCustomColumnsData';

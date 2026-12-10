@@ -1,5 +1,5 @@
 import type { Core } from '../Core';
-import { SETUP_ENDPOINT_PATH, SETUP_ENDPOINTS_API_VERSIONS } from './constants';
+import { SETUP_API_VERSION, SETUP_ENDPOINT_PATH, SETUP_ENDPOINTS_API_VERSIONS } from './constants';
 import { parseSearchParams } from '../Http/utils';
 import { SessionContext } from './SessionContext';
 import {
@@ -48,6 +48,8 @@ export interface SetupContext {
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export class SetupContext {
+    private _accounts: SetupContextObject['accounts'];
+    private _accountsGeneration = 0;
     private _endpoints: SetupContextObject['endpoints'] = EMPTY_OBJECT;
     private _extraConfig: SetupContextObject['extraConfig'] = EMPTY_OBJECT;
     private _revokeEndpointsProxy = noop;
@@ -58,21 +60,40 @@ export class SetupContext {
         await this._refreshPromisor.promise.catch(noop);
     };
 
-    private readonly _refreshPromisor = createPromisor((promisorSignal, signal?: AbortSignal | null | undefined) => {
+    private readonly _refreshPromisor = createPromisor(async (promisorSignal, signal?: AbortSignal | null | undefined) => {
         const abortSignal = isAbortSignal(signal) ? abortSignalForAny([signal, promisorSignal]) : promisorSignal;
-        return this._fetchSetupEndpoint(abortSignal);
+        let setup: SetupResponse;
+        try {
+            setup = await this._fetchSetupEndpoint(abortSignal);
+        } catch (error) {
+            // Aborts only mean a newer refresh superseded this one, so they keep the cache.
+            if (!abortSignal.aborted) this.invalidateAccounts();
+            throw error;
+        }
+        const accountsGeneration = this._accountsGeneration;
+        const accounts = this._accounts ?? (await this._fetchAccounts(setup, abortSignal));
+        abortSignal.throwIfAborted();
+        return { setup, accounts, accountsGeneration, abortSignal };
     });
 
     constructor(private readonly _session: SessionContext<SessionObject, any[]>) {
+        // The initial deferred adopts the first refresh, including failures.
+        this._refreshPromisor.promise.catch(noop);
         let _refreshPromise: Promise<void> | undefined;
+        let _refreshSignal: AbortSignal | undefined;
 
         this.refresh = signal => {
+            if (_refreshPromise && signal === _refreshSignal) return _refreshPromise;
+            _refreshSignal = signal;
             this._refreshPromisor(signal).catch(noop);
 
             return (_refreshPromise ??= this._refreshPromisor.promise
                 .finally(() => (_refreshPromise = undefined))
-                .then(({ endpoints, ...rest }) => {
+                .then(({ setup: { endpoints, ...rest }, accounts, accountsGeneration, abortSignal }) => {
                     this._resetEndpoints();
+                    if (accountsGeneration === this._accountsGeneration && !abortSignal.aborted) {
+                        this._accounts = accounts;
+                    }
                     ({ proxy: this._endpoints, revoke: this._revokeEndpointsProxy } = this._getEndpointsProxy(endpoints));
                     this._extraConfig = deepFreeze(rest);
                     if (this.analyticsEnabled) {
@@ -93,6 +114,15 @@ export class SetupContext {
 
     get endpoints() {
         return this._endpoints;
+    }
+
+    get accounts(): SetupContextObject['accounts'] {
+        return this._accounts;
+    }
+
+    invalidateAccounts() {
+        this._accountsGeneration++;
+        this._accounts = undefined;
     }
 
     get extraConfig() {
@@ -142,10 +172,26 @@ export class SetupContext {
         return this._session.http(null, {
             method: 'POST',
             path: SETUP_ENDPOINT_PATH,
+            apiVersion: SETUP_API_VERSION,
             errorLevel: 'fatal',
             loadingContext: this.loadingContext,
             signal,
         }) as Promise<SetupResponse>;
+    }
+
+    private async _fetchAccounts(setup: SetupResponse, signal: AbortSignal): Promise<NonNullable<SetupContextObject['accounts']>> {
+        const endpoint = setup.endpoints.getAccounts;
+        if (!endpoint?.url) throw new Error('The setup response is missing the accounts endpoint');
+
+        const { baseUrl, method = 'GET', url } = endpoint;
+        const httpOptions = {
+            ...this._getHttpOptions(method as HttpMethod, url, { signal, errorLevel: 'fatal' }),
+            ...(baseUrl && resolveEndpointBaseUrl(baseUrl, url)),
+        };
+
+        // Bypass the endpoint's setup-readiness wait: this request is itself part of setup readiness.
+        const response = (await this._session.http(null, httpOptions)) as EndpointSuccessResponse<'getAccounts'>;
+        return Object.freeze(response.data.map(account => Object.freeze({ ...account })));
     }
 
     private async _setAnalyticsUserProfile() {

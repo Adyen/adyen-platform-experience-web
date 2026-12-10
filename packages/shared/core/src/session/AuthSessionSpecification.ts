@@ -56,7 +56,7 @@ export class AuthSessionSpecification implements _AuthSessionSpecification {
                     ...headers,
                     ...(session && { Authorization: `Bearer ${session.token}` }),
                 },
-                errorHandler: this._errorHandler,
+                errorHandler: (error: unknown) => this._errorHandler(error, httpOptions.errorLevel === 'silent'),
                 signal: isAbortSignal(signal) ? abortSignalForAny([sessionSignal, signal]) : sessionSignal,
             };
             return await _http(sessionHttpOptions);
@@ -68,9 +68,9 @@ export class AuthSessionSpecification implements _AuthSessionSpecification {
         }
     };
 
-    private _errorHandler(error: any) {
+    private _errorHandler(error: any, silent = false) {
         try {
-            if (this.errorHandler) {
+            if (!silent && this.errorHandler) {
                 this.errorHandler(error);
             }
         } catch {

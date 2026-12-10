@@ -1,5 +1,5 @@
 import { ref, computed, provide, inject, type InjectionKey } from 'vue';
-import { useAccountBalances } from '@integration-components/composables-vue';
+import { useAccountBalances, useBalanceAccounts, useSessionAccountKey } from '@integration-components/composables-vue';
 import { useTransactionsList } from './useTransactionsList';
 import { useTransactionsTotals } from './useTransactionsTotals';
 import { useCurrenciesLookup } from './useCurrenciesLookup';
@@ -30,13 +30,18 @@ type TransactionsOverviewStateProps = TransactionsOverviewComponentProps & {
 
 export function useTransactionsOverviewState(componentProps: () => TransactionsOverviewStateProps) {
     const filters = ref<TransactionsFilters>(getDefaultFilters());
+    const sessionAccountKey = useSessionAccountKey();
+    const { selectedBalanceAccountKey } = useBalanceAccounts(
+        () => filters.value.balanceAccountId,
+        () => !!sessionAccountKey.value
+    );
     const insightsCurrency = ref<string | undefined>(undefined);
 
     const transactionsViewState = useTransactionsViewSwitcher(() => ({
         view: componentProps().hideInsights ? TransactionsView.TRANSACTIONS : undefined,
     }));
     const isTransactionsView = computed(() => transactionsViewState.activeView.value !== TransactionsView.INSIGHTS);
-    const hasActiveBalanceAccount = computed(() => !!filters.value.balanceAccountId);
+    const hasActiveBalanceAccount = computed(() => !!selectedBalanceAccountKey.value);
 
     const onFiltersChange = (nextFilters: TransactionsFilters) => {
         filters.value = nextFilters;
@@ -46,21 +51,24 @@ export function useTransactionsOverviewState(componentProps: () => TransactionsO
         insightsCurrency.value = currency;
     };
 
-    const accountBalancesResult = useAccountBalances(() => filters.value.balanceAccountId);
+    const accountBalancesResult = useAccountBalances(() => selectedBalanceAccountKey.value);
 
     const transactionsTotalsResult = useTransactionsTotals(() => ({
         filters: filters.value,
+        accountKey: selectedBalanceAccountKey.value,
         fetchEnabled: isTransactionsView.value && hasActiveBalanceAccount.value,
     }));
 
     const insightsTotalsResult = useTransactionsTotals(() => ({
         filters: filters.value,
+        accountKey: selectedBalanceAccountKey.value,
         fetchEnabled: !isTransactionsView.value && hasActiveBalanceAccount.value,
         applicableFilters: INSIGHTS_FILTERS,
     }));
 
     const transactionsListResult = useTransactionsList(() => ({
         filters: filters.value,
+        accountKey: selectedBalanceAccountKey.value,
         fetchEnabled: isTransactionsView.value && hasActiveBalanceAccount.value,
         pagination: componentProps().pagination,
         dataCustomization: componentProps().dataCustomization,
@@ -78,6 +86,7 @@ export function useTransactionsOverviewState(componentProps: () => TransactionsO
 
     const state = {
         filters,
+        selectedBalanceAccountKey,
         insightsCurrency,
         isTransactionsView,
         transactionsViewState,

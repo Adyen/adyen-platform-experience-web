@@ -3,8 +3,10 @@ import { useConfigContext } from '@integration-components/core/vue';
 import { isFunction } from '@integration-components/utils';
 import type { ITransactionTotal } from '@integration-components/types';
 import type { TransactionsFilters } from '../types';
+import type { OperationParameters } from '@integration-components/types/api/endpoints';
 
 interface UseTransactionsTotalsProps {
+    accountKey?: string;
     filters: TransactionsFilters;
     fetchEnabled: boolean;
     applicableFilters?: Set<keyof TransactionsFilters>;
@@ -22,7 +24,9 @@ export function useTransactionsTotals(props: () => UseTransactionsTotalsProps) {
     let abortController: AbortController | null = null;
 
     const getTransactionTotals = computed(() => config.endpoints.getTransactionTotals);
-    const canFetch = computed(() => isFunction(getTransactionTotals.value) && props().fetchEnabled);
+    const endpointRevision = ref(0);
+    watch(getTransactionTotals, () => endpointRevision.value++, { flush: 'sync' });
+    const canFetch = computed(() => isFunction(getTransactionTotals.value) && props().fetchEnabled && !!props().accountKey);
 
     async function fetchTotals() {
         const fn = getTransactionTotals.value;
@@ -37,19 +41,18 @@ export function useTransactionsTotals(props: () => UseTransactionsTotalsProps) {
         error.value = undefined;
 
         try {
-            const { filters, applicableFilters } = props();
+            const { filters, applicableFilters, accountKey } = props();
             const hasApplicableFilter = (key: keyof TransactionsFilters) => !applicableFilters || applicableFilters.has(key);
-            const query: { balanceAccountId: string; createdSince?: string; createdUntil?: string; [key: string]: any } = {
-                balanceAccountId: filters.balanceAccountId ?? '',
+            const query: NonNullable<OperationParameters<'getTransactionTotals'>['query']> = {
                 createdSince: filters.createdSince,
                 createdUntil: filters.createdUntil,
             };
-            if (hasApplicableFilter('categories') && filters.categories.length) query.categories = filters.categories;
-            if (hasApplicableFilter('currencies') && filters.currencies.length) query.currencies = filters.currencies;
-            if (hasApplicableFilter('statuses') && filters.statuses.length) query.statuses = filters.statuses;
+            if (hasApplicableFilter('categories') && filters.categories.length) query.categories = [...filters.categories];
+            if (hasApplicableFilter('currencies') && filters.currencies.length) query.currencies = [...filters.currencies];
+            if (hasApplicableFilter('statuses') && filters.statuses.length) query.statuses = [...filters.statuses];
             if (hasApplicableFilter('paymentPspReference') && filters.paymentPspReference) query.paymentPspReference = filters.paymentPspReference;
 
-            const json = await fn({ signal }, { query } as any);
+            const json = await fn({ signal }, { path: { accountKey }, query });
             if (!signal.aborted) {
                 totals.value = Array.isArray(json?.data) ? (json.data as ITransactionTotal[]) : [];
                 hasFetchedData.value = true;
@@ -79,6 +82,8 @@ export function useTransactionsTotals(props: () => UseTransactionsTotalsProps) {
         const hasApplicableFilter = (key: keyof TransactionsFilters) => !applicableFilters || applicableFilters.has(key);
         const key: Record<string, any> = {
             balanceAccountId: filters.balanceAccountId,
+            accountKey: props().accountKey,
+            endpointRevision: endpointRevision.value,
             createdSince: filters.createdSince,
             createdUntil: filters.createdUntil,
         };
@@ -92,7 +97,12 @@ export function useTransactionsTotals(props: () => UseTransactionsTotalsProps) {
     watch(
         fetchKey,
         newKey => {
-            if (!newKey || newKey === lastFetchedKey.value) return;
+            if (!newKey) {
+                abortController?.abort();
+                isFetching.value = false;
+                return;
+            }
+            if (newKey === lastFetchedKey.value) return;
             void fetchTotals();
         },
         { immediate: true }

@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    '/v1/balanceAccounts': {
+    '/v1/{accountKey}/balanceAccounts': {
         parameters: {
             query?: never;
             header?: never;
@@ -24,64 +24,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    '/v1/balanceAccounts/{balanceAccountId}/balances': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get all balances of a balance account
-         * @description Provides balances of a balance account in different currencies
-         */
-        get: operations['getBalances'];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         BalanceAccountBase: {
-            /** @description The default three-character [ISO currency code](https://docs.adyen.com/development-resources/currency-codes) of the balance account.
+            /** @description Account Key representing the balance account */
+            accountKey: string;
+            /**
+             * @description The default three-character [ISO currency code](https://docs.adyen.com/development-resources/currency-codes) of the balance account.
              *     The default value is **EUR**.
-             *     > After a balance account is created, you cannot change its default currency. */
+             *     > After a balance account is created, you cannot change its default currency.
+             */
             defaultCurrencyCode: string;
             /** @description A human-readable description of the balance account, maximum 300 characters. You can use this parameter to distinguish between multiple balance accounts under an account holder. */
             description?: string;
             /** @description The unique identifier of the balance account. */
             id: string;
-            /** @description The time zone of the balance account. For example, **Europe/Amsterdam**.
-             *     Defaults to the time zone of the account holder if no time zone is set. For possible values, see the [list of time zone codes](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). */
+            /**
+             * @description The time zone of the balance account. For example, **Europe/Amsterdam**.
+             *     Defaults to the time zone of the account holder if no time zone is set. For possible values, see the [list of time zone codes](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones).
+             */
             timeZone: string;
         };
         BalanceAccountsResponse: {
             /** @description List of balance accounts */
             data: components['schemas']['BalanceAccountBase'][];
-        };
-        Balance: {
-            /** @description ISO currency code */
-            currency: string;
-            /**
-             * Format: int64
-             * @description Reserved balance amount in a given currency
-             */
-            reservedValue: number;
-            /**
-             * Format: int64
-             * @description Balance amount value in a given currency
-             */
-            value: number;
-        };
-        BalancesResponse: {
-            /** @description Collection of balances per balance account */
-            data: components['schemas']['Balance'][];
         };
     };
     responses: never;
@@ -96,7 +64,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                accountKey: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -108,28 +78,6 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['BalanceAccountsResponse'];
-                };
-            };
-        };
-    };
-    getBalances: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                balanceAccountId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK - the request has succeeded. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['BalancesResponse'];
                 };
             };
         };
