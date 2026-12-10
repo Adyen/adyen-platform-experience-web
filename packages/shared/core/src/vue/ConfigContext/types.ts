@@ -3,6 +3,7 @@ import type { SetupContextObject } from '../../ConfigContext.types';
 import type { AuthSession } from '../../session/AuthSession';
 
 export interface ConfigContextValue {
+    readonly accounts?: SetupContextObject['accounts'];
     readonly endpoints: SetupContextObject['endpoints'];
     readonly extraConfig: SetupContextObject['extraConfig'];
     readonly hasError: boolean;

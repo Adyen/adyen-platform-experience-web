@@ -15,7 +15,7 @@ export interface paths {
         put?: never;
         /**
          * Instruct CashOut
-         * @description Instructs a cashout to a transfer instrument
+         * @description Instructs a cashout to a transfer instrument. A cashout of more than the balance account can cash out by then is rejected with the invalid field **amount** and the message **exceedsAvailableBalance**, as what is available changed since it was shown.
          */
         post: operations['instructCashOut'];
         delete?: never;

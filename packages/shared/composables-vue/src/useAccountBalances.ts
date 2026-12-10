@@ -5,9 +5,9 @@ import { useConfigContext } from '@integration-components/core/vue';
 
 /**
  * Fetches the list of balances
- * for a given balance account from the `getBalances` endpoint.
+ * for a given balance account from the `getBalances` endpoint, addressed by its account key.
  */
-export function useAccountBalances(balanceAccountId: () => string | undefined) {
+export function useAccountBalances(accountKey: () => string | undefined) {
     const config = useConfigContext();
 
     const balances = ref<readonly Readonly<IBalance>[]>([]);
@@ -18,9 +18,9 @@ export function useAccountBalances(balanceAccountId: () => string | undefined) {
 
     const getBalances = computed(() => config.endpoints.getBalances);
     const isAvailable = computed(() => isFunction(getBalances.value));
-    const canRefresh = computed(() => !isFetching.value && isAvailable.value && !!balanceAccountId());
+    const canRefresh = computed(() => !isFetching.value && isAvailable.value && !!accountKey());
 
-    async function fetchBalances(id: string) {
+    async function fetchBalances(key: string) {
         const fn = getBalances.value;
         if (!isFunction(fn)) return;
 
@@ -32,7 +32,7 @@ export function useAccountBalances(balanceAccountId: () => string | undefined) {
         error.value = undefined;
 
         try {
-            const json = await fn({ signal }, { path: { balanceAccountId: id } });
+            const json = await fn({ signal }, { path: { accountKey: key } });
             if (!signal.aborted) {
                 balances.value = Array.isArray(json?.data) ? (json.data as IBalance[]) : [];
             }
@@ -49,10 +49,10 @@ export function useAccountBalances(balanceAccountId: () => string | undefined) {
     }
 
     watch(
-        [getBalances, balanceAccountId],
-        ([fn, id]) => {
-            if (isFunction(fn) && id) {
-                void fetchBalances(id);
+        [getBalances, accountKey],
+        ([fn, key]) => {
+            if (isFunction(fn) && key) {
+                void fetchBalances(key);
             } else {
                 if (abortController) {
                     abortController.abort();
@@ -68,9 +68,9 @@ export function useAccountBalances(balanceAccountId: () => string | undefined) {
     onScopeDispose(() => abortController?.abort());
 
     function refresh() {
-        const id = balanceAccountId();
-        if (canRefresh.value && id) {
-            fetchBalances(id);
+        const key = accountKey();
+        if (canRefresh.value && key) {
+            fetchBalances(key);
         }
     }
 

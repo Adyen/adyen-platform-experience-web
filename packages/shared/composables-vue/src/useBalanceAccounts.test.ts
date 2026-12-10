@@ -11,12 +11,13 @@ vi.mock('@integration-components/core/vue', () => ({
 describe('useBalanceAccounts', () => {
     const mockUseConfigContext = vi.mocked(useConfigContext);
     const accounts = [
-        { id: 'BA1', defaultCurrencyCode: 'EUR', timeZone: 'Europe/Amsterdam' },
-        { id: 'BA2', defaultCurrencyCode: 'USD', timeZone: 'America/New_York' },
+        { id: 'BA1', accountKey: 'returned-key-1', defaultCurrencyCode: 'EUR', timeZone: 'Europe/Amsterdam' },
+        { id: 'BA2', accountKey: 'returned-key-2', defaultCurrencyCode: 'USD', timeZone: 'America/New_York' },
     ];
 
     const createHook = (getBalanceAccounts: ReturnType<typeof vi.fn>, initialId?: string, initiallyEnabled = true) => {
         mockUseConfigContext.mockReturnValue({
+            accounts: [{ accountKey: 'session-key', accountType: 'BalanceAccountHolder' }],
             endpoints: { getBalanceAccounts },
         } as unknown as ReturnType<typeof useConfigContext>);
 
@@ -44,11 +45,14 @@ describe('useBalanceAccounts', () => {
         await vi.waitFor(() => expect(result.isFetching.value).toBe(false));
 
         expect(getBalanceAccounts).toHaveBeenCalledOnce();
+        expect(getBalanceAccounts).toHaveBeenCalledWith({}, { path: { accountKey: 'session-key' } });
         expect(result.balanceAccounts.value).toEqual([accounts[0]]);
+        expect(result.selectedBalanceAccountKey.value).toBe('returned-key-1');
         expect(result.error.value).toBeUndefined();
 
         balanceAccountId.value = 'INVALID';
         expect(result.balanceAccounts.value).toEqual([]);
+        expect(result.selectedBalanceAccountKey.value).toBeUndefined();
 
         scope.stop();
     });
@@ -161,6 +165,23 @@ describe('useBalanceAccounts', () => {
         await firstRequest.promise;
         expect(result.balanceAccounts.value).toEqual(secondAccounts);
 
+        scope.stop();
+    });
+
+    test('does not reuse cached accounts after the session account changes', async () => {
+        const getBalanceAccounts = vi.fn().mockResolvedValue({ data: accounts });
+        const config = reactive({
+            accounts: [{ accountType: 'BalanceAccountHolder', accountKey: 'first-session' }],
+            endpoints: { getBalanceAccounts },
+        });
+        mockUseConfigContext.mockReturnValue(config as unknown as ReturnType<typeof useConfigContext>);
+        const scope = effectScope();
+        const result = scope.run(() => useBalanceAccounts(() => 'BA1'))!;
+        await vi.waitFor(() => expect(result.balanceAccounts.value).toEqual([accounts[0]]));
+
+        config.accounts = [{ accountType: 'BalanceAccountHolder', accountKey: 'second-session' }];
+        await vi.waitFor(() => expect(getBalanceAccounts).toHaveBeenCalledTimes(2));
+        expect(getBalanceAccounts).toHaveBeenLastCalledWith({}, { path: { accountKey: 'second-session' } });
         scope.stop();
     });
 });

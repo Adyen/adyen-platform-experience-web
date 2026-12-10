@@ -9,9 +9,152 @@ import { getCustomizedComponentEventPayloads } from '../EventDispatcher/eventDis
 import { SessionContext } from './SessionContext';
 import { AuthSessionSpecification } from './AuthSessionSpecification';
 import type { HttpOptions } from '../Http/types';
+import type { EndpointData } from '@integration-components/types/api/endpoints';
+
+describe('SetupContext accounts', () => {
+    const accounts: EndpointData<'getAccounts'> = {
+        data: [
+            { accountKey: 'holder-key', accountType: 'BalanceAccountHolder' },
+            { accountKey: 'balance-key', accountType: 'BalanceAccount' },
+        ],
+    };
+    const response = { endpoints: { getAccounts: { method: 'GET', url: '/accounts' } } } as SetupResponse;
+
+    it('fetches accounts after setup and waits for them before completing refresh', async () => {
+        const setup = createDeferred<SetupResponse>();
+        const pendingAccounts = createDeferred<EndpointData<'getAccounts'>>();
+        const http = vi.fn().mockReturnValueOnce(setup.promise).mockReturnValueOnce(pendingAccounts.promise);
+        const context = new SetupContext({ http } as never);
+        const signal = new AbortController().signal;
+        const finished = vi.fn();
+        const refresh = context.refresh(signal).then(finished);
+
+        await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(1));
+        setup.resolve(response);
+        await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(2));
+        expect(http).toHaveBeenNthCalledWith(2, null, expect.objectContaining({ method: 'GET', path: '/accounts', errorLevel: 'fatal' }));
+        expect(context.accounts).toBeUndefined();
+        expect(finished).not.toHaveBeenCalled();
+
+        pendingAccounts.resolve(accounts);
+        await refresh;
+        expect(context.accounts).toEqual(accounts.data);
+        expect(Object.isFrozen(context.accounts)).toBe(true);
+        expect(Object.isFrozen(context.accounts?.[0])).toBe(true);
+    });
+
+    it('shares the accounts request across simultaneous setup refresh calls', async () => {
+        const pendingAccounts = createDeferred<EndpointData<'getAccounts'>>();
+        const http = vi.fn().mockResolvedValueOnce(response).mockReturnValueOnce(pendingAccounts.promise);
+        const context = new SetupContext({ http } as never);
+        const signal = new AbortController().signal;
+        const first = context.refresh(signal);
+        await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(2));
+        const second = context.refresh(signal);
+
+        pendingAccounts.resolve(accounts);
+        await Promise.all([first, second]);
+        expect(http).toHaveBeenCalledTimes(2);
+        expect(context.accounts).toEqual(accounts.data);
+    });
+
+    it('reuses the first successful accounts response across setup refreshes', async () => {
+        const http = vi.fn().mockResolvedValueOnce(response).mockResolvedValueOnce(accounts);
+        const context = new SetupContext({ http } as never);
+        const signal = new AbortController().signal;
+        await context.refresh(signal);
+        const retainedAccounts = context.accounts;
+        const pendingSetup = createDeferred<SetupResponse>();
+        http.mockReturnValueOnce(pendingSetup.promise);
+        const refresh = context.refresh(signal);
+        expect(context.accounts).toBe(retainedAccounts);
+        pendingSetup.resolve(response);
+        await refresh;
+        expect(context.accounts).toBe(retainedAccounts);
+
+        http.mockResolvedValueOnce(response);
+        await expect(context.refresh(signal)).resolves.toBeUndefined();
+        expect(context.accounts).toBe(retainedAccounts);
+        expect(http).toHaveBeenCalledTimes(4);
+    });
+
+    it('keeps an empty accounts response', async () => {
+        const http = vi.fn().mockResolvedValueOnce(response).mockResolvedValueOnce({ data: [] });
+        const context = new SetupContext({ http } as never);
+        await context.refresh(new AbortController().signal);
+        expect(context.accounts).toEqual([]);
+
+        http.mockResolvedValueOnce(response);
+        await context.refresh(new AbortController().signal);
+        expect(context.accounts).toEqual([]);
+        expect(http).toHaveBeenCalledTimes(3);
+    });
+
+    it('keeps cached accounts when a later setup does not advertise getAccounts', async () => {
+        const http = vi.fn().mockResolvedValueOnce(response).mockResolvedValueOnce(accounts);
+        const context = new SetupContext({ http } as never);
+        const signal = new AbortController().signal;
+        await context.refresh(signal);
+
+        http.mockResolvedValueOnce({ endpoints: {} });
+        await context.refresh(signal);
+        expect(context.accounts).toEqual(accounts.data);
+        expect(http).toHaveBeenCalledTimes(3);
+    });
+
+    it('does not restore accounts from an obsolete refresh that finishes late', async () => {
+        const outdated = createDeferred<EndpointData<'getAccounts'>>();
+        const replacement: EndpointData<'getAccounts'> = { data: [{ accountKey: 'new-key', accountType: 'BalanceAccount' }] };
+        const http = vi.fn().mockResolvedValueOnce(response).mockReturnValueOnce(outdated.promise);
+        const context = new SetupContext({ http } as never);
+        const first = context.refresh(new AbortController().signal);
+        await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(2));
+
+        http.mockResolvedValueOnce(response).mockResolvedValueOnce(replacement);
+        await context.refresh(new AbortController().signal);
+        expect(context.accounts).toEqual(replacement.data);
+        expect(http.mock.calls[1]?.[1].signal.aborted).toBe(true);
+
+        outdated.resolve(accounts);
+        await first;
+        expect(context.accounts).toEqual(replacement.data);
+    });
+
+    it('keeps cached accounts while a new setup is pending and clears them when it fails', async () => {
+        const http = vi.fn().mockResolvedValueOnce(response).mockResolvedValueOnce(accounts);
+        const context = new SetupContext({ http } as never);
+        await context.refresh(new AbortController().signal);
+        const pendingSetup = createDeferred<SetupResponse>();
+        http.mockReturnValueOnce(pendingSetup.promise);
+        const refresh = context.refresh(new AbortController().signal);
+        expect(context.accounts).toEqual(accounts.data);
+
+        pendingSetup.reject(new Error('setup unavailable'));
+        await expect(refresh).rejects.toThrow('setup unavailable');
+        expect(context.accounts).toBeUndefined();
+    });
+
+    it('fetches accounts again once setup succeeds after a failed setup', async () => {
+        const http = vi.fn().mockResolvedValueOnce(response).mockResolvedValueOnce(accounts);
+        const context = new SetupContext({ http } as never);
+        const signal = new AbortController().signal;
+        await context.refresh(signal);
+
+        http.mockRejectedValueOnce(new Error('setup unavailable'));
+        await expect(context.refresh(signal)).rejects.toThrow('setup unavailable');
+
+        const replacement: EndpointData<'getAccounts'> = { data: [{ accountKey: 'new-key', accountType: 'BalanceAccount' }] };
+        http.mockResolvedValueOnce(response).mockResolvedValueOnce(replacement);
+        await context.refresh(signal);
+        expect(http).toHaveBeenCalledTimes(5);
+        expect(http).toHaveBeenNthCalledWith(5, null, expect.objectContaining({ method: 'GET', path: '/accounts' }));
+        expect(context.accounts).toEqual(replacement.data);
+    });
+});
 
 const setupResponse: SetupResponse = {
     endpoints: {
+        getAccounts: { method: 'GET', url: 'accounts' },
         sendTrackEvent: { method: 'POST', url: 'https://analytics.test/track' },
         sendEngageEvent: { method: 'POST', url: 'https://analytics.test/engage' },
     },
@@ -20,7 +163,7 @@ const setupResponse: SetupResponse = {
 const createSetupContext = () => {
     // The session context is only used for its `http` call, which stubs the setup
     // endpoint response and every subsequent track/engage call.
-    const http = vi.fn().mockResolvedValueOnce(setupResponse).mockResolvedValue({});
+    const http = vi.fn().mockResolvedValueOnce(setupResponse).mockResolvedValueOnce({ data: [] }).mockResolvedValue({});
     const setupContext = new SetupContext({ http } as never);
 
     return { http, setupContext };
@@ -30,8 +173,10 @@ describe('SetupContext endpoint base URLs', () => {
     afterEach(() => vi.unstubAllGlobals());
 
     const initialize = async (endpoints: Partial<SetupResponse['endpoints']>) => {
-        const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(Response.json({ endpoints }));
-        fetch.mockImplementation(async () => Response.json({}));
+        const fetch = vi
+            .fn<typeof globalThis.fetch>()
+            .mockResolvedValueOnce(Response.json({ endpoints: { getAccounts: { method: 'GET', url: 'accounts' }, ...endpoints } }));
+        fetch.mockImplementation(async input => Response.json(String(input).endsWith('/accounts') ? { data: [] } : {}));
         vi.stubGlobal('fetch', fetch);
 
         const session = new SessionContext<SessionObject, [HttpOptions]>({
@@ -51,32 +196,34 @@ describe('SetupContext endpoint base URLs', () => {
     it.each([
         {
             baseUrl: undefined,
-            expected: 'https://platform-components-external-test.adyen.com/platform-components-external/api/v2/transactions/transaction-id',
+            expected:
+                'https://platform-components-external-test.adyen.com/platform-components-external/api/v2/account-key/transactions/transaction-id',
         },
         {
             baseUrl: '',
-            expected: 'https://platform-components-external-test.adyen.com/platform-components-external/api/v2/transactions/transaction-id',
+            expected:
+                'https://platform-components-external-test.adyen.com/platform-components-external/api/v2/account-key/transactions/transaction-id',
         },
         {
             baseUrl: 'https://standalone-component-ui-test.adyen.com/api',
-            expected: 'https://standalone-component-ui-test.adyen.com/api/v2/transactions/transaction-id',
+            expected: 'https://standalone-component-ui-test.adyen.com/api/v2/account-key/transactions/transaction-id',
         },
         {
             baseUrl: 'https://standalone-component-ui-test.adyen.com/api/',
-            expected: 'https://standalone-component-ui-test.adyen.com/api/v2/transactions/transaction-id',
+            expected: 'https://standalone-component-ui-test.adyen.com/api/v2/account-key/transactions/transaction-id',
         },
     ])('resolves $baseUrl using the SDK API version', async ({ baseUrl, expected }) => {
         const { fetch, setup } = await initialize({
-            getTransaction: { method: 'GET', url: '/transactions/{transactionId}', baseUrl },
+            getTransaction: { method: 'GET', url: '/{accountKey}/transactions/{transactionId}', baseUrl },
         });
 
-        await setup.endpoints.getTransaction!({}, { path: { transactionId: 'transaction-id' } });
+        await setup.endpoints.getTransaction!({}, { path: { accountKey: 'account-key', transactionId: 'transaction-id' } });
 
         expect(String(fetch.mock.calls[0]?.[0])).toBe(
-            'https://platform-components-external-test.adyen.com/platform-components-external/api/v1/setup'
+            'https://platform-components-external-test.adyen.com/platform-components-external/api/v2/setup'
         );
-        expect(String(fetch.mock.calls[1]?.[0])).toBe(expected);
-        expect(fetch.mock.calls[1]?.[1]).toMatchObject({
+        expect(String(fetch.mock.calls[2]?.[0])).toBe(expected);
+        expect(fetch.mock.calls[2]?.[1]).toMatchObject({
             method: 'GET',
             headers: { Authorization: 'Bearer session-token' },
         });
@@ -85,44 +232,44 @@ describe('SetupContext endpoint base URLs', () => {
     it.each([
         {
             baseUrl: 'https://standalone-component-ui-test.adyen.com/cashout-ui/api/{version}',
-            expected: 'https://standalone-component-ui-test.adyen.com/cashout-ui/api/v2/transactions/transaction-id',
+            expected: 'https://standalone-component-ui-test.adyen.com/cashout-ui/api/v2/account-key/transactions/transaction-id',
         },
         {
             baseUrl: 'https://standalone-component-ui-test.adyen.com/cashout-ui/api/{version}/',
-            expected: 'https://standalone-component-ui-test.adyen.com/cashout-ui/api/v2/transactions/transaction-id',
+            expected: 'https://standalone-component-ui-test.adyen.com/cashout-ui/api/v2/account-key/transactions/transaction-id',
         },
         {
             baseUrl: 'https://standalone-component-ui-test.adyen.com/cashout-ui/api/{version}/internal',
-            expected: 'https://standalone-component-ui-test.adyen.com/cashout-ui/api/v2/internal/transactions/transaction-id',
+            expected: 'https://standalone-component-ui-test.adyen.com/cashout-ui/api/v2/internal/account-key/transactions/transaction-id',
         },
         {
             baseUrl: 'https://standalone-component-ui-test.adyen.com/{version}/cashout-ui/api/',
-            expected: 'https://standalone-component-ui-test.adyen.com/v2/cashout-ui/api/transactions/transaction-id',
+            expected: 'https://standalone-component-ui-test.adyen.com/v2/cashout-ui/api/account-key/transactions/transaction-id',
         },
     ])('replaces the {version} placeholder in $baseUrl with the SDK API version', async ({ baseUrl, expected }) => {
         const { fetch, setup } = await initialize({
-            getTransaction: { method: 'GET', url: '/transactions/{transactionId}', baseUrl },
+            getTransaction: { method: 'GET', url: '/{accountKey}/transactions/{transactionId}', baseUrl },
         });
 
-        await setup.endpoints.getTransaction!({}, { path: { transactionId: 'transaction-id' } });
+        await setup.endpoints.getTransaction!({}, { path: { accountKey: 'account-key', transactionId: 'transaction-id' } });
 
-        expect(String(fetch.mock.calls[1]?.[0])).toBe(expected);
+        expect(String(fetch.mock.calls[2]?.[0])).toBe(expected);
     });
 
     it('routes endpoints independently while preserving query parameters and default API versions', async () => {
         const { fetch, setup } = await initialize({
             getPayout: { method: 'GET', url: 'payouts', baseUrl: 'https://standalone-component-ui-test.adyen.com/cashout-ui/api/{version}' },
-            getTransaction: { method: 'GET', url: '/transactions/{transactionId}' },
+            getTransaction: { method: 'GET', url: '/{accountKey}/transactions/{transactionId}' },
         });
 
         await setup.endpoints.getPayout!({}, { query: { balanceAccountId: 'account-id' } });
-        await setup.endpoints.getTransaction!({}, { path: { transactionId: 'transaction-id' } });
+        await setup.endpoints.getTransaction!({}, { path: { accountKey: 'account-key', transactionId: 'transaction-id' } });
 
-        expect(String(fetch.mock.calls[1]?.[0])).toBe(
+        expect(String(fetch.mock.calls[2]?.[0])).toBe(
             'https://standalone-component-ui-test.adyen.com/cashout-ui/api/v1/payouts?balanceAccountId=account-id'
         );
-        expect(String(fetch.mock.calls[2]?.[0])).toBe(
-            'https://platform-components-external-test.adyen.com/platform-components-external/api/v2/transactions/transaction-id'
+        expect(String(fetch.mock.calls[3]?.[0])).toBe(
+            'https://platform-components-external-test.adyen.com/platform-components-external/api/v2/account-key/transactions/transaction-id'
         );
     });
 
@@ -130,28 +277,29 @@ describe('SetupContext endpoint base URLs', () => {
         const { fetch, setup, signal } = await initialize({
             getTransaction: {
                 method: 'GET',
-                url: '/transactions/{transactionId}',
+                url: '/{accountKey}/transactions/{transactionId}',
                 baseUrl: 'https://standalone-component-ui-test.adyen.com/cashout-ui/api/{version}',
             },
         });
-        const callEndpoint = () => setup.endpoints.getTransaction!({}, { path: { transactionId: 'transaction-id' } });
+        const callEndpoint = () => setup.endpoints.getTransaction!({}, { path: { accountKey: 'account-key', transactionId: 'transaction-id' } });
         await callEndpoint();
 
         for (const baseUrl of ['https://standalone-component-ui-beta.adyen.com/cashout-ui/api/{version}', undefined]) {
             fetch.mockResolvedValueOnce(
-                Response.json({ endpoints: { getTransaction: { method: 'GET', url: '/transactions/{transactionId}', baseUrl } } })
+                Response.json({ endpoints: { getTransaction: { method: 'GET', url: '/{accountKey}/transactions/{transactionId}', baseUrl } } })
             );
             await setup.refresh(signal);
             await callEndpoint();
         }
 
         expect(fetch.mock.calls.map(([url]) => String(url))).toEqual([
-            'https://platform-components-external-test.adyen.com/platform-components-external/api/v1/setup',
-            'https://standalone-component-ui-test.adyen.com/cashout-ui/api/v2/transactions/transaction-id',
-            'https://platform-components-external-test.adyen.com/platform-components-external/api/v1/setup',
-            'https://standalone-component-ui-beta.adyen.com/cashout-ui/api/v2/transactions/transaction-id',
-            'https://platform-components-external-test.adyen.com/platform-components-external/api/v1/setup',
-            'https://platform-components-external-test.adyen.com/platform-components-external/api/v2/transactions/transaction-id',
+            'https://platform-components-external-test.adyen.com/platform-components-external/api/v2/setup',
+            'https://platform-components-external-test.adyen.com/platform-components-external/api/v1/accounts',
+            'https://standalone-component-ui-test.adyen.com/cashout-ui/api/v2/account-key/transactions/transaction-id',
+            'https://platform-components-external-test.adyen.com/platform-components-external/api/v2/setup',
+            'https://standalone-component-ui-beta.adyen.com/cashout-ui/api/v2/account-key/transactions/transaction-id',
+            'https://platform-components-external-test.adyen.com/platform-components-external/api/v2/setup',
+            'https://platform-components-external-test.adyen.com/platform-components-external/api/v2/account-key/transactions/transaction-id',
         ]);
     });
 });
@@ -178,16 +326,21 @@ describe('SetupContext.sendAnalyticsEvent', () => {
 
         await setupContext.refresh(new AbortController().signal);
 
-        // setup endpoint + engage profile + track event
-        await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(3));
+        // setup endpoint + accounts + engage profile + track event
+        await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(4));
         expect(setupContext.analyticsPayload).toBeUndefined();
-        expect(http.mock.calls[2]?.[1]).toMatchObject({ body: payload, method: 'POST' });
+        expect(http.mock.calls[3]?.[1]).toMatchObject({ body: payload, method: 'POST' });
     });
 
     it('retains component configuration events during setup and sends them only once after readiness', async () => {
         const setup = createDeferred<SetupResponse>();
         const profile = createDeferred<object>();
-        const http = vi.fn().mockReturnValueOnce(setup.promise).mockReturnValueOnce(profile.promise).mockResolvedValue({});
+        const http = vi
+            .fn()
+            .mockReturnValueOnce(setup.promise)
+            .mockResolvedValueOnce({ data: [] })
+            .mockReturnValueOnce(profile.promise)
+            .mockResolvedValue({});
         const setupContext = new SetupContext({ http } as never);
         setupContext.analyticsEnabled = true;
 
@@ -209,16 +362,16 @@ describe('SetupContext.sendAnalyticsEvent', () => {
 
         setup.resolve(setupResponse);
         await refresh;
-        await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(2));
-        expect(http).toHaveBeenNthCalledWith(2, expect.any(Function), expect.objectContaining({ path: 'https://analytics.test/engage' }));
+        await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(3));
+        expect(http).toHaveBeenNthCalledWith(3, expect.any(Function), expect.objectContaining({ path: 'https://analytics.test/engage' }));
         expect(setupContext.analyticsPayload).toEqual(payloads);
 
         profile.resolve({});
-        await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(4));
+        await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(5));
 
         for (const [index, payload] of payloads.entries()) {
             expect(http).toHaveBeenNthCalledWith(
-                index + 3,
+                index + 4,
                 expect.any(Function),
                 expect.objectContaining({
                     path: 'https://analytics.test/track',
@@ -231,7 +384,7 @@ describe('SetupContext.sendAnalyticsEvent', () => {
 
         http.mockResolvedValueOnce(setupResponse);
         await setupContext.refresh(new AbortController().signal);
-        await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(6));
+        await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(7));
 
         const trackedPayloads = http.mock.calls
             .filter(([, options]) => options.path === 'https://analytics.test/track')
@@ -244,18 +397,23 @@ describe('SetupContext.sendAnalyticsEvent', () => {
         setupContext.analyticsEnabled = true;
 
         await setupContext.refresh(new AbortController().signal);
-        await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(2)); // setup + engage
+        await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(3)); // setup + accounts + engage
 
         const payload = new URLSearchParams({ data: 'updated-theme-event' });
         setupContext.sendAnalyticsEvent(payload);
 
-        await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(3));
+        await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(4));
         expect(setupContext.analyticsPayload).toBeUndefined();
-        expect(http.mock.calls[2]?.[1]).toMatchObject({ body: payload });
+        expect(http.mock.calls[3]?.[1]).toMatchObject({ body: payload });
     });
 
     it('re-queues events that fail to send so the next refresh retries them', async () => {
-        const http = vi.fn().mockResolvedValueOnce(setupResponse).mockResolvedValueOnce({}).mockRejectedValue(new Error('network down'));
+        const http = vi
+            .fn()
+            .mockResolvedValueOnce(setupResponse)
+            .mockResolvedValueOnce({ data: [] })
+            .mockResolvedValueOnce({})
+            .mockRejectedValue(new Error('network down'));
         const setupContext = new SetupContext({ http } as never);
         setupContext.analyticsEnabled = true;
 
@@ -264,7 +422,7 @@ describe('SetupContext.sendAnalyticsEvent', () => {
 
         await setupContext.refresh(new AbortController().signal);
 
-        await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(3));
+        await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(4));
         expect(setupContext.analyticsPayload).toEqual([payload]);
 
         // A later refresh retries the failed payload.

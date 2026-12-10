@@ -1,4 +1,4 @@
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useConfigContext } from '@integration-components/core/vue';
 import { useCursorPaginatedRecords } from '@integration-components/composables-vue/useCursorPaginatedRecords';
 import { usePageLimit } from '@integration-components/composables-vue/usePageLimit';
@@ -6,9 +6,11 @@ import { useCustomColumnsData } from '@integration-components/composables-vue';
 import { DEFAULT_PAGE_LIMITS, isFunction, normalizeCustomFields, hasCustomField, mergeRecords } from '@integration-components/utils';
 import { TRANSACTION_FIELDS, TRANSACTION_FIELDS_REMAPS } from '@integration-components/transactions/domain';
 import type { ITransaction, CustomDataRetrieved } from '@integration-components/types';
+import type { OperationParameters } from '@integration-components/types/api/endpoints';
 import type { TransactionsFilters, TransactionsDataGridCustomization, TransactionsListResponse, TransactionsOverviewComponentProps } from '../types';
 
 interface UseTransactionsListProps {
+    accountKey?: string;
     filters: TransactionsFilters;
     fetchEnabled: boolean;
     pagination?: TransactionsOverviewComponentProps['pagination'];
@@ -18,7 +20,9 @@ interface UseTransactionsListProps {
 export function useTransactionsList(props: () => UseTransactionsListProps) {
     const config = useConfigContext();
     const getTransactions = computed(() => config.endpoints.getTransactions);
-    const canFetch = computed(() => isFunction(getTransactions.value) && props().fetchEnabled);
+    const endpointRevision = ref(0);
+    watch(getTransactions, () => endpointRevision.value++, { flush: 'sync' });
+    const canFetch = computed(() => isFunction(getTransactions.value) && props().fetchEnabled && !!props().accountKey);
     const normalizedFields = computed(() => normalizeCustomFields(props().dataCustomization?.dataGrid?.fields, TRANSACTION_FIELDS_REMAPS));
     const hasCustomColumn = computed(() => hasCustomField(normalizedFields.value, TRANSACTION_FIELDS));
 
@@ -30,6 +34,8 @@ export function useTransactionsList(props: () => UseTransactionsListProps) {
 
         return JSON.stringify({
             balanceAccountId: filters.balanceAccountId,
+            accountKey: props().accountKey,
+            endpointRevision: endpointRevision.value,
             createdSince: filters.createdSince,
             createdUntil: filters.createdUntil,
             categories: [...filters.categories].sort().join(','),
@@ -52,23 +58,23 @@ export function useTransactionsList(props: () => UseTransactionsListProps) {
             const fn = getTransactions.value;
             if (!isFunction(fn)) return { records: undefined };
 
-            const { filters } = props();
+            const { filters, accountKey } = props();
+            if (!accountKey) return { records: undefined };
 
-            const query: Parameters<NonNullable<typeof config.endpoints.getTransactions>>[1]['query'] = {
+            const query: NonNullable<OperationParameters<'getTransactions'>['query']> = {
                 limit,
-                balanceAccountId: filters.balanceAccountId ?? '',
                 createdSince: filters.createdSince,
                 createdUntil: filters.createdUntil,
                 sortDirection: 'desc' as const,
                 ...(cursor ? { cursor } : {}),
             };
 
-            if (filters.categories.length) (query as any).categories = filters.categories;
-            if (filters.currencies.length) (query as any).currencies = filters.currencies;
-            if (filters.statuses.length) (query as any).statuses = filters.statuses;
+            if (filters.categories.length) query.categories = [...filters.categories];
+            if (filters.currencies.length) query.currencies = [...filters.currencies];
+            if (filters.statuses.length) query.statuses = [...filters.statuses];
             if (filters.paymentPspReference) query.paymentPspReference = filters.paymentPspReference;
 
-            const json = (await fn({ signal }, { query })) as TransactionsListResponse;
+            const json = (await fn({ signal }, { path: { accountKey }, query })) as TransactionsListResponse;
 
             return {
                 records: json?.data,
