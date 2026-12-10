@@ -107,7 +107,6 @@ export function useSaveAction({
             setPayload(savedData);
             setIsSaveError(false);
             setIsSaveSuccess(true);
-            onSaveComplete();
         } catch (error) {
             setIsSaveError(true);
             setIsSaveSuccess(false);
@@ -115,6 +114,7 @@ export function useSaveAction({
             return notify(onSettingsSaveError, { storeId: store, settingsItem: menuItem.termsAndConditions, error });
         }
         notify(onSettingsSave, { storeId: store, settingsItem: menuItem.termsAndConditions });
+        onSaveComplete();
     }
 
     function onSave() {

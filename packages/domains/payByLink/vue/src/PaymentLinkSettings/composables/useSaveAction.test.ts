@@ -74,6 +74,15 @@ describe('useSaveAction settings callbacks', () => {
         expect(onSettingsSaveError).not.toHaveBeenCalled();
     });
 
+    test('notifies the host before completing the terms and conditions save', async () => {
+        savePayByLinkSettings.mockResolvedValue({ termsOfServiceUrl: 'https://example.com/terms' });
+        const setIsSaving = vi.fn();
+        await setup('termsAndConditions', { termsOfServiceUrl: 'https://example.com/terms' }, { setIsSaving })();
+
+        expect(setIsSaving).toHaveBeenLastCalledWith(false);
+        expect(onSettingsSave.mock.invocationCallOrder[0]).toBeLessThan(setIsSaving.mock.invocationCallOrder.at(-1)!);
+    });
+
     test.each<[PaymentLinkSettingsItem, () => PaymentLinkSettingsPayload]>([
         ['theme', themePayload],
         ['termsAndConditions', () => ({ termsOfServiceUrl: 'https://example.com/terms' })],
