@@ -1,2 +1,7 @@
 export { PaymentLinkSettingsElement } from './PaymentLinkSettingsElement';
-export type { PaymentLinkSettingsComponentProps, PaymentLinkSettingsExternalProps } from './types';
+export type {
+    PaymentLinkSettingsComponentProps,
+    PaymentLinkSettingsExternalProps,
+    PaymentLinkSettingsSaveErrorEvent,
+    PaymentLinkSettingsSaveEvent,
+} from './types';

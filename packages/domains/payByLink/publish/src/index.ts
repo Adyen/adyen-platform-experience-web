@@ -7,3 +7,4 @@ export type { PaymentLinkCreationExternalProps as PaymentLinkCreationProps } fro
 export type { PaymentLinkDetailsExternalProps as PaymentLinkDetailsProps } from '../../vue/publish/src';
 export type { PaymentLinksOverviewExternalProps as PaymentLinksOverviewProps } from '../../vue/publish/src';
 export type { PaymentLinkSettingsExternalProps as PaymentLinkSettingsProps } from '../../vue/publish/src';
+export type { PaymentLinkSettingsSaveErrorEvent, PaymentLinkSettingsSaveEvent } from '../../vue/publish/src';

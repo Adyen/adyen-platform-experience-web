@@ -2,11 +2,27 @@ import type { TranslationKey } from '@integration-components/core';
 import type { IPaymentLinkTermsAndConditions } from '@integration-components/types';
 import type { StoreIds } from '../shared/types';
 
-export interface PaymentLinkSettingsProps {
-    storeIds?: StoreIds;
+export type PaymentLinkSettingsItem = 'theme' | 'termsAndConditions';
+
+export interface PaymentLinkSettingsSaveEvent {
+    storeId: string;
+    settingsItem: PaymentLinkSettingsItem;
 }
 
-export type PaymentLinkSettingsItem = 'theme' | 'termsAndConditions';
+export interface PaymentLinkSettingsSaveErrorEvent extends PaymentLinkSettingsSaveEvent {
+    error: unknown;
+}
+
+export interface PaymentLinkSettingsCallbacks {
+    /** Called once the store's settings are persisted and available to subsequent Payment Links API requests. */
+    onSettingsSave?: (event: PaymentLinkSettingsSaveEvent) => void;
+    /** Called when persisting the store's settings fails. */
+    onSettingsSaveError?: (event: PaymentLinkSettingsSaveErrorEvent) => void;
+}
+
+export interface PaymentLinkSettingsProps extends PaymentLinkSettingsCallbacks {
+    storeIds?: StoreIds;
+}
 export type PaymentLinkSettingsMenuItem = { value: PaymentLinkSettingsItem; label: TranslationKey };
 export type MenuItemType = { value: PaymentLinkSettingsItem; label: string };
 

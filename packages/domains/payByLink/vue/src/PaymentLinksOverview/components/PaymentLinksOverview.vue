@@ -317,6 +317,8 @@ const actionButtons = computed<BentoButtonActionsList>(() => {
             :store-ids="props.storeIds"
             :payment-link-creation="props.paymentLinkCreation"
             :on-create="onCreate"
+            :on-settings-save="props.onSettingsSave"
+            :on-settings-save-error="props.onSettingsSaveError"
             :on-contact-support="props.onContactSupport"
             :on-close="onCloseModal"
         />
