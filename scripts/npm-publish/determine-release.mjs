@@ -78,6 +78,33 @@ export const validateStableV1Tag = version => {
     throw new Error(`${STABLE_V1_NPM_TAG} must point to a stable V1 version before V2 can publish.`);
 };
 
+export const shouldTagLatest = (version, currentLatest) => {
+    const next = parseSupportedReleaseVersion(version);
+    if (next.major !== 1 || next.isPrerelease) {
+        throw new Error(`Expected a stable V1 version, received "${version}".`);
+    }
+    if (!currentLatest) {
+        return true;
+    }
+
+    let current = null;
+    try {
+        current = parseSupportedReleaseVersion(currentLatest);
+    } catch {
+        // Preserve the release-policy error below.
+    }
+    if (!current || current.isPrerelease) {
+        throw new Error(`latest points to unexpected version "${currentLatest}".`);
+    }
+
+    for (const part of ['major', 'minor', 'patch']) {
+        if (next[part] !== current[part]) {
+            return next[part] > current[part];
+        }
+    }
+    return false;
+};
+
 const getArguments = argumentsList => {
     const argumentsMap = new Map();
     for (let index = 0; index < argumentsList.length; index += 2) {
@@ -127,6 +154,11 @@ const run = () => {
 
     if (command === 'validate-stable-v1') {
         validateStableV1Tag(requireArgument(argumentsMap, 'version'));
+        return;
+    }
+
+    if (command === 'should-tag-latest') {
+        process.stdout.write(`${shouldTagLatest(requireArgument(argumentsMap, 'version'), argumentsMap.get('current-latest'))}\n`);
         return;
     }
 
