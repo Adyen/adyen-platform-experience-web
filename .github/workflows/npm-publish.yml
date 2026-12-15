@@ -48,7 +48,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4.4.0
         with:
-          node-version: 24.18.0
+          node-version: 24.24.0
 
       - name: Determine the release version
         env:
@@ -122,6 +122,26 @@ jobs:
           else
             npm view @adyen/adyen-platform-experience-web name >/dev/null
             npm publish "$PACKAGE_TARBALL" --provenance --access public --tag="$NPM_TAG"
+          fi
+
+      - name: Update latest for stable V1
+        if: inputs.release_line == 'v1' && inputs.npm_tag == 'v1-latest'
+        run: |
+          set -euo pipefail
+          PACKAGE="@adyen/adyen-platform-experience-web"
+          # npm dist-tag ls reads an endpoint the registry CDN does not cache, so it sees a stable
+          # release published minutes ago, unlike the cached package document.
+          CURRENT_LATEST=$(npm dist-tag ls "$PACKAGE" | sed -n 's/^latest: //p')
+          SHOULD_TAG=$(
+            node scripts/npm-publish/determine-release.mjs should-tag-latest \
+              --version "$PACKAGE_VERSION" \
+              --current-latest "$CURRENT_LATEST"
+          )
+          if [[ "$SHOULD_TAG" == "true" ]]; then
+            npm dist-tag add "${PACKAGE}@${PACKAGE_VERSION}" latest
+            test "$(npm dist-tag ls "$PACKAGE" | sed -n 's/^latest: //p')" = "$PACKAGE_VERSION"
+          else
+            echo "latest stays on ${CURRENT_LATEST}."
           fi
 
       - name: Archive npm failure logs

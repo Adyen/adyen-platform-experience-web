@@ -1,7 +1,7 @@
 name: Roll back V1 release
 
 on:
-    workflow_dispatch:
+    workflow_call:
         inputs:
             version:
                 description: Existing stable or supported prerelease V1 version to restore
@@ -19,6 +19,7 @@ jobs:
         environment: v1-release
         permissions:
             contents: write
+            id-token: write
         steps:
             - name: Checkout V1 maintenance branch
               uses: actions/checkout@v4.2.2
@@ -29,7 +30,7 @@ jobs:
             - name: Set up Node
               uses: actions/setup-node@v4.4.0
               with:
-                  node-version: 24.18.0
+                  node-version: 24.24.0
                   registry-url: https://registry.npmjs.org/
 
             - name: Validate rollback target
@@ -61,10 +62,7 @@ jobs:
 
                   gh release view "v${VERSION}" --repo "${{ github.repository }}" >/dev/null
                   test "$(npm view "@adyen/adyen-platform-experience-web@${VERSION}" version)" = "$VERSION"
-                  if [[ "$(npm view "@adyen/adyen-platform-experience-web@${NPM_TAG}" version)" != "$VERSION" ]]; then
-                    echo "::error::Move npm dist-tag ${NPM_TAG} to ${VERSION} manually, then rerun this workflow."
-                    exit 1
-                  fi
+                  echo "ROLLBACK_NPM_TAG=$NPM_TAG" >> "$GITHUB_ENV"
 
             - name: Download rollback-ready CDN asset
               env:
@@ -79,6 +77,24 @@ jobs:
                     --dir release-artifacts
                   grep "v1-rollback-assets_${VERSION}.tar.gz" release-artifacts/SHA256SUMS \
                     | (cd release-artifacts && shasum -a 256 -c -)
+
+            - name: Restore V1 npm tags
+              env:
+                  VERSION: ${{ inputs.version }}
+              run: |
+                  set -euo pipefail
+                  PACKAGE="@adyen/adyen-platform-experience-web"
+                  TAGS=$(npm dist-tag ls "$PACKAGE")
+                  TARGET_TAGS=("$ROLLBACK_NPM_TAG")
+                  # latest follows V1 only while it shares v1-latest's version. Moving latest first keeps
+                  # that check valid when a partially failed run is retried.
+                  if [[ "$ROLLBACK_NPM_TAG" == "v1-latest" &&
+                        "$(sed -n 's/^latest: //p' <<< "$TAGS")" == "$(sed -n 's/^v1-latest: //p' <<< "$TAGS")" ]]; then
+                    TARGET_TAGS=(latest v1-latest)
+                  fi
+                  for TAG in "${TARGET_TAGS[@]}"; do
+                    npm dist-tag add "${PACKAGE}@${VERSION}" "$TAG"
+                  done
 
             - name: Restore V1 CDN asset
               env:

@@ -3,12 +3,26 @@ name: Create a tag and GitHub release
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: V1 version to restore (rollback; run on version/v1.x only)
+        type: string
 
   pull_request:
     types: [closed]
     branches: ['main', 'version/v1.x']
 
 jobs:
+  rollback-v1:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/version/v1.x'
+    permissions:
+      contents: write
+      id-token: write
+    uses: ./.github/workflows/rollback-v1-release.yml
+    secrets: inherit
+    with:
+      version: ${{ inputs.version }}
+
   release-v1:
     if: |
       github.event_name == 'pull_request' &&

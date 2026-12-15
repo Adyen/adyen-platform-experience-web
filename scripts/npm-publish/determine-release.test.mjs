@@ -2,11 +2,10 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { determineNpmRelease, validateStableV1Tag } from './determine-release.mjs';
+import { determineNpmRelease, shouldTagLatest, validateStableV1Tag } from './determine-release.mjs';
 
 const scriptPath = join(dirname(fileURLToPath(import.meta.url)), 'determine-release.mjs');
 const runnerTemp = '/tmp/npm-publish-runner';
@@ -91,6 +90,27 @@ test('validates that the v1-latest dist-tag points to a stable V1 version', () =
     for (const version of ['1.13.2-beta.0', '2.0.0', '01.0.0', 'invalid']) {
         assert.throws(() => validateStableV1Tag(version), /v1-latest must point to a stable V1 version/);
     }
+});
+
+test('moves latest to a stable V1 release only when latest is missing or lower', () => {
+    for (const current of [undefined, '', '1.14.4', '1.9.9']) {
+        assert.equal(shouldTagLatest('1.14.5', current), true);
+    }
+    for (const current of ['1.14.5', '1.14.10', '2.0.0', '10.0.0']) {
+        assert.equal(shouldTagLatest('1.14.5', current), false);
+    }
+    for (const current of ['2.0.0-beta.0', 'invalid']) {
+        assert.throws(() => shouldTagLatest('1.14.5', current), /latest points to unexpected version/);
+    }
+    for (const version of ['1.14.5-beta.0', '2.0.0']) {
+        assert.throws(() => shouldTagLatest(version, '1.14.4'), /Expected a stable V1 version/);
+    }
+
+    const run = current =>
+        spawnSync(process.execPath, [scriptPath, 'should-tag-latest', '--version', '1.14.5', '--current-latest', current], { encoding: 'utf8' });
+    assert.equal(run('').stdout, 'true\n');
+    assert.equal(run('2.0.0').stdout, 'false\n');
+    assert.equal(run('2.0.0-beta.0').status, 1);
 });
 
 test('CLI emits GitHub environment entries only after successful validation', () => {
