@@ -112,7 +112,7 @@ export function analyzeChangedCoverage(diff, lcov) {
     return { lines, conditions, missing, smallChange, passed: missing.length === 0 && meetsThreshold };
 }
 
-function renderComment(analysis) {
+export function renderComment(analysis) {
     const { lines, conditions, missing, smallChange, passed } = analysis;
     const percentage = lines.total ? `**${coveragePercent(analysis).toFixed(2)}%**` : '';
     const uncoveredConditions = conditions.total - conditions.covered;
@@ -121,12 +121,12 @@ function renderComment(analysis) {
         ...(uncoveredConditions ? [plural(uncoveredConditions, 'uncovered branch condition')] : []),
     ].join(' and ');
     let status;
-    if (missing.length) status = `⚠️ ${plural(missing.length, 'changed file')} missing from the unit coverage report. Check the coverage scope:`;
+    if (missing.length) status = `❌ ${plural(missing.length, 'changed file')} missing from the unit coverage report. Check the coverage scope:`;
     else if (!lines.total) status = 'ℹ️ No changed runtime TypeScript lines to measure.';
     else if (smallChange)
         status = `ℹ️ ${percentage}: ${plural(lines.total, 'changed line')} to cover; the ${threshold}% target applies from ${minimumLines}.`;
     else if (passed) status = `✅ ${percentage} (target: ${threshold}%).`;
-    else status = `⚠️ ${percentage}, below the ${threshold}% target: ${uncovered}.`;
+    else status = `❌ ${percentage}, below the ${threshold}% target: ${uncovered}.`;
 
     return [
         '<!-- changed-code-coverage -->',
@@ -141,7 +141,7 @@ function renderComment(analysis) {
               ]
             : []),
         '',
-        `Advisory during the pilot; afterwards, PRs below ${threshold}% will be blocked. Vue components are checked by Playwright, not here.`,
+        `PRs below ${threshold}% are blocked. Vue components are checked by Playwright, not here.`,
     ].join('\n');
 }
 
