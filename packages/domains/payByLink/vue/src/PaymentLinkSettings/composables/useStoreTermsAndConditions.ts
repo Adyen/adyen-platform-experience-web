@@ -1,11 +1,15 @@
 import { computed, ref, watch, type Ref } from 'vue';
-import { EMPTY_OBJECT, isFunction } from '@integration-components/utils';
+import { isFunction } from '@integration-components/utils';
+import { useAbortController } from '@integration-components/composables-vue/useAbortController';
+import { useSessionAccountKey } from '@integration-components/composables-vue/useSessionAccountKey';
 import { useConfigContext } from '@integration-components/core/vue';
 import type { AdyenPlatformExperienceError } from '@integration-components/core';
 import type { IPaymentLinkTermsAndConditions } from '@integration-components/types';
 
 export function useStoreTermsAndConditions(selectedStore: Ref<string | undefined>, enabled: Ref<boolean>) {
     const config = useConfigContext();
+    const sessionAccountKey = useSessionAccountKey();
+    const { abort, createSignal } = useAbortController();
     const getPayByLinkSettings = computed(() => config.endpoints.getPayByLinkSettings);
 
     const raw = ref<IPaymentLinkTermsAndConditions | undefined>(undefined);
@@ -15,20 +19,35 @@ export function useStoreTermsAndConditions(selectedStore: Ref<string | undefined
     async function run() {
         const fn = getPayByLinkSettings.value;
         const store = selectedStore.value;
-        if (!isFunction(fn) || !enabled.value || !store) return;
+        const accountKey = sessionAccountKey.value;
+        abort();
+        isFetching.value = false;
+        if (!isFunction(fn) || !enabled.value || !store || !accountKey) return;
+        const signal = createSignal();
 
         isFetching.value = true;
         error.value = undefined;
         try {
-            raw.value = await fn(EMPTY_OBJECT, { path: { storeId: store } });
+            const response = await fn({ signal }, { path: { accountKey, storeId: store } });
+            if (!signal.aborted) raw.value = response;
         } catch (e) {
-            error.value = e as AdyenPlatformExperienceError;
+            if (!signal.aborted) error.value = e as AdyenPlatformExperienceError;
         } finally {
-            isFetching.value = false;
+            if (!signal.aborted) isFetching.value = false;
         }
     }
 
-    watch([selectedStore, enabled], () => void run(), { immediate: true });
+    watch(
+        [selectedStore, enabled, sessionAccountKey],
+        ([, , accountKey], [, , previousAccountKey]) => {
+            if (accountKey !== previousAccountKey) {
+                raw.value = undefined;
+                error.value = undefined;
+            }
+            void run();
+        },
+        { immediate: true }
+    );
 
     const data = computed<IPaymentLinkTermsAndConditions>(() => {
         if ((!raw.value || !raw.value.termsOfServiceUrl) && !isFetching.value && !error.value) return { termsOfServiceUrl: '' };

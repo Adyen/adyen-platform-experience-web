@@ -1,4 +1,5 @@
 import { test, expect } from '@integration-components/testing/fixtures/eventDispatcher/events';
+import { SESSION_ACCOUNT_HOLDER } from '@integration-components/testing/fixtures';
 import { expectAnalyticsEvents, goToStory } from '@integration-components/testing/playwright/utils';
 import { paymentLinkSettingsAnalyticsEventProperties } from '../../../../fixtures/constants/analytics';
 import { fileURLToPath } from 'url';
@@ -13,9 +14,20 @@ const fullWidthIcon = path.resolve(dirname, '../../../../fixtures/files/theme-lo
 const invalidDimensionsMessage = 'File dimensions not met with the requirements';
 
 test.describe('Default', () => {
+    let requestPaths: string[];
     test.beforeEach(async ({ page, analyticsEvents }) => {
+        requestPaths = [];
+        page.on('request', request => requestPaths.push(new URL(request.url()).pathname));
         await goToStory(page, { id: STORY_ID });
         await expectAnalyticsEvents(analyticsEvents, [['Landed on page', paymentLinkSettingsAnalyticsEventProperties]]);
+    });
+
+    test('should fetch stores and the selected store theme for the session account', async () => {
+        for (const endpoint of ['stores', 'themes/STORE_NY_001']) {
+            await expect
+                .poll(() => requestPaths.some(path => path.endsWith(`/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/paybylink/${endpoint}`)))
+                .toBe(true);
+        }
     });
 
     test('should keep the title in the standalone settings content', async ({ page }) => {
@@ -60,7 +72,11 @@ test.describe('Default', () => {
         const brandInput = page.getByRole('textbox', { name: 'Brand name' });
         await brandInput.fill('Test brand name');
 
+        const saveRequest = page.waitForRequest(request => request.method() === 'POST' && request.url().includes('/paybylink/themes/'));
         await saveButton.click();
+        expect(new URL((await saveRequest).url()).pathname.endsWith(`/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/paybylink/themes/STORE_NY_001`)).toBe(
+            true
+        );
 
         await expect(page.getByText('The changes have been saved successfully.')).toBeVisible();
     });
@@ -86,13 +102,19 @@ test.describe('Default', () => {
     });
 
     test('should save the existing terms and conditions URL without changes', async ({ page }) => {
+        const settingsRequest = page.waitForRequest(request => request.method() === 'GET' && request.url().includes('/paybylink/settings/'));
         await page.getByRole('button', { name: 'Terms and conditions' }).click();
+        expect(
+            new URL((await settingsRequest).url()).pathname.endsWith(`/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/paybylink/settings/STORE_NY_001`)
+        ).toBe(true);
         await expect(page.getByRole('textbox', { name: 'Your terms and conditions URL' })).toHaveValue('https://example.com/terms-and-conditions');
 
         const saveRequest = page.waitForRequest(request => request.method() === 'POST' && request.url().includes('/paybylink/settings/'));
         await page.getByRole('button', { name: 'Save' }).click();
 
-        expect((await saveRequest).postDataJSON()).toEqual({ termsOfServiceUrl: 'https://example.com/terms-and-conditions' });
+        const request = await saveRequest;
+        expect(new URL(request.url()).pathname.endsWith(`/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/paybylink/settings/STORE_NY_001`)).toBe(true);
+        expect(request.postDataJSON()).toEqual({ termsOfServiceUrl: 'https://example.com/terms-and-conditions' });
         await expect(page.getByText('The changes have been saved successfully.')).toBeVisible();
     });
 

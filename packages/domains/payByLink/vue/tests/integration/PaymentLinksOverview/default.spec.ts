@@ -1,5 +1,6 @@
 import { test, expect } from '@integration-components/testing/fixtures/eventDispatcher/events';
 import type { Request } from '@playwright/test';
+import { SESSION_ACCOUNT_HOLDER } from '@integration-components/testing/fixtures';
 import { expectAnalyticsEvents, expectPaginationReset, goToStory, updateStoryArgs } from '@integration-components/testing/playwright/utils';
 import { applyTextFilter, goToTab, openCreatePaymentLinkModal, openSettingsModal } from '../../../../fixtures/integration/utils';
 import { DEFAULT_STORY_ID, INVALID_PAYMENT_LINK_ID, MERCHANT_REFERENCE, PAYMENT_LINK_ID } from '../../../../fixtures/constants/PaymentLinksOverview';
@@ -11,9 +12,20 @@ import {
 } from '../../../../fixtures/constants/analytics';
 
 test.describe('Payment Links Overview', () => {
+    let requestPaths: string[];
     test.beforeEach(async ({ page, analyticsEvents }) => {
+        requestPaths = [];
+        page.on('request', request => requestPaths.push(new URL(request.url()).pathname));
         await goToStory(page, { id: DEFAULT_STORY_ID });
         await expectAnalyticsEvents(analyticsEvents, [['Landed on page', paymentLinksOverviewAnalyticsEventProperties]]);
+    });
+
+    test('should scope stores, filters, and payment links to the session account', async () => {
+        for (const endpoint of ['stores', 'filters', 'paymentLinks']) {
+            await expect
+                .poll(() => requestPaths.some(path => path.endsWith(`/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/paybylink/${endpoint}`)))
+                .toBe(true);
+        }
     });
 
     test.describe('Payment Links Overview - Validations', () => {

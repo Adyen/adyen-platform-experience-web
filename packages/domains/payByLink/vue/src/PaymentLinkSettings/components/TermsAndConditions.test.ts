@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createApp, h, nextTick, ref, type App } from 'vue';
 import { useConfigContext, useCoreContext } from '@integration-components/core/vue';
+import { SESSION_ACCOUNT_HOLDER } from '@integration-components/testing/fixtures';
 import type { IPaymentLinkTermsAndConditions } from '@integration-components/types';
 import { usePaymentLinkSettingsContext } from '../composables/context';
 import { useSaveAction } from '../composables/useSaveAction';
@@ -50,6 +51,7 @@ describe('TermsAndConditions saving', () => {
             i18n: { get: (key: string) => key, locale: 'en-US' },
         } as unknown as ReturnType<typeof useCoreContext>);
         vi.mocked(useConfigContext).mockReturnValue({
+            accounts: [SESSION_ACCOUNT_HOLDER],
             endpoints: { savePayByLinkSettings },
         } as unknown as ReturnType<typeof useConfigContext>);
     });
@@ -107,7 +109,7 @@ describe('TermsAndConditions saving', () => {
 
         expect(savePayByLinkSettings).toHaveBeenCalledWith(
             { contentType: 'application/json', body: { termsOfServiceUrl: TERMS_URL } },
-            { path: { storeId: 'store-1' } }
+            { path: { accountKey: SESSION_ACCOUNT_HOLDER.accountKey, storeId: 'store-1' } }
         );
     });
 

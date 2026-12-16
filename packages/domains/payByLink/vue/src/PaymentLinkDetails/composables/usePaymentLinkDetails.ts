@@ -1,6 +1,7 @@
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { isFunction } from '@integration-components/utils';
 import { useConfigContext, useCoreContext } from '@integration-components/core/vue';
+import { useSessionAccountKey } from '@integration-components/composables-vue/useSessionAccountKey';
 import type { IPaymentLinkDetails } from '@integration-components/types';
 
 export type PaymentLinkDetailsError = Error & {
@@ -19,6 +20,7 @@ interface UsePaymentLinkDetailsProps {
 
 export function usePaymentLinkDetails(props: () => UsePaymentLinkDetailsProps) {
     const config = useConfigContext();
+    const sessionAccountKey = useSessionAccountKey();
     const { i18n, getCdnDataset } = useCoreContext();
 
     const data = ref<IPaymentLinkDetails | undefined>(undefined);
@@ -28,7 +30,7 @@ export function usePaymentLinkDetails(props: () => UsePaymentLinkDetailsProps) {
     let abortController: AbortController | null = null;
 
     const getPaymentLinkById = computed(() => config.endpoints.getPayByLinkPaymentLinkById);
-    const canFetch = computed(() => isFunction(getPaymentLinkById.value) && !!props().id);
+    const canFetch = computed(() => isFunction(getPaymentLinkById.value) && !!props().id && !!sessionAccountKey.value);
 
     async function loadCountries() {
         if (!isFunction(getCdnDataset)) return;
@@ -70,8 +72,9 @@ export function usePaymentLinkDetails(props: () => UsePaymentLinkDetailsProps) {
 
     async function runFetch() {
         const getPaymentLinkDetails = getPaymentLinkById.value;
+        const accountKey = sessionAccountKey.value;
         const { id } = props();
-        if (!isFunction(getPaymentLinkDetails) || !canFetch.value || !id) return;
+        if (!isFunction(getPaymentLinkDetails) || !canFetch.value || !id || !accountKey) return;
 
         if (abortController) abortController.abort();
         abortController = new AbortController();
@@ -81,7 +84,7 @@ export function usePaymentLinkDetails(props: () => UsePaymentLinkDetailsProps) {
         error.value = undefined;
 
         try {
-            const [, json] = await Promise.all([loadCountries(), getPaymentLinkDetails({ signal }, { path: { paymentLinkId: id } })]);
+            const [, json] = await Promise.all([loadCountries(), getPaymentLinkDetails({ signal }, { path: { accountKey, paymentLinkId: id } })]);
 
             if (!signal.aborted) {
                 data.value = withResolvedCountries(json as IPaymentLinkDetails);
@@ -97,11 +100,13 @@ export function usePaymentLinkDetails(props: () => UsePaymentLinkDetailsProps) {
         }
     }
 
-    const fetchKey = computed(() => (canFetch.value ? props().id : null));
+    const fetchKey = computed(() => (canFetch.value ? JSON.stringify({ id: props().id, accountKey: sessionAccountKey.value }) : null));
 
     watch(
         fetchKey,
         newKey => {
+            abortController?.abort();
+            isFetching.value = false;
             data.value = undefined;
             error.value = undefined;
             if (newKey) return runFetch();
