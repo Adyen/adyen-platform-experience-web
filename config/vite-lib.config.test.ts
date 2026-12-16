@@ -86,14 +86,19 @@ test('SDK build filenames normalize Windows separators', async () => {
     expect(fileName('cjs', 'node_modules\\vue\\index')).toBe('cjs/external/vue/index.cjs');
     expect(`./dist/${fileName('cjs', 'index')}`).toBe(rootPkgJson.exports['.'].require.default);
     expect(`./dist/${fileName('es', 'packages/sdk/src/index')}`).toBe(rootPkgJson.exports['.'].import.default);
+    expect(`./dist/${fileName('cjs', 'demo')}`).toBe(rootPkgJson.exports['./demo'].require.default);
+    expect(`./dist/${fileName('es', 'packages/sdk/src/demo')}`).toBe(rootPkgJson.exports['./demo'].import.default);
 });
 
-test('SDK npm build does not use CDN-only plugins', async () => {
+test('SDK npm build exposes separate SDK and demo entries without CDN-only plugins', async () => {
     const config = await getSdkConfig('production');
 
     expect(getPluginNames(config.plugins)).not.toContain('lazy-element-components');
     expect(getPluginNames(config.plugins)).not.toContain('cdn-module-integrity');
-    expect(config.build?.lib && config.build.lib.entry).toBe(resolve(import.meta.dirname, '../packages/sdk/src/index.ts'));
+    expect(config.build?.lib && config.build.lib.entry).toEqual([
+        resolve(import.meta.dirname, '../packages/sdk/src/index.ts'),
+        resolve(import.meta.dirname, '../packages/sdk/src/demo.ts'),
+    ]);
 });
 
 test('SDK CDN build emits a single code-split ES module entry', async () => {

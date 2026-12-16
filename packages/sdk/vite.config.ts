@@ -85,7 +85,8 @@ export default defineConfig(({ mode }) => {
             lib: {
                 cssFileName: 'adyen-platform-experience-web',
                 name: 'AdyenPlatformExperienceWeb',
-                entry: resolve(projectRoot, isCdnBuild ? CDN_ENTRY : 'src/index.ts'),
+                // The demo entry is separate, so its mock data never reaches integrators who only import the SDK.
+                entry: isCdnBuild ? resolve(projectRoot, CDN_ENTRY) : [resolve(projectRoot, 'src/index.ts'), resolve(projectRoot, 'src/demo.ts')],
                 fileName: isCdnBuild ? () => CDN_ENTRY_FILE_NAME : getNpmFileName,
             },
             rollupOptions: isCdnBuild

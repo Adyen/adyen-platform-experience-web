@@ -55,6 +55,13 @@ interface _CoreOptions<CustomTranslations extends Translations = Record<never, n
      * @internal
      */
     loadingContext?: string;
+
+    /**
+     * Replaces the global `fetch` for the API requests of this Core instance.
+     * Used by the demo entry to answer requests from bundled mock data.
+     * @internal
+     */
+    fetch?: typeof fetch;
 }
 
 export type CoreOptions<CustomTranslations extends object = Record<never, never>> = _CoreOptions<

@@ -114,6 +114,10 @@ export class AuthSession {
         this._specification.errorHandler = errorHandler;
     }
 
+    set fetch(fetchImplementation: typeof this._specification.fetch) {
+        this._specification.fetch = fetchImplementation;
+    }
+
     set onSessionCreate(onSessionCreate: typeof this._specification.onSessionCreate) {
         if (this._specification.onSessionCreate === onSessionCreate) return;
 

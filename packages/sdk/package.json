@@ -11,13 +11,15 @@
         "build": "vite build && tsc --project tsconfig-build.json && tsc-alias -p tsconfig-build.json --dir ../../dist/types"
     },
     "dependencies": {
+        "@integration-components/core": "workspace:*",
         "@integration-components/sdk-internal": "workspace:*",
         "@integration-components/style": "workspace:*",
+        "@integration-components/testing": "workspace:*",
+        "msw": "catalog:",
         "vue": "catalog:",
         "vue-i18n": "catalog:"
     },
     "devDependencies": {
-        "@integration-components/testing": "workspace:*",
         "@playwright/test": "catalog:",
         "@storybook/vue3": "catalog:",
         "@vitejs/plugin-vue": "^6.0.5",
