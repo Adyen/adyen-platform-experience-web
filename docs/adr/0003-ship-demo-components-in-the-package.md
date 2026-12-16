@@ -1,4 +1,4 @@
-# 3. Ship demo components with the SDK
+# 3. Distribute demo components as a versioned ES module on the CDN
 
 **Status:** Proposed
 
@@ -14,38 +14,67 @@ We already maintain sample data and request handlers in this repository for Stor
 
 ## Decision
 
-**Ship ready-to-mount demo components through `@adyen/adyen-platform-experience-web/demo`, in the same release as the components they demonstrate.**
+**Publish the demo components only on the SDK CDN, as a standalone ES module built from the same commit as each SDK release.** Bundle the real components, their runtime and the matching mock handlers together. Tools load the demo module and the SDK stylesheet for one explicit version. They don't need to install the SDK or load its production JavaScript separately.
 
-```ts
-import '@adyen/adyen-platform-experience-web/adyen-platform-experience-web.css';
-import { DemoTransactionsOverview, DemoTransactionDetails, updateDemo } from '@adyen/adyen-platform-experience-web/demo';
+The demo uses the same module format as the SDK's main CDN script. Distributing it separately on the CDN keeps mock data and MSW out of both the production npm package and the production browser bundle without requiring a second npm package.
 
-new DemoTransactionsOverview().mount('#transactions');
-new DemoTransactionDetails().mount('#details');
+### Consumer API
 
-// Optional: change both previews together.
-updateDemo({ themeMode: 'dark' });
+The following URLs illustrate the proposed layout; they aren't live. The host page provides `#transactions` and `#details`:
+
+```html
+<link rel="stylesheet" href="https://cdn.example.com/platform-components/v2.1.0/adyen-platform-experience-web.css" />
+<script type="module">
+    import {
+        DemoTransactionsOverview,
+        DemoTransactionDetails,
+        updateDemo,
+    } from 'https://cdn.example.com/platform-components/v2.1.0/demo/adyen-platform-experience-web-demo.js';
+
+    new DemoTransactionsOverview().mount('#transactions');
+    new DemoTransactionDetails().mount('#details');
+
+    // Optional: change both previews together.
+    updateDemo({ themeMode: 'dark' });
+</script>
 ```
 
 Each demo wraps the real SDK component and supplies its sample props. The wrappers share a lazily initialized Core that answers API requests using the library's existing mock handlers. The host doesn't need to create a session, install a service worker or replace `window.fetch`. Unhandled API requests fail locally rather than reaching a live backend. Assets such as payment method logos can still load from the CDN.
+
+### What the spike proves
+
+[PR #1711](https://github.com/Adyen/adyen-platform-experience-web/pull/1711) implements the wrappers through `@adyen/adyen-platform-experience-web/demo`, **not the proposed CDN build**. We verified Transactions overview and details in Chromium, including shared theme updates, shadow DOM and independent unmounting. The spike did not test CDN delivery.
+
+The demo-specific CommonJS bundle measured about 75 KB gzipped for Transactions, including MSW. That is not the total size of a standalone CDN preview. Moving to the CDN changes who downloads the code, not how much a preview needs. Measure the initial download and load components and mocks by domain as coverage grows.
 
 ### Who benefits
 
 - **Adyen's demo tool** upgrades the components and their sample data together. Its team no longer needs to track changes to each component's API requests.
 - **Documentation** can embed interactive examples without provisioning accounts or maintaining a demo backend. Integration snippets still show the production SDK API.
-- **The theming tool** can apply a colour, mode or locale change to every preview with one `updateDemo()` call, including previews in shadow DOM.
+- **The theming tool** can change all previews with one `updateDemo()` call. It could also switch between published demo versions at runtime by loading the selected module and matching stylesheet, without rebuilding the editor.
 - **Other tools** can add a working preview by importing a component, without learning the underlying API or maintaining another set of mocks.
 
 ### Alternatives considered
 
+| Distribution                     | What production consumers download                                                           | Trade-off                                                                                                |
+| -------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Versioned CDN module (preferred) | No demo files                                                                                | Tools need CDN access at runtime and a way to obtain TypeScript declarations.                            |
+| SDK `/demo` entry (spike)        | Every npm install includes demo files, even though the regular browser import excludes them. | One release and built-in types, but the npm download grows with each domain.                             |
+| Companion npm package            | No demo files unless installed separately                                                    | Requires a new `@adyen` package, publishing setup and coordinated releases with an exact SDK dependency. |
+
 - **Keep mocks in each tool.** Every consumer has to notice and reproduce the same changes. This is the failure mode we saw in the demo tool.
 - **Export only the mock handlers.** This shares the data but leaves each tool responsible for request interception, session setup and choosing valid sample IDs.
-- **Publish a separate demo package.** Consumers could upgrade the SDK and the demo package independently, reintroducing version drift.
 
 ## Consequences
 
-- Domain teams own the demo scenario alongside the component. The supported contract is a working preview, not specific sample IDs, amounts or response shapes.
-- Packaging them together prevents independent upgrades, but doesn't prove the mocks still work. Before releasing a demo component, we should test that it renders meaningful sample data from the built package without calling the API.
-- The npm package grows, but the standard SDK entry doesn't import the mocks or MSW. Only tools importing `/demo` load them.
-- Wrappers share theme and locale. Tools that need independent previews, such as light and dark side by side, can use `createDemoCore()` with the regular components.
-- The spike covers Transactions overview and details. We verified both in a browser, including shared theme updates and independent unmounting. Other domains can migrate incrementally, removing their consumers' local mocks as each demo becomes available.
+- Domain teams own each demo scenario alongside its component. Use only synthetic data suitable for public distribution. Before release, test that each built preview renders meaningful data without calling the API.
+- Add a separate demo build and include its entry and chunks in both the [CDN archive](../../scripts/upload-assets/generate-cdn-bundle.sh) and [asset upload](../../scripts/upload-assets/package-assets.sh). Keep the production entry independent of the demo build.
+- Publish integrity hashes for the demo entry and matching CSS. Follow the SDK's [chunk integrity checks](../../config/vite/cdnModuleIntegrity.ts) for lazy imports. The example omits release-specific hashes.
+- Hosts must allow the CDN in their content security policy and handle failed loads. Offline development requires a local copy of the versioned assets.
+- Wrappers from the same module share theme and locale. Switching versions requires unmounting old previews and replacing their stylesheet.
+
+## Open questions
+
+- Can the CDN owners support the proposed versioned paths and cross-origin module loads for all three tools?
+- How will tools discover available versions and pin the correct integrity hashes when switching at runtime?
+- How should TypeScript consumers obtain declarations matching the selected demo version without installing a separate npm package?
