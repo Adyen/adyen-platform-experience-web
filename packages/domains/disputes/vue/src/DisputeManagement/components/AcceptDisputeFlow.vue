@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { BentoAlert, BentoButtonActions, BentoCheckbox, BentoTypography, type BentoButtonActionsList } from '@adyen/bento-vue3';
 import SuccessIcon from '@adyen/ui-assets-icons-40/vue/checkmark-circle-filled';
-import { getBentoLoadingActionState, ResponsiveButtonActions } from '@integration-components/composables-vue';
+import { getBentoLoadingActionState, ResponsiveButtonActions, useSessionAccountKey } from '@integration-components/composables-vue';
 import { useConfigContext, useCoreContext } from '@integration-components/core/vue';
 import { DISPUTE_TYPE } from '@integration-components/disputes/domain';
 import { isFunction } from '@integration-components/utils';
@@ -16,6 +16,7 @@ const props = defineProps<{
 }>();
 
 const config = useConfigContext();
+const sessionAccountKey = useSessionAccountKey();
 const acceptDispute = computed(() => config.endpoints?.acceptDispute);
 
 const { i18n } = useCoreContext();
@@ -60,7 +61,12 @@ const acceptButtonTitle = computed(() =>
 );
 const interactionsDisabled = computed(() => isLoading.value || disputeAccepted.value);
 const canAcceptDispute = computed(
-    () => termsAgreed.value && !interactionsDisabled.value && isFunction(acceptDispute.value) && !!disputePspReference.value
+    () =>
+        termsAgreed.value &&
+        !interactionsDisabled.value &&
+        isFunction(acceptDispute.value) &&
+        !!disputePspReference.value &&
+        !!sessionAccountKey.value
 );
 const actionButtons = computed(() => [
     {
@@ -88,12 +94,13 @@ const acceptError = ref(false);
 async function acceptDisputeCallback() {
     const acceptDisputeFn = acceptDispute.value;
     const pspReference = disputePspReference.value;
-    if (!canAcceptDispute.value || !isFunction(acceptDisputeFn) || !pspReference) return;
+    const accountKey = sessionAccountKey.value;
+    if (!canAcceptDispute.value || !isFunction(acceptDisputeFn) || !pspReference || !accountKey) return;
 
     isLoading.value = true;
     acceptError.value = false;
     try {
-        await acceptDisputeFn({}, { path: { disputePspReference: pspReference } });
+        await acceptDisputeFn({}, { path: { accountKey, disputePspReference: pspReference } });
         clearStates();
         disputeAccepted.value = true;
     } catch {

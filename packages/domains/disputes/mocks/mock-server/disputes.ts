@@ -1,5 +1,5 @@
 import { http, HttpResponse, PathParams, StrictResponse } from 'msw';
-import { withDelay, compareDates, getPaginationLinks } from '@integration-components/testing/msw';
+import { withDelay, compareDates, getPaginationLinks, getBalanceAccountId } from '@integration-components/testing/msw';
 import { DISPUTES_ENDPOINTS } from '../endpoints';
 import { DISPUTE_PAYMENT_SCHEMES } from '@integration-components/disputes/domain';
 import { IDisputeDetail, IDisputeListItem, IDisputeStatusGroup, IDisputeListResponse } from '@integration-components/types/api/models/disputes';
@@ -76,13 +76,13 @@ const manageChargebackListItem = (dispute: IDisputeListItem, callback: (dispute:
 export const disputesMocks = [
     http.get(
         mockEndpoints.list,
-        withDelay(({ request }) => {
+        withDelay(({ request, params }) => {
             if (networkError) return HttpResponse.error();
 
             const url = new URL(request.url);
             const searchParams = url.searchParams;
 
-            const balanceAccount = searchParams.get('balanceAccountId');
+            const balanceAccount = getBalanceAccountId(params);
             const statusGroup = searchParams.get('statusGroup')! as IDisputeStatusGroup;
             const reasonCategories = searchParams.getAll('reasonCategories');
             const schemeCodes = searchParams.getAll('schemeCodes');
@@ -91,7 +91,8 @@ export const disputesMocks = [
             const limit = +(searchParams.get('limit') ?? defaultPaginationLimit);
             const cursor = +(searchParams.get('cursor') ?? 0);
 
-            let disputes: IDisputeListItem[] = [MAIN_BALANCE_ACCOUNT.id, null].includes(balanceAccount) ? getDisputesByStatusGroup(statusGroup) : [];
+            let disputes: IDisputeListItem[] =
+                !balanceAccount || balanceAccount === MAIN_BALANCE_ACCOUNT.id ? getDisputesByStatusGroup(statusGroup) : [];
 
             if (createdSince || createdUntil) {
                 let paymentSchemesFilter: (paymentMethod: string) => boolean = () => true;
@@ -201,6 +202,7 @@ export const disputesMocks = [
                 let missingOneOrMoreDocuments = defenseDocuments.some(({ requirementLevel }) => requirementLevel === 'ONE_OR_MORE');
 
                 for (const applicableDocument of defenseDocuments) {
+                    if (!applicableDocument.documentTypeCode) continue;
                     // Check through the applicable defense documents
                     const file = formData.get(applicableDocument.documentTypeCode);
 

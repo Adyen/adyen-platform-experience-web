@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { goToStory } from '@integration-components/testing/playwright/utils';
+import { SESSION_ACCOUNT_HOLDER } from '@integration-components/testing/fixtures';
 
 const STORY_ID = 'mocked-disputes-dispute-management--chargeback-acceptable';
 
@@ -30,7 +31,9 @@ test.describe('Chargeback - Acceptable', () => {
         await page.getByRole('button', { name: 'Accept' }).click();
         await expect(page.getByText('By accepting, you agree that the disputed amount will not be returned to your account.')).toBeVisible();
         await page.getByText('I agree').click();
+        const acceptRequest = page.waitForRequest(request => request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/accept'));
         await page.getByRole('button', { name: 'Accept chargeback' }).click();
+        expect(new URL((await acceptRequest).url()).pathname).toContain(`/${SESSION_ACCOUNT_HOLDER.accountKey}/disputes/`);
 
         const successMessage = page.getByText('Chargeback has been accepted');
         const successIcon = page.getByTestId('accept-dispute-success-icon');

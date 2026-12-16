@@ -4,92 +4,7 @@
  */
 
 export interface paths {
-    '/v1/disputes/{disputePspReference}/accept': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Add @Operation annotation to provide a description */
-        post: operations['acceptDispute'];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/v1/disputes/{disputePspReference}/defend': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Add @Operation annotation to provide a description */
-        post: operations['defendDispute'];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/v1/disputes/{disputePspReference}/documents/download': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Add @Operation annotation to provide a description */
-        get: operations['downloadDefenseDocument'];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/v1/disputes/{disputePspReference}/documents/required': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Add @Operation annotation to provide a description */
-        get: operations['getApplicableDefenseDocuments'];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/v1/disputes/{disputePspReference}': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Add @Operation annotation to provide a description */
-        get: operations['getDisputeDetail'];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/v1/disputes': {
+    '/v1/{accountKey}/disputes': {
         parameters: {
             query?: never;
             header?: never;
@@ -106,13 +21,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/v1/{accountKey}/disputes/{disputePspReference}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Add @Operation annotation to provide a description */
+        get: operations['getDisputeDetail'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/v1/{accountKey}/disputes/{disputePspReference}/accept': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add @Operation annotation to provide a description */
+        post: operations['acceptDispute'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/v1/{accountKey}/disputes/{disputePspReference}/defend': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add @Operation annotation to provide a description */
+        post: operations['defendDispute'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/v1/{accountKey}/disputes/{disputePspReference}/documents/download': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Add @Operation annotation to provide a description */
+        get: operations['downloadDefenseDocument'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/v1/{accountKey}/disputes/{disputePspReference}/documents/required': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Add @Operation annotation to provide a description */
+        get: operations['getApplicableDefenseDocuments'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        HandleDisputeResponse: {
-            disputePspReference: string;
-            status: string;
+        Amount: {
+            /** @description The three-character [ISO currency code](https://docs.adyen.com/development-resources/currency-codes#currency-codes) of the amount. */
+            currency: string;
+            /**
+             * Format: int64
+             * @description The numeric value of the amount, in [minor units](https://docs.adyen.com/development-resources/currency-codes#minor-units).
+             */
+            value: number;
+        };
+        ApplicableDefenseDocument: {
+            documentTypeCode?: string;
+            requirementLevel?: components['schemas']['DocumentRequirementLevel'];
+        };
+        ApplicableDefenseDocumentsResponse: {
+            data: components['schemas']['ApplicableDefenseDocument'][];
         };
         BodyPart: {
             contentDisposition?: components['schemas']['ContentDisposition'];
@@ -147,6 +159,103 @@ export interface components {
             size?: number;
             type?: string;
         };
+        /** @description Standardized error response following RFC-7807 format */
+        DefaultErrorResponseEntity: {
+            /** @description A human-readable explanation specific to this occurrence of the problem. */
+            detail?: string;
+            /** @description Unique business error code. */
+            errorCode?: string;
+            /** @description A URI that identifies the specific occurrence of the problem if applicable. */
+            instance?: string;
+            /** @description Array of fields with validation errors when applicable. */
+            invalidFields?: components['schemas']['InvalidField'][];
+            /** @description The unique reference for the request. */
+            requestId?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code.
+             */
+            status?: number;
+            /** @description A short, human-readable summary of the problem type. */
+            title?: string;
+            /** @description A URI that identifies the validation error type. It points to human-readable documentation for the problem type. */
+            type?: string;
+        };
+        Defense: {
+            autodefended: boolean;
+            /** Format: date-time */
+            defendedOn: string;
+            defendedThroughComponent: boolean;
+            reason?: string;
+            suppliedDocuments?: string[];
+        };
+        /** @enum {string} */
+        Defensibility: 'DEFENDABLE' | 'ACCEPTABLE' | 'DEFENDABLE_EXTERNALLY' | 'NOT_ACTIONABLE';
+        Dispute: {
+            /** Format: date-time */
+            acceptedDate?: string;
+            allowedDefenseReasons: string[];
+            amount: components['schemas']['Amount'];
+            /** Format: date-time */
+            createdAt: string;
+            defensibility: components['schemas']['Defensibility'];
+            /** Format: date-time */
+            dueDate?: string;
+            issuerExtraData?: components['schemas']['IssuerExtraData'];
+            pspReference: string;
+            reason: components['schemas']['DisputeReason'];
+            status: components['schemas']['DisputeStatus'];
+            type: components['schemas']['DisputeType'];
+        };
+        DisputeBalanceAccount: {
+            /** @description Balance account description, or, if description is empty – balance account code */
+            description: string;
+            timeZone: string;
+        };
+        /** @enum {string} */
+        DisputeCategory:
+            | 'FRAUD'
+            | 'CONSUMER_DISPUTE'
+            | 'PROCESSING_ERROR'
+            | 'REQUEST_FOR_INFORMATION'
+            | 'AUTHORISATION_ERROR'
+            | 'ADJUSTMENT'
+            | 'OTHER';
+        DisputeDetailResponse: {
+            defense?: components['schemas']['Defense'];
+            dispute: components['schemas']['Dispute'];
+            payment: components['schemas']['Payment'];
+        };
+        DisputeListItem: {
+            amount: components['schemas']['Amount'];
+            /** Format: date-time */
+            createdAt: string;
+            disputePspReference: string;
+            /** Format: date-time */
+            dueDate?: string;
+            paymentMethod: components['schemas']['PaymentMethod'];
+            reason: components['schemas']['DisputeReason'];
+            status: components['schemas']['DisputeStatus'];
+        };
+        DisputeListResponse: {
+            _links: components['schemas']['Links'];
+            data: components['schemas']['DisputeListItem'][];
+        };
+        DisputeReason: {
+            category: components['schemas']['DisputeCategory'];
+            code: string;
+            title: string;
+        };
+        /** @enum {string} */
+        DisputeSortDirection: 'asc' | 'desc';
+        /** @enum {string} */
+        DisputeSortField: 'dueDate' | 'createdAt';
+        /** @enum {string} */
+        DisputeStatus: 'UNDEFENDED' | 'UNRESPONDED' | 'RESPONDED' | 'WON' | 'LOST' | 'ACCEPTED' | 'PENDING' | 'EXPIRED';
+        /** @enum {string} */
+        DisputeType: 'CHARGEBACK' | 'REQUEST_FOR_INFORMATION' | 'NOTIFICATION_OF_FRAUD';
+        /** @enum {string} */
+        DocumentRequirementLevel: 'ONE_OR_MORE' | 'REQUIRED' | 'OPTIONAL';
         FormDataBodyPart: {
             contentDisposition?: components['schemas']['ContentDisposition'];
             entity?: Record<string, never>;
@@ -207,6 +316,42 @@ export interface components {
             parent?: components['schemas']['MultiPart'];
             providers?: components['schemas']['Providers'];
         };
+        HandleDisputeResponse: {
+            disputePspReference: string;
+            status: string;
+        };
+        InvalidField: {
+            /** @description Description of the validation error. */
+            message: string;
+            /** @description The field that has an invalid value. */
+            name: string;
+            /** @description The invalid value. */
+            value: string;
+        };
+        IssuerExtraData: {
+            /** @description Issuer comments for the chargeback phase */
+            chargeback?: {
+                [key: string]: string;
+            };
+            /** @description Extra data regarding the dispute */
+            extraData?: {
+                [key: string]: string;
+            };
+            /** @description Issuer comments for the pre-arbitration phase */
+            preArbitration?: {
+                [key: string]: string;
+            };
+        };
+        Link: {
+            /** @description Cursor for a different page */
+            cursor: string;
+        };
+        Links: {
+            /** @description Link to a different page */
+            next?: components['schemas']['Link'];
+            /** @description Link to a different page */
+            prev?: components['schemas']['Link'];
+        };
         MediaType: {
             parameters?: {
                 [key: string]: string;
@@ -241,124 +386,6 @@ export interface components {
             };
             value?: string;
         };
-        Providers: Record<string, never>;
-        StreamingOutput: Record<string, never>;
-        /** @description Standardized error response following RFC-7807 format */
-        DefaultErrorResponseEntity: {
-            /** @description A human-readable explanation specific to this occurrence of the problem. */
-            detail?: string;
-            /** @description Unique business error code. */
-            errorCode?: string;
-            /** @description A URI that identifies the specific occurrence of the problem if applicable. */
-            instance?: string;
-            /** @description Array of fields with validation errors when applicable. */
-            invalidFields?: components['schemas']['InvalidField'][];
-            /** @description The unique reference for the request. */
-            requestId?: string;
-            /**
-             * Format: int32
-             * @description The HTTP status code.
-             */
-            status?: number;
-            /** @description A short, human-readable summary of the problem type. */
-            title?: string;
-            /** @description A URI that identifies the validation error type. It points to human-readable documentation for the problem type. */
-            type?: string;
-        };
-        InvalidField: {
-            /** @description The field that has an invalid value. */
-            name: string;
-            /** @description The invalid value. */
-            value: string;
-            /** @description Description of the validation error. */
-            message: string;
-        };
-        ApplicableDefenseDocument: {
-            documentTypeCode: string;
-            requirementLevel?: components['schemas']['DocumentRequirementLevel'];
-        };
-        ApplicableDefenseDocumentsResponse: {
-            data: components['schemas']['ApplicableDefenseDocument'][];
-        };
-        /** @enum {string} */
-        DocumentRequirementLevel: 'ONE_OR_MORE' | 'REQUIRED' | 'OPTIONAL';
-        Amount: {
-            /** @description The three-character [ISO currency code](https://docs.adyen.com/development-resources/currency-codes#currency-codes). */
-            currency: string;
-            /**
-             * Format: int64
-             * @description The amount of the transaction, in [minor units](https://docs.adyen.com/development-resources/currency-codes#minor-units).
-             */
-            value: number;
-        };
-        Defense: {
-            autodefended: boolean;
-            /** Format: date-time */
-            defendedOn: string;
-            defendedThroughComponent: boolean;
-            reason?: string;
-            suppliedDocuments?: string[];
-        };
-        /** @enum {string} */
-        Defensibility: 'DEFENDABLE' | 'ACCEPTABLE' | 'DEFENDABLE_EXTERNALLY' | 'NOT_ACTIONABLE';
-        Dispute: {
-            /** Format: date-time */
-            acceptedDate?: string;
-            allowedDefenseReasons: string[];
-            amount: components['schemas']['Amount'];
-            /** Format: date-time */
-            createdAt: string;
-            defensibility: components['schemas']['Defensibility'];
-            /** Format: date-time */
-            dueDate?: string;
-            issuerExtraData?: components['schemas']['IssuerExtraData'];
-            pspReference: string;
-            reason: components['schemas']['DisputeReason'];
-            status: components['schemas']['DisputeStatus'];
-            type: components['schemas']['DisputeType'];
-        };
-        DisputeBalanceAccount: {
-            /** @description Balance account description, or, if description is empty – balance account code */
-            description: string;
-            timeZone: string;
-        };
-        /** @enum {string} */
-        DisputeCategory:
-            | 'FRAUD'
-            | 'CONSUMER_DISPUTE'
-            | 'PROCESSING_ERROR'
-            | 'REQUEST_FOR_INFORMATION'
-            | 'AUTHORISATION_ERROR'
-            | 'ADJUSTMENT'
-            | 'OTHER';
-        DisputeDetailResponse: {
-            defense?: components['schemas']['Defense'];
-            dispute: components['schemas']['Dispute'];
-            payment: components['schemas']['Payment'];
-        };
-        DisputeReason: {
-            category: components['schemas']['DisputeCategory'];
-            code: string;
-            title: string;
-        };
-        /** @enum {string} */
-        DisputeStatus: 'UNDEFENDED' | 'UNRESPONDED' | 'RESPONDED' | 'WON' | 'LOST' | 'ACCEPTED' | 'PENDING' | 'EXPIRED';
-        /** @enum {string} */
-        DisputeType: 'CHARGEBACK' | 'REQUEST_FOR_INFORMATION' | 'NOTIFICATION_OF_FRAUD';
-        IssuerExtraData: {
-            /** @description Issuer comments for the chargeback phase */
-            chargeback?: {
-                [key: string]: string;
-            };
-            /** @description Extra data regarding the dispute */
-            extraData?: {
-                [key: string]: string;
-            };
-            /** @description Issuer comments for the pre-arbitration phase */
-            preArbitration?: {
-                [key: string]: string;
-            };
-        };
         Payment: {
             balanceAccount: components['schemas']['DisputeBalanceAccount'];
             isRefunded: boolean;
@@ -374,39 +401,12 @@ export interface components {
             /** @description Payment method type code of the transaction, e.g. 'klarna', 'visa', 'mc' */
             type: string;
         };
-        DisputeListItem: {
-            amount: components['schemas']['Amount'];
-            /** Format: date-time */
-            createdAt: string;
-            disputePspReference: string;
-            /** Format: date-time */
-            dueDate?: string;
-            paymentMethod: components['schemas']['PaymentMethod'];
-            reason: components['schemas']['DisputeReason'];
-            status: components['schemas']['DisputeStatus'];
-        };
-        DisputeListResponse: {
-            _links?: components['schemas']['Links'];
-            data?: components['schemas']['DisputeListItem'][];
-        };
-        Link: {
-            /** @description Cursor for a different page */
-            cursor: string;
-        };
-        Links: {
-            /** @description Link to a different page */
-            next: components['schemas']['Link'];
-            /** @description Link to a different page */
-            prev: components['schemas']['Link'];
-        };
-        /** @enum {string} */
-        StatusGroup: 'CHARGEBACKS' | 'FRAUD_ALERTS' | 'ONGOING_AND_CLOSED';
-        /** @enum {string} */
-        DisputeSortDirection: 'asc' | 'desc';
-        /** @enum {string} */
-        DisputeSortField: 'dueDate' | 'createdAt';
+        Providers: Record<string, never>;
         /** @enum {string} */
         SchemeCodes: 'visa' | 'mc' | 'sepadirectdebit' | 'pulse' | 'discover' | 'ach' | 'amex' | 'elo' | 'jcb' | 'others';
+        /** @enum {string} */
+        StatusGroup: 'CHARGEBACKS' | 'FRAUD_ALERTS' | 'ONGOING_AND_CLOSED';
+        StreamingOutput: Record<string, never>;
     };
     responses: never;
     parameters: never;
@@ -416,11 +416,73 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getDisputeList: {
+        parameters: {
+            query: {
+                statusGroup: components['schemas']['StatusGroup'];
+                reasonCategories?: components['schemas']['DisputeCategory'][];
+                schemeCodes?: components['schemas']['SchemeCodes'][];
+                createdSince?: string;
+                createdUntil?: string;
+                limit?: number;
+                cursor?: string;
+                sort?: components['schemas']['DisputeSortField'];
+                sortDirection?: components['schemas']['DisputeSortDirection'];
+            };
+            header?: {
+                'SDK-Version'?: string;
+            };
+            path: {
+                accountKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK - the request has succeeded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DisputeListResponse'];
+                };
+            };
+        };
+    };
+    getDisputeDetail: {
+        parameters: {
+            query?: never;
+            header?: {
+                'SDK-Version'?: string;
+            };
+            path: {
+                accountKey: string;
+                disputePspReference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK - the request has succeeded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DisputeDetailResponse'];
+                };
+            };
+        };
+    };
     acceptDispute: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                'SDK-Version'?: string;
+            };
             path: {
+                accountKey: string;
                 disputePspReference: string;
             };
             cookie?: never;
@@ -441,8 +503,11 @@ export interface operations {
     defendDispute: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                'SDK-Version'?: string;
+            };
             path: {
+                accountKey: string;
                 disputePspReference: string;
             };
             cookie?: never;
@@ -469,8 +534,11 @@ export interface operations {
             query: {
                 documentType: string;
             };
-            header?: never;
+            header?: {
+                'SDK-Version'?: string;
+            };
             path: {
+                accountKey: string;
                 disputePspReference: string;
             };
             cookie?: never;
@@ -511,8 +579,11 @@ export interface operations {
             query: {
                 defenseReason: string;
             };
-            header?: never;
+            header?: {
+                'SDK-Version'?: string;
+            };
             path: {
+                accountKey: string;
                 disputePspReference: string;
             };
             cookie?: never;
@@ -526,61 +597,6 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['ApplicableDefenseDocumentsResponse'];
-                };
-            };
-        };
-    };
-    getDisputeDetail: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                disputePspReference: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK - the request has succeeded. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['DisputeDetailResponse'];
-                };
-            };
-        };
-    };
-    getDisputeList: {
-        parameters: {
-            query: {
-                statusGroup: components['schemas']['StatusGroup'];
-                balanceAccountId?: string;
-                reasonCategories?: components['schemas']['DisputeCategory'][];
-                schemeCodes?: components['schemas']['SchemeCodes'][];
-                createdSince?: string;
-                createdUntil?: string;
-                limit?: number;
-                cursor?: string;
-                sort?: components['schemas']['DisputeSortField'];
-                sortDirection?: components['schemas']['DisputeSortDirection'];
-            };
-            header?: {
-                'SDK-Version'?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK - the request has succeeded. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['DisputeListResponse'];
                 };
             };
         };
