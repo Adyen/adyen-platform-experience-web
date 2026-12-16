@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { BentoAlert, BentoButtonActions, BentoTypography, type BentoButtonActionsList } from '@adyen/bento-vue3';
-import { getBentoLoadingActionState } from '@integration-components/composables-vue';
+import { getBentoLoadingActionState, useSessionAccountKey } from '@integration-components/composables-vue';
 import { useConfigContext, useCoreContext } from '@integration-components/core/vue';
 import { DISPUTE_TYPE, getDefenseReasonContent } from '@integration-components/disputes/domain';
 import { EMPTY_OBJECT, isFunction } from '@integration-components/utils';
@@ -17,6 +17,7 @@ const props = defineProps<{
 
 const { i18n } = useCoreContext();
 const config = useConfigContext();
+const sessionAccountKey = useSessionAccountKey();
 const getApplicableDefenseDocuments = computed(() => config.endpoints?.getApplicableDefenseDocuments);
 const {
     dispute,
@@ -66,15 +67,16 @@ async function submitDefenseReason() {
         return;
     }
     const pspReference = props.pspReference;
+    const accountKey = sessionAccountKey.value;
     const getApplicableDefenseDocumentsFn = getApplicableDefenseDocuments.value;
-    if (!isFunction(getApplicableDefenseDocumentsFn) || !selectedDefenseReason.value || !pspReference) return;
+    if (!isFunction(getApplicableDefenseDocumentsFn) || !selectedDefenseReason.value || !pspReference || !accountKey) return;
 
     isReasonSubmitting.value = true;
     reasonError.value = false;
     try {
         const response = await getApplicableDefenseDocumentsFn(EMPTY_OBJECT, {
             query: { defenseReason: selectedDefenseReason.value },
-            path: { disputePspReference: pspReference },
+            path: { accountKey, disputePspReference: pspReference },
         });
         setApplicableDocuments(response?.data ?? null);
         if (response?.data?.length) setFlowState(DisputeFlowState.UploadDefenseFiles);
@@ -95,7 +97,7 @@ function onDefenseReasonChange(reason: string) {
 const reasonActionButtons = computed(() => [
     {
         title: i18n.get('disputes.management.defend.continue'),
-        ...getBentoLoadingActionState(isReasonSubmitting.value),
+        ...getBentoLoadingActionState(isReasonSubmitting.value, !sessionAccountKey.value),
         event: () => void submitDefenseReason(),
     },
     {

@@ -1,5 +1,6 @@
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { useConfigContext } from '@integration-components/core/vue';
+import { useSessionAccountKey } from '@integration-components/composables-vue/useSessionAccountKey';
 import { isFunction } from '@integration-components/utils';
 import type { IDisputeDetail } from '@integration-components/types/api/models/disputes';
 
@@ -15,18 +16,20 @@ export type DisputeError = Error & {
 
 export function useDisputeDetails(props: () => UseDisputeDetailsProps) {
     const config = useConfigContext();
+    const sessionAccountKey = useSessionAccountKey();
     const data = ref<IDisputeDetail | undefined>(undefined);
     const error = ref<DisputeError | undefined>(undefined);
     const isFetching = ref(false);
     let abortController: AbortController | null = null;
 
     const getDisputeDetail = computed(() => config.endpoints.getDisputeDetail);
-    const canFetch = computed(() => isFunction(getDisputeDetail.value) && props().fetchEnabled);
+    const canFetch = computed(() => isFunction(getDisputeDetail.value) && props().fetchEnabled && !!sessionAccountKey.value);
 
     async function runFetch() {
         const fn = getDisputeDetail.value;
+        const accountKey = sessionAccountKey.value;
         const { disputeId } = props();
-        if (!isFunction(fn) || !canFetch.value || !disputeId) return;
+        if (!isFunction(fn) || !canFetch.value || !disputeId || !accountKey) return;
 
         if (abortController) abortController.abort();
         abortController = new AbortController();
@@ -36,7 +39,7 @@ export function useDisputeDetails(props: () => UseDisputeDetailsProps) {
         error.value = undefined;
 
         try {
-            const json = await fn({ signal }, { path: { disputePspReference: disputeId } });
+            const json = await fn({ signal }, { path: { accountKey, disputePspReference: disputeId } });
             if (!signal.aborted) {
                 data.value = json as IDisputeDetail;
             }
@@ -53,14 +56,18 @@ export function useDisputeDetails(props: () => UseDisputeDetailsProps) {
 
     const fetchKey = computed(() => {
         if (!canFetch.value) return null;
-        return props().disputeId;
+        return JSON.stringify({ disputeId: props().disputeId, accountKey: sessionAccountKey.value });
     });
 
     watch(
         fetchKey,
         newKey => {
-            if (!newKey) return;
+            abortController?.abort();
             data.value = undefined;
+            if (!newKey) {
+                isFetching.value = false;
+                return;
+            }
             void runFetch();
         },
         { immediate: true }

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { goToStory } from '@integration-components/testing/playwright/utils';
+import { SESSION_ACCOUNT_HOLDER } from '@integration-components/testing/fixtures';
 
 const STORY_ID = 'mocked-disputes-dispute-management--chargeback-lost';
 
@@ -70,7 +71,11 @@ test.describe('Download evidence', () => {
         await installDownloadRevokeInstrumentation(page);
         await goToStory(page, { id: STORY_ID });
 
+        const downloadRequest = page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/documents/download'));
         await page.getByRole('button', { name: 'Download evidence' }).first().click();
+        const downloadUrl = new URL((await downloadRequest).url());
+        expect(downloadUrl.pathname).toContain(`/${SESSION_ACCOUNT_HOLDER.accountKey}/disputes/`);
+        expect(downloadUrl.searchParams.get('documentType')).toBeTruthy();
 
         await page.waitForFunction(() => {
             const state = (window as WindowWithDownloadRevokeTest).__downloadRevokeTest;

@@ -198,39 +198,44 @@ export const capitalComponentManage = {
 };
 
 export const disputesComponentManage = {
+    getAccounts: {
+        method: 'GET' as HttpMethod,
+        url: 'accounts',
+        versions: [1],
+    },
     acceptDispute: {
         method: 'POST' as HttpMethod,
-        url: 'disputes/{disputePspReference}/accept',
+        url: '{accountKey}/disputes/{disputePspReference}/accept',
         versions: [1],
     },
     defendDispute: {
         method: 'POST' as HttpMethod,
-        url: 'disputes/{disputePspReference}/defend',
+        url: '{accountKey}/disputes/{disputePspReference}/defend',
         versions: [1],
     },
     downloadDefenseDocument: {
         method: 'GET' as HttpMethod,
-        url: 'disputes/{disputePspReference}/documents/download',
+        url: '{accountKey}/disputes/{disputePspReference}/documents/download',
         versions: [1],
     },
     getApplicableDefenseDocuments: {
         method: 'GET' as HttpMethod,
-        url: 'disputes/{disputePspReference}/documents',
+        url: '{accountKey}/disputes/{disputePspReference}/documents/required',
         versions: [1],
     },
     getBalanceAccounts: {
         method: 'GET' as HttpMethod,
-        url: 'balanceAccounts',
+        url: '{accountKey}/balanceAccounts',
         versions: [1],
     },
     getDisputeDetail: {
         method: 'GET' as HttpMethod,
-        url: 'disputes/{disputePspReference}',
+        url: '{accountKey}/disputes/{disputePspReference}',
         versions: [1],
     },
     getDisputeList: {
         method: 'GET' as HttpMethod,
-        url: 'disputes',
+        url: '{accountKey}/disputes',
         versions: [1],
     },
     ...analyticsEndpoints,

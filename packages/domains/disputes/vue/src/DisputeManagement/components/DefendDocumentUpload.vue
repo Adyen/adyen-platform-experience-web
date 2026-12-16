@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { BentoButton, BentoButtonActions, BentoCard, BentoTypography, type BentoButtonActionsList } from '@adyen/bento-vue3';
 import PlusIcon from '@adyen/ui-assets-icons-16/vue/plus';
 import BinIcon from '@adyen/ui-assets-icons-16/vue/bin';
-import { getBentoLoadingActionState } from '@integration-components/composables-vue';
+import { getBentoLoadingActionState, useSessionAccountKey } from '@integration-components/composables-vue';
 import { useConfigContext, useCoreContext } from '@integration-components/core/vue';
 import type { EndpointHttpCallables } from '@integration-components/core';
 import { getDefenseDocumentContent } from '@integration-components/disputes/domain';
@@ -22,6 +22,7 @@ const props = defineProps<{
 
 const { i18n } = useCoreContext();
 const config = useConfigContext();
+const sessionAccountKey = useSessionAccountKey();
 const defendDispute = computed(() => config.endpoints?.defendDispute);
 const {
     addFileToDefendPayload,
@@ -41,8 +42,14 @@ const isSubmittingDefense = ref(false);
 const oneOrMoreSelectedDocument = ref<string | undefined>();
 const optionalSelectedDocuments = ref<(string | undefined)[]>([]);
 
+const documentsWithTypeCode = computed(() =>
+    (applicableDocuments.value ?? []).flatMap(document =>
+        document.documentTypeCode ? [{ ...document, documentTypeCode: document.documentTypeCode }] : []
+    )
+);
+
 const mapDocumentsByRequirement = (requirementLevel: IDisputeDefenseDocument['requirementLevel']): SelectDropdownItem[] =>
-    (applicableDocuments.value ?? [])
+    documentsWithTypeCode.value
         .filter(document => document.requirementLevel === requirementLevel)
         .map(document => ({
             id: document.documentTypeCode,
@@ -50,7 +57,7 @@ const mapDocumentsByRequirement = (requirementLevel: IDisputeDefenseDocument['re
         }));
 
 const requiredDocuments = computed(() =>
-    (applicableDocuments.value ?? []).filter(document => document.requirementLevel === 'REQUIRED').map(document => document.documentTypeCode)
+    documentsWithTypeCode.value.filter(document => document.requirementLevel === 'REQUIRED').map(document => document.documentTypeCode)
 );
 
 const optionalDocuments = computed<SelectDropdownItem[]>(() => mapDocumentsByRequirement('OPTIONAL'));
@@ -69,6 +76,7 @@ const requiredDocumentsUploaded = computed(() => {
 const canSubmitDocuments = computed(
     () =>
         !!defendDisputePayload.value &&
+        !!sessionAccountKey.value &&
         requiredDocumentsUploaded.value &&
         !isSubmittingDefense.value &&
         defendResponse.value !== DefendResponse.Success
@@ -157,14 +165,15 @@ function onFileChange(documentType: string | undefined, file: File | undefined) 
 async function submitDefenseDocuments() {
     const defendDisputeFn = defendDispute.value;
     const pspReference = props.pspReference;
-    if (!canSubmitDocuments.value || !isFunction(defendDisputeFn) || !defendDisputePayload.value || !pspReference) return;
+    const accountKey = sessionAccountKey.value;
+    if (!canSubmitDocuments.value || !isFunction(defendDisputeFn) || !defendDisputePayload.value || !pspReference || !accountKey) return;
 
     isSubmittingDefense.value = true;
     try {
         type DefendDisputeRequest = Parameters<EndpointHttpCallables<'defendDispute'>>[0];
         await defendDisputeFn(
             { contentType: 'multipart/form-data', body: defendDisputePayload.value as unknown as DefendDisputeRequest['body'] },
-            { path: { disputePspReference: pspReference } }
+            { path: { accountKey, disputePspReference: pspReference } }
         );
         clearFiles();
         onDefendSubmit(DefendResponse.Success);
