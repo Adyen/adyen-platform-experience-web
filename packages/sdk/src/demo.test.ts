@@ -2,9 +2,9 @@
  * @vitest-environment jsdom
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { http } from '@integration-components/core';
 import { TransactionDetails, TransactionsOverview } from '../../domains/transactions/publish/src';
-import { createDemoCore, DEMO_COMPONENT_PROPS, DemoTransactionDetails, DemoTransactionsOverview, updateDemo } from './demo';
+import { DEMO_COMPONENT_PROPS, DemoTransactionDetails, DemoTransactionsOverview, updateDemo } from './demo';
+import { demoFetch } from './demoFetch';
 
 // Keep the real demo core and theme manager, but avoid loading the Vue views and their CSS in jsdom.
 vi.mock('../../domains/transactions/publish/src', () => {
@@ -17,19 +17,15 @@ vi.mock('../../domains/transactions/publish/src', () => {
 
 const API = 'https://platform-components-external-test.adyen.com/platform-components-external/api/v1';
 
-describe('createDemoCore', () => {
+describe('demoFetch', () => {
     afterEach(() => {
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
     });
 
     it('answers setup, balance accounts and transactions from the bundled mocks, without the network', async () => {
-        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         const networkFetch = vi.fn(() => Promise.reject(new Error('network must not be used')));
         vi.stubGlobal('fetch', networkFetch);
-
-        const core = await createDemoCore({ locale: 'en-US' });
-        const demoFetch = core.options.fetch!;
 
         const setup = await (await demoFetch(`${API}/setup`, { method: 'POST' })).json();
         expect(Object.keys(setup.endpoints)).toContain('getTransactions');
@@ -45,9 +41,10 @@ describe('createDemoCore', () => {
     });
 
     it('answers 501 for an endpoint that has no demo data yet', async () => {
-        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-        const core = await createDemoCore();
-        expect((await core.options.fetch!(`${API}/payouts`)).status).toBe(501);
+        const networkFetch = vi.fn();
+        vi.stubGlobal('fetch', networkFetch);
+        expect((await demoFetch(`${API}/payouts`)).status).toBe(501);
+        expect(networkFetch).not.toHaveBeenCalled();
     });
 });
 
@@ -106,22 +103,5 @@ describe('demo components', () => {
         expect(getComputedStyle(host).getPropertyValue('--adyen-sdk-color-primary')).toBe('#0f766e');
         details.unmount();
         expect(getComputedStyle(host).getPropertyValue('--adyen-sdk-color-primary')).toBe('');
-    });
-});
-
-describe('http', () => {
-    it('uses the fetch it is given instead of the global one', async () => {
-        const globalFetch = vi.fn();
-        vi.stubGlobal('fetch', globalFetch);
-        const injected = vi.fn(async () => new Response(JSON.stringify({ ok: 1 }), { headers: { 'Content-Type': 'application/json' } }));
-
-        await expect(
-            http({ method: 'GET', path: 'x', loadingContext: 'https://example.test/', versionless: true, fetch: injected })
-        ).resolves.toEqual({
-            ok: 1,
-        });
-        expect(injected).toHaveBeenCalledTimes(1);
-        expect(globalFetch).not.toHaveBeenCalled();
-        vi.unstubAllGlobals();
     });
 });

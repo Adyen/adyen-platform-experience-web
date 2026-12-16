@@ -43,9 +43,6 @@ export class AuthSessionSpecification implements _AuthSessionSpecification {
 
     public readonly reauthThrottleMs: _AuthSessionSpecification['reauthThrottleMs'] = REAUTH_THROTTLE_MS;
 
-    // Replaces the global `fetch` for every request of this session (see `CoreOptions.fetch`).
-    public fetch?: typeof fetch;
-
     // The token is opaque (it may be encrypted), so expiry is detected from expired-token responses.
     // The deadline is computed when a session is received, so the max age counts from that moment.
     public readonly deadline: _AuthSessionSpecification['deadline'] = () => (isUndefined(MAX_AGE_MS) ? [] : [Date.now() + MAX_AGE_MS]);
@@ -60,7 +57,6 @@ export class AuthSessionSpecification implements _AuthSessionSpecification {
                     ...(session && { Authorization: `Bearer ${session.token}` }),
                 },
                 errorHandler: this._errorHandler,
-                ...(this.fetch && { fetch: this.fetch }),
                 signal: isAbortSignal(signal) ? abortSignalForAny([sessionSignal, signal]) : sessionSignal,
             };
             return await _http(sessionHttpOptions);

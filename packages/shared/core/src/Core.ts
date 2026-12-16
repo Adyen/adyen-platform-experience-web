@@ -106,7 +106,6 @@ export class Core<CustomTranslations extends object = Record<never, never>> {
         }
 
         this.session.loadingContext = this.loadingContext;
-        this.session.fetch = this.options.fetch;
         this.session.onSessionCreate = this.options.onSessionCreate;
 
         return this;

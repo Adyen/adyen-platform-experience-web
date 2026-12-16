@@ -5,7 +5,14 @@ import { resolve } from 'node:path';
 import { expect, test } from 'vitest';
 import type { PluginOption, UserConfig } from 'vite';
 import { getViteLibConfig } from './vite-lib.config';
-import sdkConfig, { CDN_BUILD_MODE, CDN_ENTRY, CDN_ENTRY_FILE_NAME, CDN_OUT_DIR } from '../packages/sdk/vite.config';
+import sdkConfig, {
+    CDN_BUILD_MODE,
+    CDN_ENTRY,
+    CDN_ENTRY_FILE_NAME,
+    CDN_OUT_DIR,
+    DEMO_BUILD_MODE,
+    DEMO_ENTRY_FILE_NAME,
+} from '../packages/sdk/vite.config';
 import rootConfig from '../vite.config';
 import rootPkgJson from '../package.json';
 
@@ -86,19 +93,32 @@ test('SDK build filenames normalize Windows separators', async () => {
     expect(fileName('cjs', 'node_modules\\vue\\index')).toBe('cjs/external/vue/index.cjs');
     expect(`./dist/${fileName('cjs', 'index')}`).toBe(rootPkgJson.exports['.'].require.default);
     expect(`./dist/${fileName('es', 'packages/sdk/src/index')}`).toBe(rootPkgJson.exports['.'].import.default);
-    expect(`./dist/${fileName('cjs', 'demo')}`).toBe(rootPkgJson.exports['./demo'].require.default);
-    expect(`./dist/${fileName('es', 'packages/sdk/src/demo')}`).toBe(rootPkgJson.exports['./demo'].import.default);
 });
 
-test('SDK npm build exposes separate SDK and demo entries without CDN-only plugins', async () => {
+test('SDK npm build does not use CDN-only plugins', async () => {
     const config = await getSdkConfig('production');
 
     expect(getPluginNames(config.plugins)).not.toContain('lazy-element-components');
     expect(getPluginNames(config.plugins)).not.toContain('cdn-module-integrity');
-    expect(config.build?.lib && config.build.lib.entry).toEqual([
-        resolve(import.meta.dirname, '../packages/sdk/src/index.ts'),
-        resolve(import.meta.dirname, '../packages/sdk/src/demo.ts'),
-    ]);
+    expect(config.build?.lib && config.build.lib.entry).toBe(resolve(import.meta.dirname, '../packages/sdk/src/index.ts'));
+    expect(rootPkgJson.exports).not.toHaveProperty(['./demo']);
+});
+
+test.each(['production', CDN_BUILD_MODE])('%s rejects demo dependencies and leaves HTTP alone', async mode => {
+    const config = await getSdkConfig(mode);
+    expect(getPluginNames(config.plugins)).toContain('reject-demo-dependencies');
+    expect(getPluginNames(config.plugins)).not.toContain('demo-transport');
+});
+
+test('the demo has its own CDN entry and chunk integrity manifest', async () => {
+    const config = await getSdkConfig(DEMO_BUILD_MODE);
+    const lib = config.build?.lib;
+    if (!lib || typeof lib.fileName !== 'function') throw new TypeError('Expected a demo entry filename');
+
+    expect(lib.entry).toBe(resolve(import.meta.dirname, '../packages/sdk/src/demo.ts'));
+    expect(lib.fileName('es', 'demo')).toBe(DEMO_ENTRY_FILE_NAME);
+    expect(config.build?.outDir).toBe(resolve(CDN_OUT_DIR, 'demo'));
+    expect(getPluginNames(config.plugins)).toEqual(expect.arrayContaining(['demo-transport', 'lazy-element-components', 'cdn-module-integrity']));
 });
 
 test('SDK CDN build emits a single code-split ES module entry', async () => {

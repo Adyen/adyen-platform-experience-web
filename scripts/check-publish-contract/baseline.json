@@ -111,17 +111,6 @@
                     "default": "./dist/es/packages/sdk/src/index.js"
                 }
             },
-            "./demo": {
-                "types": "./dist/types/packages/sdk/src/demo.d.ts",
-                "require": {
-                    "types": "./dist/types/packages/sdk/src/demo.d.ts",
-                    "default": "./dist/cjs/demo.cjs"
-                },
-                "import": {
-                    "types": "./dist/types/packages/sdk/src/demo.d.ts",
-                    "default": "./dist/es/packages/sdk/src/demo.js"
-                }
-            },
             "./adyen-platform-experience-web.css": "./dist/adyen-platform-experience-web.css"
         },
         "bin": {

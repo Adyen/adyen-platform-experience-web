@@ -53,7 +53,7 @@ export async function http<T>(options: HttpOptions): Promise<T> {
             // The `fetch()` could fail and thus throw an exception due to several causes,
             // including but not limited to: fetch signal aborted, CORS errors, network errors
             // (e.g device is offline or poor connection), etc.
-            const res = await (options.fetch ?? fetch)(url, request); // (!)
+            const res = await fetch(url, request); // (!)
 
             if (res.ok) {
                 if (res.status === 204) {

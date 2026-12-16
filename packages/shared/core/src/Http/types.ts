@@ -20,10 +20,6 @@ export interface HttpOptions {
     apiVersion?: number;
     versionless?: boolean;
     skipContentType?: boolean;
-    /**
-     * Replaces the global `fetch` for this request, so a Core can answer its API calls without the network.
-     */
-    fetch?: typeof fetch;
 }
 
 export type AdyenErrorResponse = {

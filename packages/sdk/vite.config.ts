@@ -4,6 +4,7 @@ import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { getBuildEnvDefines } from '../../config/defines/build-env';
 import { cdnModuleIntegrity } from '../../config/vite/cdnModuleIntegrity';
+import { demoTransport, rejectDemoDependencies } from '../../config/vite/demoTransport';
 import { lazyElementComponents } from '../../config/vite/lazyElementComponents';
 import { rewriteBentoCssVariables } from '../../config/vite/rewriteBentoCssVariables';
 import rootPkgJson from '../../package.json';
@@ -22,6 +23,8 @@ export const CDN_BUILD_MODE = 'cdn';
 export const CDN_OUT_DIR = resolve(rootDir, 'dist-cdn');
 export const CDN_ENTRY_FILE_NAME = 'adyen-platform-experience-web.js';
 export const CDN_ENTRY = 'src/cdn.ts';
+export const DEMO_BUILD_MODE = 'cdn-demo';
+export const DEMO_ENTRY_FILE_NAME = 'adyen-platform-experience-web-demo.js';
 
 const shouldExcludeAsset = (id: string) => {
     return externalDependencies.includes(id);
@@ -39,7 +42,11 @@ const getNpmFileName = (format: string, entryName: string) => {
 };
 
 export default defineConfig(({ mode }) => {
-    const isCdnBuild = mode === CDN_BUILD_MODE;
+    const isDemoBuild = mode === DEMO_BUILD_MODE;
+    const isCdnBuild = mode === CDN_BUILD_MODE || isDemoBuild;
+    const entryFileName = isDemoBuild ? DEMO_ENTRY_FILE_NAME : CDN_ENTRY_FILE_NAME;
+    const cdnEntry = isDemoBuild ? 'src/demo.ts' : CDN_ENTRY;
+    const cdnOutDir = isDemoBuild ? resolve(CDN_OUT_DIR, 'demo') : CDN_OUT_DIR;
 
     return {
         root: projectRoot,
@@ -85,9 +92,8 @@ export default defineConfig(({ mode }) => {
             lib: {
                 cssFileName: 'adyen-platform-experience-web',
                 name: 'AdyenPlatformExperienceWeb',
-                // The demo entry is separate, so its mock data never reaches integrators who only import the SDK.
-                entry: isCdnBuild ? resolve(projectRoot, CDN_ENTRY) : [resolve(projectRoot, 'src/index.ts'), resolve(projectRoot, 'src/demo.ts')],
-                fileName: isCdnBuild ? () => CDN_ENTRY_FILE_NAME : getNpmFileName,
+                entry: resolve(projectRoot, isCdnBuild ? cdnEntry : 'src/index.ts'),
+                fileName: isCdnBuild ? () => entryFileName : getNpmFileName,
             },
             rollupOptions: isCdnBuild
                 ? {
@@ -121,7 +127,7 @@ export default defineConfig(({ mode }) => {
                       ],
                   },
             // Output to root dist/ so the root package.json entry points and CI workflows remain intact.
-            outDir: isCdnBuild ? CDN_OUT_DIR : resolve(rootDir, 'dist'),
+            outDir: isCdnBuild ? cdnOutDir : resolve(rootDir, 'dist'),
             emptyOutDir: true,
         },
         css: {
@@ -134,7 +140,7 @@ export default defineConfig(({ mode }) => {
             },
         },
         define: {
-            ...getBuildEnvDefines(mode),
+            ...getBuildEnvDefines(isCdnBuild ? CDN_BUILD_MODE : mode),
             ...(isCdnBuild && { 'process.env.NODE_ENV': JSON.stringify('production') }),
         },
         json: {
@@ -150,8 +156,9 @@ export default defineConfig(({ mode }) => {
                     }
                 },
             },
+            isDemoBuild ? demoTransport() : rejectDemoDependencies(),
             isCdnBuild && lazyElementComponents(),
-            isCdnBuild && cdnModuleIntegrity({ entryFileName: CDN_ENTRY_FILE_NAME }),
+            isCdnBuild && cdnModuleIntegrity({ entryFileName }),
             vue({
                 template: {
                     compilerOptions: {

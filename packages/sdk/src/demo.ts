@@ -1,32 +1,8 @@
-import { getResponse } from 'msw';
 import { Core, type CoreOptions } from '@integration-components/core';
-import { getMockHandlers } from '@integration-components/testing/msw';
-import { analyticsMock } from '../../../mocks/mock-server/eventDispatcher';
-import { balanceAccountMock } from '../../../mocks/mock-server/balanceAccounts';
-import { setupMock } from '../../../mocks/mock-server/setup';
 import { TRANSACTIONS } from '../../domains/transactions/mocks/mock-data/transactions';
-import { transactionsMocks } from '../../domains/transactions/mocks/mock-server/transactions';
 import { TransactionDetails, TransactionsOverview } from '../../domains/transactions/publish/src';
 
-/**
- * Spike: a Core that answers its API requests from the mock data the library already maintains for Storybook and
- * the integration tests. Components mounted with it render without a backend, a session or network interception.
- * Only the Transactions domain is wired so far.
- */
-const handlers = getMockHandlers([setupMock, balanceAccountMock, analyticsMock, transactionsMocks]);
-
-const demoFetch: typeof fetch = async (input, init) => {
-    const request = new Request(input, init);
-    const response = await getResponse(handlers, request);
-    if (response) return response;
-
-    return new Response(JSON.stringify({ status: 501, detail: `No demo data for ${request.method} ${request.url}` }), {
-        status: 501,
-        headers: { 'Content-Type': 'application/json' },
-    });
-};
-
-export type DemoCoreOptions = Omit<CoreOptions, 'analytics' | 'environment' | 'fetch' | 'loadingContext' | 'onSessionCreate'>;
+export type DemoCoreOptions = Omit<CoreOptions, 'analytics' | 'environment' | 'loadingContext' | 'onSessionCreate'>;
 
 /** Props for the components that cannot render without being told what to show. */
 export const DEMO_COMPONENT_PROPS = {
@@ -45,7 +21,6 @@ export async function createDemoCore(options: DemoCoreOptions = {}) {
         ...options,
         analytics: { enabled: false },
         environment: 'test',
-        fetch: demoFetch,
         onSessionCreate: async () => ({ id: 'demo-session', token: 'demo-token' }),
     });
     return core.initialize();

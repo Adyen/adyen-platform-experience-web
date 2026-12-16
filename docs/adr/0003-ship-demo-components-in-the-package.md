@@ -41,11 +41,24 @@ The following URLs illustrate the proposed layout; they aren't live. The host pa
 
 Each demo wraps the real SDK component and supplies its sample props. The wrappers share a lazily initialized Core that answers API requests using the library's existing mock handlers. The host doesn't need to create a session, install a service worker or replace `window.fetch`. Unhandled API requests fail locally rather than reaching a live backend. Assets such as payment method logos can still load from the CDN.
 
-### What the spike proves
+### Production isolation
 
-[PR #1711](https://github.com/Adyen/adyen-platform-experience-web/pull/1711) implements the wrappers through `@adyen/adyen-platform-experience-web/demo`, **not the proposed CDN build**. We verified Transactions overview and details in Chromium, including shared theme updates, shadow DOM and independent unmounting. The spike did not test CDN delivery.
+**Production consumers must not load demo code, mock data or MSW, or change how they integrate the SDK.** The npm and production CDN builds keep the original Core and native `fetch`. Neither build exports the demo wrappers. A build check rejects demo and mock dependencies in production chunks, including lazy imports.
 
-The demo-specific CommonJS bundle measured about 75 KB gzipped for Transactions, including MSW. That is not the total size of a standalone CDN preview. Moving to the CDN changes who downloads the code, not how much a preview needs. Measure the initial download and load components and mocks by domain as coverage grows.
+Only the demo build runs a [Vite plugin](../../config/vite/demoTransport.ts) that binds `fetch` locally inside Core's HTTP module. The first API call loads the [mock handlers](../../packages/sdk/src/demoFetch.ts). Loading them eagerly would create a circular dependency because the handlers also import Core. This approach avoids a transport option in the production SDK and leaves the host page's requests alone.
+
+### What the spike verifies
+
+The [Transactions spike](https://github.com/Adyen/adyen-platform-experience-web/pull/1711) builds and tests the CDN layout locally:
+
+```sh
+pnpm run build:cdn:demo
+pnpm run test:cdn:demo
+```
+
+The first command builds the production CDN files under `dist-cdn/`, then the demo entry and its own integrity-checked chunks under `dist-cdn/demo/`. The second runs a [Chromium check](../../scripts/check-demo-cdn.ts) with API connections blocked. It renders the overview and details both standalone and alongside the production SDK, changes the shared theme, unmounts one preview and checks that `window.fetch` and the production SDK global remain unchanged.
+
+The spike does not publish files or test a live CDN. It covers Transactions only. Moving the demo to the CDN changes who downloads the code, not how much a preview needs. Measure the initial download and load mocks by domain as coverage grows.
 
 ### Who benefits
 
@@ -59,7 +72,7 @@ The demo-specific CommonJS bundle measured about 75 KB gzipped for Transactions,
 | Distribution                     | What production consumers download                                                           | Trade-off                                                                                                |
 | -------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | Versioned CDN module (preferred) | No demo files                                                                                | Tools need CDN access at runtime and a way to obtain TypeScript declarations.                            |
-| SDK `/demo` entry (spike)        | Every npm install includes demo files, even though the regular browser import excludes them. | One release and built-in types, but the npm download grows with each domain.                             |
+| SDK `/demo` entry                | Every npm install includes demo files, even though the regular browser import excludes them. | One release and built-in types, but the npm download grows with each domain.                             |
 | Companion npm package            | No demo files unless installed separately                                                    | Requires a new `@adyen` package, publishing setup and coordinated releases with an exact SDK dependency. |
 
 - **Keep mocks in each tool.** Every consumer has to notice and reproduce the same changes. This is the failure mode we saw in the demo tool.
@@ -68,7 +81,7 @@ The demo-specific CommonJS bundle measured about 75 KB gzipped for Transactions,
 ## Consequences
 
 - Domain teams own each demo scenario alongside its component. Use only synthetic data suitable for public distribution. Before release, test that each built preview renders meaningful data without calling the API.
-- Add a separate demo build and include its entry and chunks in both the [CDN archive](../../scripts/upload-assets/generate-cdn-bundle.sh) and [asset upload](../../scripts/upload-assets/package-assets.sh). Keep the production entry independent of the demo build.
+- Before rollout, include the demo entry and its chunks in the [CDN archive](../../scripts/upload-assets/generate-cdn-bundle.sh) and [asset upload](../../scripts/upload-assets/package-assets.sh) alongside the matching SDK stylesheet. Neither script ships the demo today.
 - Publish integrity hashes for the demo entry and matching CSS. Follow the SDK's [chunk integrity checks](../../config/vite/cdnModuleIntegrity.ts) for lazy imports. The example omits release-specific hashes.
 - Hosts must allow the CDN in their content security policy and handle failed loads. Offline development requires a local copy of the versioned assets.
 - Wrappers from the same module share theme and locale. Switching versions requires unmounting old previews and replacing their stylesheet.
