@@ -156,7 +156,7 @@ export const CLASS_NAMES = {
 - **Provider access**: Use `useCoreContext()` for i18n, assets, error handling — not direct imports
 - **Form components**: Extend `FormElement` (see `external/FormElement.tsx`) for submit/validation lifecycle
 - **Dismissal**: No component takes a dismiss callback, internally or publicly. A component rendered in a modal is closed only by the modal's own close control; in-component "Go back" buttons may only navigate between the component's own steps.
-- **New external component?** Must be added to `ExternalComponentType` in `src/components/types.ts` and exported from `src/components/external/index.ts`
+- **New external component?** Add its type to `ExternalComponentType` in `packages/shared/types/src/components.ts`, export it through the domain's `publish/src/index.ts` and `packages/sdk/src/index.ts`, and review the [component demo checklist](../../docs/architecture/component-demos.md).
 
 ## JIT Find Commands
 

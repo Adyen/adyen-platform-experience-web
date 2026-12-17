@@ -53,6 +53,10 @@ Each domain contains:
 | `vue/src`     | `domain/src`, shared packages        | `publish/src`, another domain's implementation   |
 | `publish/src` | its domain's `vue/src` public barrel | `domain/src` directly, another domain             |
 
+## Demo-only imports (proposed)
+
+The production rules above stay unchanged. For the [domain demo layout](docs/architecture/component-demos.md), the SDK's separate demo entry would import each domain's `demo/index.ts` explicitly. A domain demo may use its own `publish/` exports, fixtures, mocks and shared packages, never the SDK or another domain. Production entries must not import demo modules.
+
 ## MSW endpoint ownership
 
 - Shared cross-domain endpoint constants live in `@integration-components/testing/msw`.

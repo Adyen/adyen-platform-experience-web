@@ -6,17 +6,47 @@
 
 ## Context
 
-We recently had an issue with stale mocks in Adyen's demo tool. The tool maintained its own version of the API responses our components expect. Upgrading the SDK updated the components, but not the mocks.
+**Teams should be able to show the same components that integrators use without setting up a backend.** Three needs motivate this proposal.
 
-The same problem applies to every tool that wants to show a working component without a backend. For example, a transaction details preview needs a transaction ID that exists in the sample data, a matching response and a session with the right permissions. None of those details are relevant to a tool that just wants to show how the component looks.
+### Maintain mocks once, alongside the components
 
-We already maintain sample data and request handlers in this repository for Storybook and integration tests. The teams changing the components can update those mocks in the same pull request. Today, tools outside the repository can't reuse them through the published package.
+Adyen's demo tool recently ran into stale mocks. Upgrading the SDK updated the components but left the tool's copy of the API responses behind. Every tool that builds its own preview faces the same risk. For example, a transaction details preview needs a sample transaction ID, a matching response and a session with the right permissions. A change to any of these can break each copy independently.
+
+Domain teams already maintain sample data and request handlers for Storybook and integration tests. Reusing them in the demo build lets the team changing a component update its preview in the same PR. This removes the need for each tool to maintain a copy, though domain teams still need to verify their mocks against the backend contract.
+
+### Let readers try the component in the documentation
+
+On a Transactions overview page, readers could filter sample transactions and open a transaction's details instead of relying on screenshots. The documentation team could embed the real component without provisioning test accounts, handling credentials or maintaining a demo backend. The preview would use the demo wrapper, while the adjacent code example would show how to integrate the production SDK.
+
+The proposed scenario API would also let authors show an empty account alongside an explanation of what readers see when there are no transactions. We still need to validate module loading, styles and content security policy on the documentation platform.
+
+### Keep previews aligned with the documented SDK version
+
+If a release changes the filters, a page documenting the previous release should still show the controls its instructions describe. For example, the v2.0.0 page could pin the demo module and stylesheet to v2.0.0 while the v2.1.0 page uses the v2.1.0 pair. The documentation team would not need to maintain a separate demo application for each release.
+
+This only works for versions with published demo builds. The CDN would need to retain each version's entry, chunks and stylesheet at stable URLs for as long as we support its documentation.
 
 ## Decision
 
 **Publish the demo components only on the SDK CDN, as a standalone ES module built from the same commit as each SDK release.** Bundle the real components, their runtime and the matching mock handlers together. Tools load the demo module and the SDK stylesheet for one explicit version. They don't need to install the SDK or load its production JavaScript separately.
 
 The demo uses the same module format as the SDK's main CDN script. Distributing it separately on the CDN keeps mock data and MSW out of both the production npm package and the production browser bundle without requiring a second npm package.
+
+### Domain ownership and scenarios
+
+Each domain owns its demo definitions, sample props, handler selection and scenario tests in a dedicated `demo/` directory. Start with `scenarios/default.ts` so adding a second scenario does not require reorganizing the first. Keep the production `publish/` entry independent of these definitions.
+
+The SDK aggregates domains manually, as it does for production exports. This keeps the public list explicit and lets a domain change an existing scenario without changing the SDK. The SDK owns the shared runtime, transport and distribution.
+
+Expose one named wrapper per component, not one per scenario. The proposed `scenario` constructor option selects a variant, and a static `.scenarios` list lets tools discover supported variants without copying the catalogue. The default requires no options. The spike currently implements only the default in the SDK.
+
+See [Adding a demo to a public component](../architecture/component-demos.md) for the proposed layout, contributor checklist and verification steps.
+
+### Long-term goal
+
+**A working demo should be part of the definition of done for every public component**, alongside tests, translations and Storybook stories. Each domain team should ship a default scenario with every new component and update its mocks and scenarios in the same PR when the component's data requirements change.
+
+We plan to introduce CI checks for new components first, then extend coverage to existing components as their domains adopt demos. CI should verify that each default scenario renders meaningful sample data without a backend, not just that a demo export exists. The spike does not enforce this yet.
 
 ### Consumer API
 
@@ -88,6 +118,7 @@ The spike does not publish files or test a live CDN. It covers Transactions only
 
 ## Open questions
 
+- Should two instances of the same component support conflicting scenarios on one page? If so, how will the shared transport distinguish their requests?
 - Can the CDN owners support the proposed versioned paths and cross-origin module loads for all three tools?
 - How will tools discover available versions and pin the correct integrity hashes when switching at runtime?
 - How should TypeScript consumers obtain declarations matching the selected demo version without installing a separate npm package?
