@@ -2,7 +2,7 @@ import { computed, watch, toValue, type MaybeRefOrGetter } from 'vue';
 import { useConfigContext, useCoreContext } from '@integration-components/core/vue';
 import { getEnhancedCapitalState, getSupportedRegions } from '@integration-components/capital/domain';
 import { useAsyncRequest } from '@integration-components/composables-vue';
-import { EMPTY_OBJECT } from '@integration-components/utils';
+import { useSessionAccountKey } from '@integration-components/composables-vue/useSessionAccountKey';
 import type { ICapitalState, IGrant } from '@integration-components/types';
 
 type CapitalStateResponse = {
@@ -12,6 +12,7 @@ type CapitalStateResponse = {
 
 export const useEnhancedCapitalState = (isEnabled: MaybeRefOrGetter<boolean>, requestedGrant?: MaybeRefOrGetter<IGrant | undefined>) => {
     const config = useConfigContext();
+    const sessionAccountKey = useSessionAccountKey();
     const { getCdnConfig } = useCoreContext();
     const request = useAsyncRequest<CapitalStateResponse>();
     const getCapitalState = computed(() => config.endpoints.getCapitalState);
@@ -21,15 +22,16 @@ export const useEnhancedCapitalState = (isEnabled: MaybeRefOrGetter<boolean>, re
     });
 
     watch(
-        [() => toValue(isEnabled), getCapitalState],
-        ([isEnabledValue, getCapitalStateRequest]) => {
+        [() => toValue(isEnabled), getCapitalState, sessionAccountKey],
+        ([isEnabledValue, getCapitalStateRequest, accountKey], [, , previousAccountKey]) => {
             request.abort();
+            if (accountKey !== previousAccountKey) request.reset();
 
-            if (!isEnabledValue || !getCapitalStateRequest) return;
+            if (!isEnabledValue || !getCapitalStateRequest || !accountKey) return;
 
             void request.execute(async signal => {
                 const [capitalStateResponse, supportedRegions] = await Promise.all([
-                    getCapitalStateRequest({ signal }, { query: EMPTY_OBJECT }),
+                    getCapitalStateRequest({ signal }, { path: { accountKey } }),
                     getSupportedRegions(getCdnConfig),
                 ]);
 

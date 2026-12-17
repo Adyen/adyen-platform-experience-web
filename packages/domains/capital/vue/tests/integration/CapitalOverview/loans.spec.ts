@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { SESSION_ACCOUNT_HOLDER } from '@integration-components/testing/fixtures';
 import { test, expect } from '@integration-components/testing/fixtures/eventDispatcher/events';
 import { expectAnalyticsEvents, goToStory, setTime } from '@integration-components/testing/playwright/utils';
 import {
@@ -14,7 +15,15 @@ const getDetailsToggle = (page: Page) => page.getByLabel('Show details').first()
 test.describe('Loans', () => {
     test.beforeEach(async ({ page, analyticsEvents }) => {
         await setTime(page);
+        const requests = Promise.all(
+            ['capitalState', 'grants'].map(endpoint =>
+                page.waitForRequest(request =>
+                    new URL(request.url()).pathname.endsWith(`/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/capital/${endpoint}`)
+                )
+            )
+        );
         await goToStory(page, { id: STORY_ID });
+        for (const request of await requests) expect(request.method()).toBe('GET');
         await expectAnalyticsEvents(analyticsEvents, [
             [
                 'Landed on page',
