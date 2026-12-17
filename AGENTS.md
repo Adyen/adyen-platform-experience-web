@@ -70,6 +70,10 @@ BaseElement → UIElement → ComponentNameElement → Container → Presentatio
 
 → **Details**: [.agents/patterns/component-architecture.md](.agents/patterns/component-architecture.md)
 
+### New domains and public components
+
+Read the [component demo checklist](docs/architecture/component-demos.md) when adding a domain or public component, or changing its API contract. Review the default preview and its mocks in the same change. Keep demo code out of production exports. The guide distinguishes the Transactions spike from the proposed domain layout and scenario API.
+
 ## Critical Rules
 
 ### i18n — NEVER Hardcode Strings
@@ -151,6 +155,7 @@ pnpm run test:integration
 |-------|------|
 | Source overview & conventions | [source-overview.md](.agents/patterns/source-overview.md) |
 | Component architecture | [component-architecture.md](.agents/patterns/component-architecture.md) |
+| Domain demos, scenarios and verification | [component-demos.md](docs/architecture/component-demos.md) |
 | Vue composables | [composables.md](.agents/patterns/composables.md) |
 | Core runtime | [core-runtime.md](.agents/patterns/core-runtime.md) |
 | Design tokens (Bento) | [design-tokens.md](.agents/patterns/design-tokens.md) |
