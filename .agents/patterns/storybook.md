@@ -17,7 +17,7 @@ Storybook stories for developing and testing external components. Three tiers:
 ## Running Storybook
 
 ```bash
-pnpm run storybook           # Dev server with hot reload + type watcher
+pnpm start                   # Dev server with hot reload + type watcher
 pnpm run storybook:build     # Build static Storybook (for CI/deployment)
 pnpm run storybook:static    # Build + serve for integration test preview
 ```
