@@ -60,7 +60,7 @@ For mocked stories, leave the defaults unchanged. For stories that call the Adye
 Start Storybook and the TypeScript watcher:
 
 ```sh
-pnpm run storybook
+pnpm start
 ```
 
 Open [http://localhost:3030](http://localhost:3030) in your browser.
