@@ -1,28 +1,38 @@
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useConfigContext } from '@integration-components/core/vue';
 import { useAsyncRequest } from '@integration-components/composables-vue';
+import { useSessionAccountKey } from '@integration-components/composables-vue/useSessionAccountKey';
 import type { IGrant } from '@integration-components/types';
 import { EMPTY_OBJECT } from '@integration-components/utils';
 
 export function useRequestFunds() {
     const config = useConfigContext();
+    const sessionAccountKey = useSessionAccountKey();
     const requestState = useAsyncRequest<IGrant>();
     const requestFunds = computed(() => config.endpoints.requestFunds);
 
-    const sendRequestFundsRequest = (offerId: string, renewsGrantId?: string) => {
-        const request = requestFunds.value;
-        if (!request) return;
+    watch(sessionAccountKey, () => {
+        requestState.abort();
+        requestState.reset();
+    });
 
-        return requestState.execute(signal =>
+    const sendRequestFundsRequest = async (offerId: string, renewsGrantId?: string) => {
+        const request = requestFunds.value;
+        const accountKey = sessionAccountKey.value;
+        if (!request || !accountKey) return;
+
+        const result = await requestState.execute(signal =>
             request(
                 {
                     body: renewsGrantId ? { renewsGrantId } : EMPTY_OBJECT,
                     contentType: 'application/json',
                     signal,
                 },
-                { path: { grantOfferId: offerId } }
+                { path: { accountKey, grantOfferId: offerId } }
             )
         );
+
+        return sessionAccountKey.value === accountKey ? result : undefined;
     };
 
     return {

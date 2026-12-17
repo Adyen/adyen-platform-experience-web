@@ -149,49 +149,54 @@ export const cashOutComponentManage = {
 };
 
 export const capitalComponentManage = {
+    getAccounts: {
+        method: 'GET' as HttpMethod,
+        url: 'accounts',
+        versions: [1],
+    },
     anaCreditActionDetails: {
         method: 'GET' as HttpMethod,
-        url: 'capital/grants/missingActions/anaCredit',
+        url: '{accountKey}/capital/grants/missingActions/anaCredit',
         versions: [1],
     },
     createGrantOffer: {
         method: 'POST' as HttpMethod,
-        url: 'capital/grantOffers/create',
+        url: '{accountKey}/capital/grantOffers/create',
         versions: [1, 2],
     },
     getDynamicGrantOffer: {
         method: 'GET' as HttpMethod,
-        url: 'capital/grantOffers/dynamic',
+        url: '{accountKey}/capital/grantOffers/dynamic',
         versions: [1, 2],
     },
     getDynamicGrantOffersConfiguration: {
         method: 'GET' as HttpMethod,
-        url: 'capital/grantOffers/dynamic/configuration',
+        url: '{accountKey}/capital/grantOffers/dynamic/configuration',
         versions: [1, 2],
     },
     getGrants: {
         method: 'GET' as HttpMethod,
-        url: 'capital/grants',
+        url: '{accountKey}/capital/grants',
         versions: [1],
     },
     getCapitalState: {
         method: 'GET' as HttpMethod,
-        url: 'capital/capitalState',
+        url: '{accountKey}/capital/capitalState',
         versions: [1],
     },
     getOnboardingConfiguration: {
         method: 'GET' as HttpMethod,
-        url: 'capital/onboardingConfiguration',
+        url: '{accountKey}/capital/onboardingConfiguration',
         versions: [1],
     },
     requestFunds: {
         method: 'POST' as HttpMethod,
-        url: 'capital/grants/{grantOfferId}',
+        url: '{accountKey}/capital/grants/{grantOfferId}',
         versions: [1],
     },
     signToSActionDetails: {
         method: 'GET' as HttpMethod,
-        url: 'capital/grants/missingActions/signToS',
+        url: '{accountKey}/capital/grants/missingActions/signToS',
         versions: [1],
     },
     ...analyticsEndpoints,

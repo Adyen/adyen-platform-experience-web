@@ -3,9 +3,11 @@ import { useConfigContext } from '@integration-components/core/vue';
 import { DYNAMIC_OFFER_DEBOUNCE_MS, DYNAMIC_OFFER_RETRY_COUNT } from '@integration-components/capital/domain';
 import type { IDynamicOffersConfig, IOffersResponse } from '@integration-components/types';
 import { useAsyncRequest } from '@integration-components/composables-vue';
+import { useSessionAccountKey } from '@integration-components/composables-vue/useSessionAccountKey';
 
 export function useOffers(dynamicOfferConfig: MaybeRefOrGetter<IDynamicOffersConfig>, amount: MaybeRefOrGetter<number | undefined>) {
     const config = useConfigContext();
+    const sessionAccountKey = useSessionAccountKey();
     const requestState = useAsyncRequest<IOffersResponse>();
     const getDynamicGrantOffer = computed(() => config.endpoints.getDynamicGrantOffer);
     const isPending = ref(false);
@@ -26,7 +28,8 @@ export function useOffers(dynamicOfferConfig: MaybeRefOrGetter<IDynamicOffersCon
     const sendGetDynamicGrantOfferRequest = async (amountValue: number): Promise<void> => {
         const config = toValue(dynamicOfferConfig);
         const request = getDynamicGrantOffer.value;
-        if (!config || !request) return;
+        const accountKey = sessionAccountKey.value;
+        if (!config || !request || !accountKey) return;
 
         isPending.value = false;
         await requestState.execute(
@@ -34,6 +37,7 @@ export function useOffers(dynamicOfferConfig: MaybeRefOrGetter<IDynamicOffersCon
                 request(
                     { signal },
                     {
+                        path: { accountKey },
                         query: {
                             amount: amountValue,
                             currency: config.minAmount.currency,
@@ -56,9 +60,14 @@ export function useOffers(dynamicOfferConfig: MaybeRefOrGetter<IDynamicOffersCon
     };
 
     watch(
-        [() => toValue(dynamicOfferConfig), () => toValue(amount)],
-        ([config, selectedAmount]) => {
-            if (hasInitialized || !config || selectedAmount === undefined) return;
+        [() => toValue(dynamicOfferConfig), () => toValue(amount), sessionAccountKey],
+        ([config, selectedAmount, accountKey], [, , previousAccountKey]) => {
+            if (accountKey !== previousAccountKey) {
+                cancelRequest();
+                requestState.reset();
+                hasInitialized = false;
+            }
+            if (hasInitialized || !config || selectedAmount === undefined || !accountKey) return;
 
             hasInitialized = true;
             void sendGetDynamicGrantOfferRequest(selectedAmount);

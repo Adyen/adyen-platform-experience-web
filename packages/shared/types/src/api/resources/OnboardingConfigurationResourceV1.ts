@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    '/v1/capital/onboardingConfiguration': {
+    '/v1/{accountKey}/capital/onboardingConfiguration': {
         parameters: {
             query?: never;
             header?: never;
@@ -45,7 +45,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                accountKey: string;
+            };
             cookie?: never;
         };
         requestBody?: never;

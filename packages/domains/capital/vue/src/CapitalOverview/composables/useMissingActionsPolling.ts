@@ -1,8 +1,9 @@
 import { computed, onScopeDispose, ref, toValue, watch, type MaybeRefOrGetter } from 'vue';
 import { getMissingActions, getNextPollingInterval, shouldPollMissingActions } from '@integration-components/capital/domain';
 import { useConfigContext } from '@integration-components/core/vue';
+import { useSessionAccountKey } from '@integration-components/composables-vue/useSessionAccountKey';
 import type { IMissingAction } from '@integration-components/types';
-import { EMPTY_OBJECT, isFunction } from '@integration-components/utils';
+import { isFunction } from '@integration-components/utils';
 import { usePollingConfig } from './usePollingConfig';
 
 type UseMissingActionsPollingParams = {
@@ -13,6 +14,7 @@ type UseMissingActionsPollingParams = {
 // Polls for missing actions because AnaCredit resolves slower than SignToS, allowing both to be rendered together.
 export const useMissingActionsPolling = ({ grantId, initialMissingActions }: UseMissingActionsPollingParams) => {
     const config = useConfigContext();
+    const sessionAccountKey = useSessionAccountKey();
     const { fetchPollingConfig, pollingConfig } = usePollingConfig();
     const resolvedGrantId = computed(() => toValue(grantId));
     const resolvedInitialMissingActions = computed(() => toValue(initialMissingActions));
@@ -24,6 +26,7 @@ export const useMissingActionsPolling = ({ grantId, initialMissingActions }: Use
     let pollCount = 0;
     let pollStartTime = 0;
     let pollingTimeout: ReturnType<typeof setTimeout> | undefined;
+    let abortController: AbortController | undefined;
 
     const clearPollingTimeout = () => {
         if (pollingTimeout) {
@@ -32,23 +35,34 @@ export const useMissingActionsPolling = ({ grantId, initialMissingActions }: Use
         }
     };
 
-    const forcePollingComplete = () => {
+    const cancelPolling = () => {
         clearPollingTimeout();
+        abortController?.abort();
+        abortController = undefined;
+        isFetching.value = false;
+    };
+
+    const forcePollingComplete = () => {
+        cancelPolling();
         isPollingComplete.value = true;
     };
 
     const pollMissingActions = async () => {
         const endpoint = getGrants.value;
+        const accountKey = sessionAccountKey.value;
 
-        if (!isFunction(endpoint)) {
+        if (!isFunction(endpoint) || !accountKey) {
             forcePollingComplete();
             return;
         }
 
         isFetching.value = true;
+        abortController = new AbortController();
+        const { signal } = abortController;
 
         try {
-            const grantsResponse = await endpoint(EMPTY_OBJECT);
+            const grantsResponse = await endpoint({ signal }, { path: { accountKey } });
+            if (signal.aborted) return;
             pollCount += 1;
             missingActions.value = getMissingActions(grantsResponse, resolvedGrantId.value, resolvedInitialMissingActions.value);
 
@@ -64,20 +78,20 @@ export const useMissingActionsPolling = ({ grantId, initialMissingActions }: Use
                 void pollMissingActions();
             }, nextPollingInterval);
         } catch {
-            forcePollingComplete();
+            if (!signal.aborted) forcePollingComplete();
         } finally {
-            isFetching.value = false;
+            if (!signal.aborted) isFetching.value = false;
         }
     };
 
     const startPolling = () => {
-        clearPollingTimeout();
+        cancelPolling();
         pollCount = 0;
         pollStartTime = 0;
         missingActions.value = resolvedInitialMissingActions.value;
         isPollingComplete.value = !shouldPoll.value;
 
-        if (!shouldPoll.value) {
+        if (!shouldPoll.value || !sessionAccountKey.value) {
             return;
         }
 
@@ -88,7 +102,7 @@ export const useMissingActionsPolling = ({ grantId, initialMissingActions }: Use
     };
 
     watch(
-        [resolvedGrantId, resolvedInitialMissingActions, pollingConfig],
+        [resolvedGrantId, resolvedInitialMissingActions, pollingConfig, sessionAccountKey],
         () => {
             startPolling();
         },
@@ -96,7 +110,7 @@ export const useMissingActionsPolling = ({ grantId, initialMissingActions }: Use
     );
 
     void fetchPollingConfig();
-    onScopeDispose(clearPollingTimeout);
+    onScopeDispose(cancelPolling);
 
     return { forcePollingComplete, isFetching, isPollingComplete, missingActions };
 };

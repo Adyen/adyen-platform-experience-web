@@ -24,9 +24,12 @@ export type ExternalCapitalState =
 
 export const getExternalCapitalState = async (session: AuthSession, getCdnConfig?: CdnFetcher): Promise<ExternalCapitalState> => {
     await sessionReady(session);
-    const { getCapitalState } = session.context.endpoints;
+    const { accounts, endpoints } = session.context;
+    const accountKey = accounts?.find(account => account.accountType === 'BalanceAccountHolder')?.accountKey ?? accounts?.[0]?.accountKey;
+    if (!accountKey) return { isAvailable: false };
+    const { getCapitalState } = endpoints;
     const [capitalStateResponse, supportedRegions] = await Promise.all([
-        getCapitalState?.(EMPTY_OBJECT, { query: EMPTY_OBJECT }).catch(() => undefined),
+        getCapitalState?.(EMPTY_OBJECT, { path: { accountKey } }).catch(() => undefined),
         getSupportedRegions(getCdnConfig),
     ]);
 

@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { SESSION_ACCOUNT_HOLDER } from '@integration-components/testing/fixtures';
 import { test, expect, type PageAnalyticsEvent } from '@integration-components/testing/fixtures/eventDispatcher/events';
 import { expectAnalyticsEvents, goToStory, setTime } from '@integration-components/testing/playwright/utils';
 import {
@@ -10,6 +11,7 @@ import {
 } from '../../../../fixtures/CapitalOffer/constants/analytics';
 
 const STORY_ID = 'mocked-capital-capital-offer--eligible-loan';
+const CAPITAL_PATH = `/v2/${SESSION_ACCOUNT_HOLDER.accountKey}/capital`;
 
 const expectPageLoadAnalyticsEvents = (analyticsEvents: PageAnalyticsEvent[]) =>
     expectAnalyticsEvents(analyticsEvents, [
@@ -19,7 +21,9 @@ const expectPageLoadAnalyticsEvents = (analyticsEvents: PageAnalyticsEvent[]) =>
     ]);
 
 const goToOfferSummary = async (page: Page, analyticsEvents: PageAnalyticsEvent[]) => {
+    const createOfferRequest = page.waitForRequest(request => new URL(request.url()).pathname.endsWith(`${CAPITAL_PATH}/grantOffers/create`));
     await page.getByRole('button', { name: 'Review request' }).click();
+    expect((await createOfferRequest).method()).toBe('POST');
     await expectAnalyticsEvents(analyticsEvents, [
         [
             'Clicked button',
@@ -35,7 +39,9 @@ const goToOfferSummary = async (page: Page, analyticsEvents: PageAnalyticsEvent[
 test.describe('Eligible - Loan', () => {
     test.beforeEach(async ({ page, analyticsEvents }) => {
         await setTime(page);
+        const dynamicOfferRequest = page.waitForRequest(request => new URL(request.url()).pathname.endsWith(`${CAPITAL_PATH}/grantOffers/dynamic`));
         await goToStory(page, { id: STORY_ID });
+        expect((await dynamicOfferRequest).method()).toBe('GET');
         await expectPageLoadAnalyticsEvents(analyticsEvents);
     });
 
@@ -215,7 +221,13 @@ test.describe('Eligible - Loan', () => {
         await goToOfferSummary(page, analyticsEvents);
         const requestFundsButton = page.getByTestId('capital-offer-summary').getByRole('button', { name: 'Submit €13,000 request' });
 
+        const fundsRequest = page.waitForRequest(request =>
+            new URL(request.url()).pathname.startsWith(`/platform-components-external/api/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/capital/grants/`)
+        );
         await requestFundsButton.click();
+        const request = await fundsRequest;
+        expect(request.method()).toBe('POST');
+        expect(new URL(request.url()).pathname).toMatch(/\/capital\/grants\/[^/]+$/);
         await expectAnalyticsEvents(analyticsEvents, [
             ['Clicked button', { ...sharedCapitalOfferSummaryAnalyticsEventProperties, contractType: 'Loan', label: 'Submit request' }],
         ]);

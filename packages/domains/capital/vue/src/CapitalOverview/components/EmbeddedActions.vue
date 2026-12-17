@@ -4,6 +4,7 @@ import { BentoAlert, BentoButtonActions, BentoModal, type BentoButtonActionsList
 import CheckmarkIcon from '@adyen/ui-assets-icons-24/vue/checkmark-circle';
 import { getMissingActionsMetadata } from '@integration-components/capital/domain';
 import { useConfigContext, useCoreContext, useEventDispatcherContext } from '@integration-components/core/vue';
+import { useSessionAccountKey } from '@integration-components/composables-vue/useSessionAccountKey';
 import type { IContractType, IMissingAction, IMissingActionType } from '@integration-components/types';
 import { EMPTY_OBJECT } from '@integration-components/utils';
 import { GRANT_ACTION_CONFIGS, sharedCapitalOverviewAnalyticsEventProperties } from '../../../../domain/src/CapitalOverview/constants';
@@ -24,6 +25,7 @@ const ANALYTICS_EVENT_DELAY_MS = 50;
 const { i18n, environment: coreEnvironment } = useCoreContext();
 const environment: string = coreEnvironment ? coreEnvironment : 'test';
 const config = useConfigContext();
+const sessionAccountKey = useSessionAccountKey();
 const userEvents = useEventDispatcherContext();
 const activeAction = ref<IMissingActionType>();
 const completedActions = ref<IMissingActionType[]>([]);
@@ -59,7 +61,9 @@ const actions = computed<BentoButtonActionsList>(() =>
 );
 
 const fetchToken = async () => {
-    const onboardingConfiguration = await config.endpoints.getOnboardingConfiguration?.(EMPTY_OBJECT);
+    const accountKey = sessionAccountKey.value;
+    if (!accountKey) return { token: '' };
+    const onboardingConfiguration = await config.endpoints.getOnboardingConfiguration?.(EMPTY_OBJECT, { path: { accountKey } });
     return { token: onboardingConfiguration?.token ?? '' };
 };
 
