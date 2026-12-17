@@ -16,7 +16,7 @@ pnpm run types:check        # TypeScript strict type-check
 pnpm run lint               # ESLint + Stylelint
 pnpm run test               # Vitest unit tests (watch mode)
 pnpm run test:integration   # Playwright integration tests (needs Storybook build)
-pnpm run storybook          # Dev server (Storybook + type watcher)
+pnpm start                  # Dev server (Storybook + type watcher)
 pnpm run format             # Prettier format src/
 ```
 
