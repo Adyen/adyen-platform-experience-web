@@ -1,6 +1,8 @@
 import { computed, ref, watch } from 'vue';
 import { useConfigContext, useCoreContext } from '@integration-components/core/vue';
-import { EMPTY_OBJECT, isFunction } from '@integration-components/utils';
+import { isFunction } from '@integration-components/utils';
+import { useAbortController } from '@integration-components/composables-vue/useAbortController';
+import { useSessionAccountKey } from '@integration-components/composables-vue/useSessionAccountKey';
 import type { IPaymentLinkConfiguration, IPaymentLinkCountry, IPaymentLinkSettings, IPaymentLinkStore } from '@integration-components/types';
 import { getFormSteps, type FormStepConfig, type PayByLinkTranslationKey } from '../../../../../domain/src';
 import type { PaymentLinkCreationComponentProps } from '../../types';
@@ -13,6 +15,11 @@ interface CountryDatasetItem {
 export function usePaymentLinkFormData(props: () => Pick<PaymentLinkCreationComponentProps, 'storeIds' | 'fieldsConfig'>) {
     const { i18n, getCdnDataset } = useCoreContext();
     const config = useConfigContext();
+    const sessionAccountKey = useSessionAccountKey();
+    const storesRequest = useAbortController();
+    const configurationRequest = useAbortController();
+    const settingsRequest = useAbortController();
+    const countriesRequest = useAbortController();
     const endpoints = config.endpoints;
 
     const selectedStore = ref('');
@@ -35,57 +42,73 @@ export function usePaymentLinkFormData(props: () => Pick<PaymentLinkCreationComp
 
     async function fetchStores() {
         const fn = endpoints.getPayByLinkStores;
-        if (!isFunction(fn)) return;
+        const accountKey = sessionAccountKey.value;
+        if (!isFunction(fn) || !accountKey) return;
+        const signal = storesRequest.createSignal();
         isFetchingStores.value = true;
         try {
-            storesData.value = await fn(EMPTY_OBJECT, {});
+            const response = await fn({ signal }, { path: { accountKey } });
+            if (!signal.aborted) storesData.value = response;
         } catch {
-            storesData.value = undefined;
+            if (!signal.aborted) storesData.value = undefined;
         } finally {
-            isFetchingStores.value = false;
+            if (!signal.aborted) isFetchingStores.value = false;
         }
     }
 
     async function fetchConfiguration(storeId: string) {
         const fn = endpoints.getPayByLinkConfiguration;
-        if (!isFunction(fn) || !storeId) return;
+        const accountKey = sessionAccountKey.value;
+        if (!isFunction(fn) || !storeId || !accountKey) return;
+        const signal = configurationRequest.createSignal();
         isFetchingConfiguration.value = true;
         configurationError.value = undefined;
         try {
-            configurationData.value = await fn(EMPTY_OBJECT, { path: { storeId } });
+            const response = await fn({ signal }, { path: { accountKey, storeId } });
+            if (!signal.aborted) configurationData.value = response;
         } catch (e) {
-            configurationData.value = undefined;
-            configurationError.value = e as Error;
+            if (!signal.aborted) {
+                configurationData.value = undefined;
+                configurationError.value = e as Error;
+            }
         } finally {
-            isFetchingConfiguration.value = false;
+            if (!signal.aborted) isFetchingConfiguration.value = false;
         }
     }
 
     async function fetchSettings(storeId: string) {
         const fn = endpoints.getPayByLinkSettings;
-        if (!isFunction(fn) || !storeId) return;
+        const accountKey = sessionAccountKey.value;
+        if (!isFunction(fn) || !storeId || !accountKey) return;
+        const signal = settingsRequest.createSignal();
         isFetchingSettings.value = true;
         settingsError.value = undefined;
         try {
-            settingsData.value = await fn(EMPTY_OBJECT, { path: { storeId } });
+            const response = await fn({ signal }, { path: { accountKey, storeId } });
+            if (!signal.aborted) settingsData.value = response;
         } catch (e) {
-            settingsData.value = undefined;
-            settingsError.value = e as Error;
+            if (!signal.aborted) {
+                settingsData.value = undefined;
+                settingsError.value = e as Error;
+            }
         } finally {
-            isFetchingSettings.value = false;
+            if (!signal.aborted) isFetchingSettings.value = false;
         }
     }
 
     async function fetchCountries() {
         const fn = endpoints.countries;
-        if (!isFunction(fn)) return;
+        const accountKey = sessionAccountKey.value;
+        if (!isFunction(fn) || !accountKey) return;
+        const signal = countriesRequest.createSignal();
         isFetchingCountries.value = true;
         try {
-            countriesData.value = await fn(EMPTY_OBJECT);
+            const response = await fn({ signal }, { path: { accountKey } });
+            if (!signal.aborted) countriesData.value = response;
         } catch {
-            countriesData.value = undefined;
+            if (!signal.aborted) countriesData.value = undefined;
         } finally {
-            isFetchingCountries.value = false;
+            if (!signal.aborted) isFetchingCountries.value = false;
         }
     }
 
@@ -164,6 +187,10 @@ export function usePaymentLinkFormData(props: () => Pick<PaymentLinkCreationComp
     const displayConfigurationError = (currentStepId: string) => currentStepId !== 'store' && !configurationData.value;
 
     watch(selectedStore, storeId => {
+        configurationRequest.abort();
+        settingsRequest.abort();
+        isFetchingConfiguration.value = false;
+        isFetchingSettings.value = false;
         if (storeId) {
             void fetchConfiguration(storeId);
             void fetchSettings(storeId);
@@ -191,11 +218,33 @@ export function usePaymentLinkFormData(props: () => Pick<PaymentLinkCreationComp
         { immediate: true }
     );
 
-    void fetchStores();
+    watch(
+        sessionAccountKey,
+        () => {
+            storesRequest.abort();
+            configurationRequest.abort();
+            settingsRequest.abort();
+            countriesRequest.abort();
+            isFetchingStores.value = false;
+            isFetchingConfiguration.value = false;
+            isFetchingSettings.value = false;
+            isFetchingCountries.value = false;
+            storesData.value = undefined;
+            configurationData.value = undefined;
+            settingsData.value = undefined;
+            countriesData.value = undefined;
+            configurationError.value = undefined;
+            settingsError.value = undefined;
+            selectedStore.value = '';
+            void fetchStores();
+        },
+        { immediate: true }
+    );
 
     return {
         i18n,
         endpoints,
+        sessionAccountKey,
         selectedStore,
         setSelectedStore,
         storesData,

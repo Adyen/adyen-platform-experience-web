@@ -150,13 +150,14 @@ async function handleSubmit() {
     if (nextButtonDisabled.value || isNextStepLoading.value || !wizard.validateStep()) return;
     const { store, payload } = wizard.getApiPayload();
     const createPaymentLink = formData.createPaymentLink;
-    if (typeof createPaymentLink !== 'function') return;
+    const accountKey = formData.sessionAccountKey.value;
+    if (typeof createPaymentLink !== 'function' || !accountKey) return;
 
     isSubmitting.value = true;
     isSubmitError.value = false;
     submitError.value = null;
     try {
-        const result = await createPaymentLink({ body: payload, contentType: 'application/json' }, { path: { storeId: store } });
+        const result = await createPaymentLink({ body: payload, contentType: 'application/json' }, { path: { accountKey, storeId: store } });
         emit('payment-link-created', { ...payload, store, paymentLink: result });
     } catch (error) {
         submitError.value = error;

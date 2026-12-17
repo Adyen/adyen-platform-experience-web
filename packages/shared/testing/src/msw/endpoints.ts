@@ -16,11 +16,10 @@ export const MSW_CASH_OUT_UI_BASE_URL = 'https://cashout-ui-test.adyen.com/casho
 
 export const CROSS_DOMAIN_ENDPOINTS = {
     accounts: `${MSW_BASE_URL}/accounts`,
-    // Match legacy paths for domains that have not migrated yet as well as account-scoped paths.
-    balanceAccounts: `${MSW_BASE_URL}/*balanceAccounts`,
+    balanceAccounts: `${MSW_BASE_URL}/:accountKey/balanceAccounts`,
     datasetsCountries: `/datasets/countries/:locale.json`,
     setup: `${MSW_BASE_URL}/setup`,
-    stores: `${MSW_BASE_URL}/stores`,
+    stores: `${MSW_BASE_URL}/:accountKey/paybylink/stores`,
 } as const;
 
 export const BALANCE_ACCOUNTS_ENDPOINT = CROSS_DOMAIN_ENDPOINTS.balanceAccounts;

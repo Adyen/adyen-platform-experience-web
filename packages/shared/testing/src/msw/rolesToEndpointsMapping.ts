@@ -103,7 +103,7 @@ export const payoutsOverviewComponentView = {
 export const cashOutComponentView = {
     getBalanceAccounts: {
         method: 'GET' as HttpMethod,
-        url: 'balanceAccounts',
+        url: '{accountKey}/balanceAccounts',
         versions: [1],
     },
     getAccounts: {
@@ -237,24 +237,29 @@ export const disputesComponentManage = {
 };
 
 export const payByLinkComponentView = {
+    getAccounts: {
+        method: 'GET' as HttpMethod,
+        url: 'accounts',
+        versions: [1],
+    },
     getPaymentLinks: {
         method: 'GET' as HttpMethod,
-        url: 'paybylink/paymentLinks',
+        url: '{accountKey}/paybylink/paymentLinks',
         versions: [1],
     },
     getPayByLinkStores: {
         method: 'GET' as HttpMethod,
-        url: 'stores',
+        url: '{accountKey}/paybylink/stores',
         versions: [1],
     },
     payByLinkFilters: {
         method: 'GET' as HttpMethod,
-        url: 'paybylink/filters',
+        url: '{accountKey}/paybylink/filters',
         versions: [1],
     },
     getPayByLinkPaymentLinkById: {
         method: 'GET' as HttpMethod,
-        url: 'paybylink/paymentLinks/{paymentLinkId}',
+        url: '{accountKey}/paybylink/paymentLinks/{paymentLinkId}',
         versions: [1],
     },
     ...analyticsEndpoints,
@@ -264,61 +269,66 @@ export const payByLinkComponentManageLinks = {
     ...payByLinkComponentView,
     countries: {
         method: 'GET' as HttpMethod,
-        url: 'paybylink/countries',
+        url: '{accountKey}/paybylink/countries',
         versions: [1],
     },
     currencies: {
         method: 'GET' as HttpMethod,
-        url: 'paybylink/currencies',
+        url: '{accountKey}/paybylink/currencies',
         versions: [1],
     },
     expirePayByLinkPaymentLink: {
         method: 'POST' as HttpMethod,
-        url: 'paybylink/paymentLinks/{paymentLinkId}/expire',
+        url: '{accountKey}/paybylink/paymentLinks/{paymentLinkId}/expire',
         versions: [1],
     },
     getPayByLinkSettings: {
         method: 'GET' as HttpMethod,
-        url: 'paybylink/settings/{storeId}',
+        url: '{accountKey}/paybylink/settings/{storeId}',
         versions: [1],
     },
     createPBLPaymentLink: {
         method: 'POST' as HttpMethod,
-        url: 'paybylink/paymentLinks',
+        url: '{accountKey}/paybylink/paymentLinks/{storeId}',
         versions: [1],
     },
     getPayByLinkConfiguration: {
         method: 'GET' as HttpMethod,
-        url: 'paybylink/paymentLinks/{storeId}/configuration',
+        url: '{accountKey}/paybylink/paymentLinks/{storeId}/configuration',
         versions: [1],
     },
     ...analyticsEndpoints,
 };
 
 export const payByLinkComponentManageSettings = {
+    getAccounts: {
+        method: 'GET' as HttpMethod,
+        url: 'accounts',
+        versions: [1],
+    },
     getPayByLinkStores: {
         method: 'GET' as HttpMethod,
-        url: 'stores',
+        url: '{accountKey}/paybylink/stores',
         versions: [1],
     },
     getPayByLinkSettings: {
         method: 'GET' as HttpMethod,
-        url: 'paybylink/settings/{storeId}',
+        url: '{accountKey}/paybylink/settings/{storeId}',
         versions: [1],
     },
     savePayByLinkSettings: {
         method: 'POST' as HttpMethod,
-        url: 'paybylink/settings/{storeId}',
+        url: '{accountKey}/paybylink/settings/{storeId}',
         versions: [1],
     },
     getPayByLinkTheme: {
         method: 'GET' as HttpMethod,
-        url: 'paybylink/themes/{storeId}',
+        url: '{accountKey}/paybylink/themes/{storeId}',
         versions: [1],
     },
     updatePayByLinkTheme: {
         method: 'POST' as HttpMethod,
-        url: 'paybylink/themes/{storeId}',
+        url: '{accountKey}/paybylink/themes/{storeId}',
         versions: [1],
     },
     ...analyticsEndpoints,
