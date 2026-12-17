@@ -18,14 +18,16 @@ test.describe('CashOut Overview - State - Without restrictions', () => {
     test('should ask cashout-ui once for the state of the account holder of the session', async ({ page }) => {
         await expectToldState(page, { isAvailable: true, restrictions: [] });
 
-        await expect
-            .poll(() => stateRequests.map(request => new URL(request.url())).map(({ host, pathname }) => `${host}${pathname}`))
-            .toEqual([`cashout-ui-test.adyen.com/cashout-ui/api/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/cashout/state`]);
-        await expect
-            .poll(() => balanceAccountRequests.map(request => new URL(request.url())).map(({ host, pathname }) => `${host}${pathname}`))
-            .toEqual([
-                `platform-components-external-test.adyen.com/platform-components-external/api/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/balanceAccounts`,
-            ]);
+        await Promise.all([
+            expect
+                .poll(() => stateRequests.map(request => new URL(request.url())).map(({ host, pathname }) => `${host}${pathname}`))
+                .toEqual([`cashout-ui-test.adyen.com/cashout-ui/api/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/cashout/state`]),
+            expect
+                .poll(() => balanceAccountRequests.map(request => new URL(request.url())).map(({ host, pathname }) => `${host}${pathname}`))
+                .toEqual([
+                    `platform-components-external-test.adyen.com/platform-components-external/api/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/balanceAccounts`,
+                ]),
+        ]);
     });
 
     test('should tell the component is available without restrictions, so the platform shows it', async ({ page }) => {

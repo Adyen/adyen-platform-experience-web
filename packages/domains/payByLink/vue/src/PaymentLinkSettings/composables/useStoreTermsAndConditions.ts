@@ -39,8 +39,8 @@ export function useStoreTermsAndConditions(selectedStore: Ref<string | undefined
 
     watch(
         [selectedStore, enabled, sessionAccountKey],
-        ([, , accountKey], [, , previousAccountKey]) => {
-            if (accountKey !== previousAccountKey) {
+        ([store, , accountKey], [previousStore, , previousAccountKey]) => {
+            if (store !== previousStore || accountKey !== previousAccountKey) {
                 raw.value = undefined;
                 error.value = undefined;
             }

@@ -21,11 +21,13 @@ test.describe('Payment Links Overview', () => {
     });
 
     test('should scope stores, filters, and payment links to the session account', async () => {
-        for (const endpoint of ['stores', 'filters', 'paymentLinks']) {
-            await expect
-                .poll(() => requestPaths.some(path => path.endsWith(`/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/paybylink/${endpoint}`)))
-                .toBe(true);
-        }
+        await Promise.all(
+            ['stores', 'filters', 'paymentLinks'].map(endpoint =>
+                expect
+                    .poll(() => requestPaths.some(path => path.endsWith(`/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/paybylink/${endpoint}`)))
+                    .toBe(true)
+            )
+        );
     });
 
     test.describe('Payment Links Overview - Validations', () => {

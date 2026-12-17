@@ -23,11 +23,13 @@ test.describe('Default', () => {
     });
 
     test('should fetch stores and the selected store theme for the session account', async () => {
-        for (const endpoint of ['stores', 'themes/STORE_NY_001']) {
-            await expect
-                .poll(() => requestPaths.some(path => path.endsWith(`/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/paybylink/${endpoint}`)))
-                .toBe(true);
-        }
+        await Promise.all(
+            ['stores', 'themes/STORE_NY_001'].map(endpoint =>
+                expect
+                    .poll(() => requestPaths.some(path => path.endsWith(`/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/paybylink/${endpoint}`)))
+                    .toBe(true)
+            )
+        );
     });
 
     test('should keep the title in the standalone settings content', async ({ page }) => {

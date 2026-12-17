@@ -40,8 +40,8 @@ export function useStoreTheme(selectedStore: Ref<string | undefined>, enabled: R
 
     watch(
         [selectedStore, enabled, sessionAccountKey],
-        ([, , accountKey], [, , previousAccountKey]) => {
-            if (accountKey !== previousAccountKey) {
+        ([store, , accountKey], [previousStore, , previousAccountKey]) => {
+            if (store !== previousStore || accountKey !== previousAccountKey) {
                 data.value = undefined;
                 error.value = undefined;
             }
