@@ -18,6 +18,19 @@ The SDK uses an internal [component type](../../packages/shared/types/src/compon
 - **Availability.** The [availability registry](../../packages/shared/core/src/session/utils/sessionAwareComponentAvailability/helpers/componentAvailabilityRegistry.ts) maps each type to a required endpoint. If the session's `/setup` response omits it, the [gate](../../packages/shared/core/src/vue/componentAvailability/ComponentAvailabilityGate.ts) shows an error instead of rendering the component.
 - **Translations.** [`getTranslationDomain`](../../packages/shared/core/src/vue/UIElement.ts) maps the type to a namespace. Both `payouts` and `payoutDetails` use keys starting with `payouts.`.
 
+## What belongs in a domain?
+
+| The domain decides                                      | The shared framework provides            |
+| ------------------------------------------------------- | ---------------------------------------- |
+| Which actions users can take and what happens next      | Component mounting, updates and teardown |
+| Which endpoints a flow needs and how to handle failures | Session refresh and endpoint resolution  |
+| Which filters to show and what their values mean        | Reusable filter and pagination logic     |
+| Which messages to show and when                         | Translation loading and formatting       |
+
+For example, [Reports](../../packages/domains/reports/vue/src/ReportsOverview/components/ReportsOverviewContainer.vue) gets balance accounts from the shared `useBalanceAccounts` composable. Reports decides how to display a loading failure; it does not implement account retrieval.
+
+Keep a `README.md` in each domain package. Explain its purpose, what it owns, the main flows, behaviour to preserve and any special test setup. Link to the relevant stories and tests rather than repeating shared setup instructions.
+
 ## Domain package structure
 
 Each [domain](../../packages/domains/) is an Nx workspace package named `@integration-components/<domain>` with the tags `type:domain` and `scope:<domain>`. It can import [shared packages](../../packages/shared/) but never another domain. See [the import rules](../../BOUNDARIES.md).
