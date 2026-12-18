@@ -10,6 +10,13 @@ Building an SDK is different from building an application. If you're coming from
 - **Check rollout order.** An older SDK may still call the updated backend. A new SDK may run in a session where a new endpoint is unavailable. Decide what the user should see in both cases before building the UI. Check the [availability rules](../../packages/shared/core/src/session/utils/sessionAwareComponentAvailability/helpers/componentAvailabilityRegistry.ts).
 - **Identify what the host owns.** Do not assume a particular router, page layout or a single component instance. The host owns navigation and the surrounding page. The SDK owns the behaviour inside each mount point.
 
+## Behaviour to preserve
+
+- **Design for the container.** A desktop page can mount the SDK in a narrow sidebar. Use [the container width](../../packages/shared/composables-vue/src/useResponsiveContainer.ts) to adapt the layout, keep styles scoped and preserve accessible labels when buttons shrink to icons.
+- **Check the domain's rules before sharing code.** [Reports](../../packages/domains/reports/vue/src/ReportsOverview/components/ReportsTable.vue) and [Payouts](../../packages/domains/payouts/vue/src/PayoutsOverview/components/PayoutsTable.vue) display dates in UTC. [Transactions](../../packages/domains/transactions/vue/src/TransactionsOverview/components/TransactionsTable/TransactionsTable.vue) uses the balance account's time zone. Keep filtering and display consistent. Test date boundaries outside UTC too: [Playwright defaults to UTC](../../playwright.config.ts).
+- **Read the current session's endpoints.** A session refresh can replace them. Keep the object returned by [`useConfigContext()`](../../packages/shared/core/src/vue/ConfigContext/useConfigContext.ts) and read `config.endpoints` when making a request rather than saving a copy at mount.
+- **Limit the impact of a failure.** If a [report download fails](../../packages/domains/reports/vue/tests/integration/ReportsOverview/downloadError.spec.ts), let the user retry that download without losing the list or its filters.
+
 ## The shared public API contract
 
 Domains own their implementations, but integrators consume **one SDK**. The [npm entry point](../../packages/sdk/src/index.ts) and [CDN bundle](../../packages/sdk/src/cdn.ts) expose the same components. An integrator using both payouts and payment links should not have to learn two ways to handle the same interaction.

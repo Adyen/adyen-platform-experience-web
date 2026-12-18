@@ -119,6 +119,8 @@ The [skills CLI](../../packages/tools/cli/src/cli.ts) checks that its version ma
 
 ## Support policy
 
+When using the [public component guides](https://docs.adyen.com/platforms/components-overview/), select the same SDK major version as the integration. An example for v1 may use options that changed or no longer exist in v2.
+
 Fixes ship in a new release on the affected line. The repository does not maintain separate branches for older minor or patch versions. If a bug affects both v1 and v2, verify the fix on both: a Vue 3 change may need a different implementation in Preact.
 
 The [published package](../../package.json) bundles Vue and Bento. Integrators do not need to match a Vue peer dependency.
