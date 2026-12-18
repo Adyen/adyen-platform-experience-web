@@ -1,0 +1,127 @@
+import { Core, type CoreOptions } from '@integration-components/core';
+import type { DemoScenario, DemoScenarios } from '@integration-components/testing/demo';
+
+function createDemoCore() {
+    const core = new Core({
+        analytics: { enabled: false },
+        environment: 'test',
+        onSessionCreate: async () => ({ id: 'demo-session', token: 'demo-token' }),
+    });
+    return core.initialize();
+}
+
+let sharedCore: Promise<Core> | undefined;
+let pendingUpdate = Promise.resolve();
+
+function getSharedCore() {
+    return (sharedCore ??= createDemoCore().catch(error => {
+        sharedCore = undefined;
+        throw error;
+    }));
+}
+
+/** Apply theme and locale changes in order, including updates made before the first mount. */
+export function updateDemo(options: Pick<CoreOptions, 'themeMode' | 'customTheme' | 'locale'>): Promise<void> {
+    const update = pendingUpdate.then(async () => {
+        const core = await getSharedCore();
+        await core.update({
+            ...('themeMode' in options && { themeMode: options.themeMode }),
+            ...('customTheme' in options && { customTheme: options.customTheme }),
+            ...('locale' in options && { locale: options.locale }),
+        });
+    });
+    // A failed update rejects for its caller without blocking subsequent mounts or updates.
+    pendingUpdate = update.catch(() => undefined);
+    return update;
+}
+
+// Document-level theme CSS reaches shadow previews through their host. Several demos may share one host.
+const shadowHosts = new WeakMap<Element, number>();
+
+function registerShadowHost(core: Core, target: Element) {
+    const root = target.getRootNode();
+    if (!(root instanceof ShadowRoot)) return;
+    const { host } = root;
+    const count = shadowHosts.get(host) ?? 0;
+    if (!count) core.registerThemeRoot(host);
+    shadowHosts.set(host, count + 1);
+    return () => {
+        const remaining = shadowHosts.get(host)! - 1;
+        if (remaining) {
+            shadowHosts.set(host, remaining);
+        } else {
+            shadowHosts.delete(host);
+            core.unregisterThemeRoot(host);
+        }
+    };
+}
+
+// Track mounts, not just scenarios: removing one instance must not disable another's mocks.
+const active = new Map<object, DemoScenario['loadHandlers']>();
+
+export const loadActiveHandlers = () => Promise.all(Array.from(new Set(active.values()), load => load()));
+
+interface DemoInstance {
+    mount(target: Element | string): this;
+    unmount(): this;
+}
+
+export interface DemoConstructor {
+    new (options?: { scenario?: string }): DemoInstance;
+    readonly scenarios: readonly Readonly<{ id: string; label?: string; description?: string }>[];
+}
+
+export function demoComponent(scenarios: DemoScenarios): DemoConstructor {
+    return class {
+        public static readonly scenarios = Object.freeze(
+            Object.entries(scenarios).map(([id, { label, description }]) => Object.freeze({ id, label, description }))
+        );
+        private readonly scenario: DemoScenario;
+        private generation = 0;
+        private cleanup?: () => void;
+
+        constructor({ scenario = 'default' }: { scenario?: string } = {}) {
+            if (typeof scenario !== 'string' || !Object.hasOwn(scenarios, scenario)) throw new RangeError(`[Demo] Unknown scenario: ${scenario}`);
+            this.scenario = scenarios[scenario]!;
+        }
+
+        mount(target: Element | string) {
+            const element = typeof target === 'string' ? document.querySelector(target) : target;
+            if (!element) throw new Error(`[Demo] Mount target not found: ${target}`);
+
+            this.unmount();
+            const generation = this.generation;
+            pendingUpdate
+                .then(getSharedCore)
+                .then(core => {
+                    if (generation !== this.generation) return;
+                    const component = this.scenario.create(core);
+                    const unregister = registerShadowHost(core, element);
+                    active.set(this, this.scenario.loadHandlers);
+                    this.cleanup = () => {
+                        try {
+                            component.remove();
+                        } finally {
+                            active.delete(this);
+                            unregister?.();
+                        }
+                    };
+                    component.mount(element);
+                })
+                .catch(error => {
+                    if (generation !== this.generation) return;
+                    this.unmount();
+                    console.error('[adyen-platform-experience-web] Could not mount demo component', error);
+                });
+            return this;
+        }
+        unmount() {
+            // Invalidate a pending mount even when no component has been created yet.
+            this.generation++;
+            const cleanup = this.cleanup;
+            this.cleanup = undefined;
+            cleanup?.();
+            return this;
+        }
+    };
+}
