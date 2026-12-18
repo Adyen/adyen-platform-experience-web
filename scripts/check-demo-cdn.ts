@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { chromium, expect, type Page } from '@playwright/test';
 import { preview } from 'vite';
+import { checkCapital } from './demo-cdn/capital';
 import { checkPayouts } from './demo-cdn/payouts';
 import { checkReports } from './demo-cdn/reports';
 
@@ -88,6 +89,7 @@ async function checkDemo(page: Page, base: string, withProduction: boolean) {
     await expect(details).toBeEmpty();
     await checkPayouts(page);
     await checkReports(page);
+    await checkCapital(page);
     const unchanged = await state.evaluate(({ originalFetch, originalSdk }) => {
         return (
             window.fetch === originalFetch &&
