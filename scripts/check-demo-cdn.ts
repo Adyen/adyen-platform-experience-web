@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { chromium, expect, type Page } from '@playwright/test';
 import { preview } from 'vite';
+import { checkPayouts } from './demo-cdn/payouts';
 
 // Exercise the built modules without Storybook's service worker or any host-provided API responses.
 async function checkDemo(page: Page, base: string, withProduction: boolean) {
@@ -80,8 +81,12 @@ async function checkDemo(page: Page, base: string, withProduction: boolean) {
     await expect(page.locator('#details')).not.toHaveAttribute('data-adyen-pe-theme', 'dark');
     await expect(details).toContainText('Gross amount');
     await expect(details).toContainText('216.50 USD');
-    const unchanged = await state.evaluate(({ details, originalFetch, originalSdk }) => {
+    await state.evaluate(({ details }) => {
         details.unmount();
+    });
+    await expect(details).toBeEmpty();
+    await checkPayouts(page);
+    const unchanged = await state.evaluate(({ originalFetch, originalSdk }) => {
         return (
             window.fetch === originalFetch &&
             Reflect.get(window, 'AdyenPlatformExperienceWeb') === originalSdk &&
@@ -89,7 +94,6 @@ async function checkDemo(page: Page, base: string, withProduction: boolean) {
         );
     });
     expect(unchanged).toBe(true);
-    await expect(details).toBeEmpty();
     const verified = page.locator('link[rel="modulepreload"][integrity^="sha256-"][href*="/demo/chunks/"]');
     expect(await verified.count()).toBeGreaterThan(0);
     expect(errors).toEqual([]);
