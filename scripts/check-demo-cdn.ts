@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium, expect, type Page } from '@playwright/test';
 import { preview } from 'vite';
 import { checkCapital } from './demo-cdn/capital';
+import { checkDisputes } from './demo-cdn/disputes';
 import { checkPaymentLinks } from './demo-cdn/paymentLinks';
 import { checkPayouts } from './demo-cdn/payouts';
 import { checkReports } from './demo-cdn/reports';
@@ -10,6 +11,9 @@ import { checkReports } from './demo-cdn/reports';
 async function checkDemo(page: Page, base: string, withProduction: boolean) {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => {
+        if (message.type() === 'error' && !message.text().startsWith('Failed to load resource:')) errors.push(message.text());
+    });
     page.on('request', request => {
         if (['fetch', 'xhr'].includes(request.resourceType())) errors.push(request.url());
     });
@@ -92,6 +96,7 @@ async function checkDemo(page: Page, base: string, withProduction: boolean) {
     await checkReports(page);
     await checkCapital(page);
     await checkPaymentLinks(page);
+    await checkDisputes(page);
     const unchanged = await state.evaluate(({ originalFetch, originalSdk }) => {
         return (
             window.fetch === originalFetch &&
