@@ -1,4 +1,5 @@
 import { capitalOffer, capitalOverview } from '../../domains/capital/demo';
+import { cashOutOverview, cashOutRequest } from '../../domains/cashOut/demo';
 import { disputeManagement, disputesOverview } from '../../domains/disputes/demo';
 import { paymentLinkCreation, paymentLinkDetails, paymentLinkSettings, paymentLinksOverview } from '../../domains/payByLink/demo';
 import { payoutDetails, payoutsOverview } from '../../domains/payouts/demo';
@@ -10,6 +11,8 @@ export { updateDemo } from './demoRuntime';
 
 export const DemoCapitalOverview = demoComponent(capitalOverview);
 export const DemoCapitalOffer = demoComponent(capitalOffer);
+export const DemoCashOutOverview = demoComponent(cashOutOverview);
+export const DemoCashOutRequest = demoComponent(cashOutRequest);
 export const DemoDisputesOverview = demoComponent(disputesOverview);
 export const DemoDisputeManagement = demoComponent(disputeManagement);
 export const DemoPaymentLinkCreation = demoComponent(paymentLinkCreation);
