@@ -14,12 +14,11 @@ export const createDownloadReportHandler = (options?: { downloadError?: boolean;
     return http.get(
         endpoints.downloadReport,
         withDelay(
-            async ({ request }) => {
+            ({ request }) => {
                 const url = new URL(request.url);
                 const createdAt = url.searchParams.get('createdAt');
                 const reportDate = new Date(createdAt || Date.now()).toISOString().split('T', 1)[0]?.split('-');
                 const filename = `${['balanceaccount', 'payout', 'report'].concat(reportDate!).filter(Boolean).join('_')}.csv`;
-                const buffer = await fetch(`/mockFiles/report.csv`).then(response => response.arrayBuffer());
 
                 if (options?.downloadError) {
                     return new HttpResponse(
@@ -39,7 +38,12 @@ export const createDownloadReportHandler = (options?: { downloadError?: boolean;
                     );
                 }
 
-                return new HttpResponse(buffer, {
+                // Build the CSV from the selected report rather than relying on a Storybook static path.
+                const account = url.searchParams.get('balanceAccountId') ?? '';
+                const report = getReports(account).find(item => item.createdAt === createdAt && item.type === url.searchParams.get('type'));
+                if (!report) return new HttpResponse(null, { status: 404 });
+                const csv = `BalanceAccount,CreatedAt,ReportType,Currency,NetPayout\r\n${account},${report.createdAt},${report.type},EUR,900.00\r\n`;
+                return new HttpResponse(csv, {
                     headers: {
                         'Content-Disposition': `attachment; filename=${filename}`,
                         'Content-Type': 'text/csv',

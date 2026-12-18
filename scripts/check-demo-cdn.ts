@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium, expect, type Page } from '@playwright/test';
 import { preview } from 'vite';
 import { checkPayouts } from './demo-cdn/payouts';
+import { checkReports } from './demo-cdn/reports';
 
 // Exercise the built modules without Storybook's service worker or any host-provided API responses.
 async function checkDemo(page: Page, base: string, withProduction: boolean) {
@@ -86,6 +87,7 @@ async function checkDemo(page: Page, base: string, withProduction: boolean) {
     });
     await expect(details).toBeEmpty();
     await checkPayouts(page);
+    await checkReports(page);
     const unchanged = await state.evaluate(({ originalFetch, originalSdk }) => {
         return (
             window.fetch === originalFetch &&
