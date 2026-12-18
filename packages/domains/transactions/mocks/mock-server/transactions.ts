@@ -371,7 +371,10 @@ const downloadFields: Record<ITransactionExportColumn, (transaction: ITransactio
     category: ({ category }) => category,
     paymentPspReference: ({ paymentPspReference }) => paymentPspReference ?? '',
     currency: ({ netAmount: amount }) => amount.currency,
-    netAmount: ({ netAmount: amount }) => `"${i18n.amount(amount.value, amount.currency)}"`,
+    netAmount: transaction => {
+        const { netAmount } = getTransactionWithAmountDeduction(transaction, getTransactionMetadata(transaction).deductedAmount);
+        return `"${i18n.amount(netAmount.value, netAmount.currency)}"`;
+    },
     amountBeforeDeductions: ({ amountBeforeDeductions: amount }) => `"${i18n.amount(amount.value, amount.currency)}"`,
 };
 
