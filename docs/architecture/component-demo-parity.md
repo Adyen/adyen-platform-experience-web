@@ -1,0 +1,29 @@
+# Component demo parity
+
+The comparison is against the `adyen-demos` source at `50c3d28f`, not a live recording. The reference page is `app/pages/se/[slug]/platform-tx.vue`; the evidence for its behavior is `app/components/platforms/Platforms*.vue`, `app/composables/usePlatforms.ts`, `app/data/platforms/mocks/` and `tests/data/platforms-mocks.spec.ts`. The SDK's public constructors and generated API types take precedence over older reference endpoints.
+
+The page mounts six overviews. It uses backend sessions for Transactions, Payouts and Reports and local state for Capital, Payment Links and Disputes. Standalone detail, management, creation, settings and offer views use the corresponding embedded journey or SDK story. Cash Out is SDK-only. The checks exercise built ESM, not Storybook or the reference app. See [running the checks](component-demos.md#verification).
+
+| Export | Chromium evidence | Reference boundary or gap |
+| --- | --- | --- |
+| `DemoTransactionsOverview` | [Open the Klarna payment, inspect its PSP reference, export CSV and verify net 216.50](../../scripts/check-demo-cdn.ts). | Local sample replaces live account data. Refund processing is not verified. |
+| `DemoTransactionDetails` | [Match gross 220.00 and net 216.50 USD, switch locale and theme, then use after overview removal](../../scripts/check-demo-cdn.ts). | The standalone view pins the sample ID; it does not follow selection in another wrapper. |
+| `DemoPayoutsOverview` | [Open a 900 EUR payout, then filter to another account and verify its breakdown](../../scripts/demo-cdn/payouts.ts). | Live payouts replaced by dated SDK fixtures. |
+| `DemoPayoutDetails` | [Verify the net amount and funds captured](../../scripts/demo-cdn/payouts.ts); [match account and timestamp](../../packages/domains/payouts/demo/index.test.ts). | Standalone example of the overview's breakdown. |
+| `DemoReportsOverview` | [Page through reports, download a dated CSV and read its contents](../../scripts/demo-cdn/reports.ts). | The CSV uses the selected account and date with a sample total, not a reconciliation ledger or real report. |
+| `DemoCapitalOverview` | [Request funds, complete terms and information actions, inspect repayment instructions, half-repaid and closed loans, then reset](../../scripts/demo-cdn/capital.ts). | Hosted actions finish locally. No embedded KYC, legal signing or external navigation. Repayment controls are host-owned; see below. |
+| `DemoCapitalOffer` | [Review a loan and verify submission is available](../../scripts/demo-cdn/capital.ts). The overview exercises submission. | The reference embeds this step. The standalone offer does not include the host's post-submit navigation. |
+| `DemoPaymentLinksOverview` | [Switch active/inactive tabs, verify expiry, open the newly created link, then reset](../../scripts/demo-cdn/paymentLinks.ts). | Uses three sample stores, not a merchant configuration. |
+| `DemoPaymentLinkCreation` | [Choose a store, enter an open EUR 42 link and shopper details, submit, then inspect in the list](../../scripts/demo-cdn/paymentLinks.ts). | Synthetic, non-payable URL. No email or checkout; only a subset of shopper fields is reflected in details. |
+| `DemoPaymentLinkDetails` | [Check REF-001, confirm expiry and observe it in the inactive list](../../scripts/demo-cdn/paymentLinks.ts). | Starts on the seeded active link, not the latest creation. |
+| `DemoPaymentLinkSettings` | [Save a brand and a terms URL, then reopen Theme](../../scripts/demo-cdn/paymentLinks.ts). [Unit check](../../packages/domains/payByLink/demo/index.test.ts) covers logo data, store separation and reset. | Logos stay in memory; no hosted upload or external store artwork. |
+| `DemoDisputesOverview` | [Open and accept a chargeback, then verify Accepted and Pending in Ongoing & closed](../../scripts/demo-cdn/disputes.ts). | Uses SDK reason codes, evidence rules and amounts; no scheme processing. |
+| `DemoDisputeManagement` | [Select a defense document, submit a sample PDF, verify the outcome and reset](../../scripts/demo-cdn/disputes.ts). [Unit check](../../packages/domains/disputes/demo/index.test.ts) checks missing and supplied evidence. | Evidence metadata is retained, not file contents. A simulated download is not the original file. |
+| `DemoCashOutOverview` | [Refresh the balance from $220 to $120, reopen the request and verify reset](../../scripts/demo-cdn/cashOut.ts). | SDK story and mock contract only. No equivalent widget on the reference page. |
+| `DemoCashOutRequest` | [Enter $100, verify $98 after fees, select a bank and submit](../../scripts/demo-cdn/cashOut.ts). [Unit check](../../packages/domains/cashOut/demo/index.test.ts) rejects a stale fee. | No bank transfer, routing or settlement. |
+
+## Host controls and limits
+
+- The default Capital journey starts with no grants, offers up to EUR 50,000 and requires terms. Above EUR 25,000 it also requires information. For a repayment walkthrough the host can replace the overview with `active`, `halfRepaid`, then `repaid`. These are snapshots of the same EUR 20,000 example, not partial payments against an arbitrary submitted amount. The SDK calculates fees from the selected term rather than the reference's flat calculation.
+- The reference host supplies sidebar navigation, add-on flags, currency selection, account/session setup, informational modals and reset buttons. They are not SDK exports. Reset a journey by unmounting its last view. A tab change, refresh or remount within a still-open session reads updated records. Conflicting simultaneous scenarios for the same endpoint are not supported.
+- Chromium checks every wrapper's discovery and invalid scenario handling, mixed-domain mounts and independent removal, unchanged host fetch and production global, and integrity preloads. External images such as card logos are blocked in this test and can be absent offline. No live API or deployment has been verified.

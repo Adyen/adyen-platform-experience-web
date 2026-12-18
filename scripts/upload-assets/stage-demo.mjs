@@ -11,11 +11,13 @@ const digest = (algorithm, content) => createHash(algorithm).update(content).dig
 // Stage only the chunks referenced by this entry, not stale files or the demo build's partial CSS.
 const chunks = new Set(entry.match(/chunks\/[\w-]+\.js/g));
 if (!chunks.size) throw new Error('Missing demo chunks');
+// The entry embeds a JSON string. Verify each path/hash pair, not just the set of hashes.
+const manifest = entry.replaceAll('\\"', '"');
 mkdirSync(join(staging, 'demo/chunks'), { recursive: true });
 for (const chunk of chunks) {
     const path = join('demo', chunk);
     const bytes = readFileSync(join(source, path));
-    if (!entry.includes(digest('sha256', bytes))) throw new Error(`Demo chunk integrity mismatch: ${chunk}`);
+    if (!manifest.includes(`"${chunk}":"${digest('sha256', bytes)}"`)) throw new Error(`Demo chunk integrity mismatch: ${chunk}`);
     writeFileSync(join(staging, path), bytes);
 }
 

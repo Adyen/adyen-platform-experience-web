@@ -6,6 +6,7 @@ import { checkCashOut } from './demo-cdn/cashOut';
 import { checkDisputes } from './demo-cdn/disputes';
 import { checkPaymentLinks } from './demo-cdn/paymentLinks';
 import { checkPayouts } from './demo-cdn/payouts';
+import { mountPreview } from './demo-cdn/preview';
 import { checkReports } from './demo-cdn/reports';
 
 // Exercise the built modules without Storybook's service worker or any host-provided API responses.
@@ -17,6 +18,10 @@ async function checkDemo(page: Page, base: string, withProduction: boolean) {
     });
     page.on('request', request => {
         if (['fetch', 'xhr'].includes(request.resourceType())) errors.push(request.url());
+        if (!request.url().startsWith(base) && request.resourceType() !== 'image') errors.push(request.url());
+    });
+    page.on('requestfailed', request => {
+        if (request.url().startsWith(base)) errors.push(request.url());
     });
     await page.route('**/*', route => (route.request().url().startsWith(base) ? route.continue() : route.abort()));
     await page.route(base, route =>
@@ -36,9 +41,17 @@ async function checkDemo(page: Page, base: string, withProduction: boolean) {
         if (loadProduction) await import(productionUrl);
         const originalSdk = Reflect.get(window, 'AdyenPlatformExperienceWeb');
         if (Boolean(originalSdk) !== loadProduction) throw new Error('Unexpected production SDK global before demo import.');
-        if (originalSdk && 'DemoTransactionsOverview' in originalSdk) throw new Error('Production exports demos.');
-        const { DemoTransactionsOverview, DemoTransactionDetails, updateDemo } = await import(demoUrl);
-        for (const Component of [DemoTransactionsOverview, DemoTransactionDetails]) {
+        const demo = await import(demoUrl);
+        const { DemoTransactionsOverview, DemoTransactionDetails, updateDemo } = demo;
+        const wrappers = Object.keys(demo).filter(name => name.startsWith('Demo'));
+        if (originalSdk) {
+            const components = Object.keys(originalSdk).filter(name => !name.startsWith('AdyenPlatformExperience'));
+            if (components.length !== wrappers.length || components.some(name => !wrappers.includes(`Demo${name}`))) {
+                throw new Error(`Mismatched public SDK and demo exports: ${components} / ${wrappers}`);
+            }
+        }
+        for (const name of wrappers) {
+            const Component = demo[name];
             if (!Component.scenarios.some(({ id }: { id: string }) => id === 'default')) throw new Error('Missing default scenario');
             try {
                 new Component({ scenario: 'unknown' });
@@ -99,6 +112,15 @@ async function checkDemo(page: Page, base: string, withProduction: boolean) {
     await checkPaymentLinks(page);
     await checkDisputes(page);
     await checkCashOut(page);
+    const closeLink = await mountPreview(page, 'PaymentLinkDetails');
+    const closePayout = await mountPreview(page, 'PayoutDetails', '#details');
+    await expect(details).toContainText('900.00 EUR');
+    await expect(page.locator('#overview')).toContainText('REF-001');
+    await closePayout();
+    await page.getByRole('button', { name: 'Expire now' }).click();
+    await page.getByRole('button', { name: 'Expire link' }).click();
+    await expect(page.locator('#overview')).toContainText('Link has been deactivated');
+    await closeLink();
     const unchanged = await state.evaluate(({ originalFetch, originalSdk }) => {
         return (
             window.fetch === originalFetch &&
