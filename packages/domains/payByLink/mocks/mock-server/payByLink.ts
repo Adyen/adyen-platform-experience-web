@@ -155,7 +155,7 @@ export const paymentLinkCreationMockedResponses = {
                 }, 1500)
             ),
             http.post(
-                mockPayByLinkEndpoints.list,
+                mockPayByLinkEndpoints.create,
                 withDelay(() => {
                     return HttpResponse.json({
                         url: 'https://pay.adyen/links/12345',
@@ -257,7 +257,7 @@ export const paymentLinkCreationMockedResponses = {
     submitNetworkError: {
         handlers: [
             http.post(
-                mockPayByLinkEndpoints.list,
+                mockPayByLinkEndpoints.create,
                 withDelay(() => {
                     return HttpResponse.error();
                 })
@@ -267,7 +267,7 @@ export const paymentLinkCreationMockedResponses = {
     submitInvalidFields: {
         handlers: [
             http.post(
-                mockPayByLinkEndpoints.list,
+                mockPayByLinkEndpoints.create,
                 withDelay(() => {
                     return HttpResponse.json(PAY_BY_LINK_ERRORS.INVALID_FIELDS, { status: 422 });
                 })
@@ -492,9 +492,9 @@ export const payByLinkMocks = [
         })
     ),
 
-    // POST /paybylink/paymentLinks
+    // POST /paybylink/paymentLinks/{storeId}
     http.post(
-        mockPayByLinkEndpoints.list,
+        mockPayByLinkEndpoints.create,
         withDelay(() => {
             if (networkError) {
                 return HttpResponse.json({ error: 'Network error' }, { status: 500 });

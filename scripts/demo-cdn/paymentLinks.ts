@@ -1,0 +1,87 @@
+import { expect, type Page } from '@playwright/test';
+import { mountPreview } from './preview';
+
+async function createLink(page: Page) {
+    const field = (name: string) => page.getByTestId(`form-field-${name}`);
+    const select = async (name: string, option: string) => {
+        await field(name).getByRole('combobox').click();
+        await page.getByRole('option', { name: option }).click();
+    };
+    const fill = (name: string, value: string) => field(name).getByRole('textbox').fill(value);
+    const next = page.getByRole('button', { name: 'Continue', exact: true });
+    await select('store', 'NY001');
+    await expect(next.getByTestId('loading-indicator')).toBeHidden();
+    await next.click();
+    await page.getByRole('combobox', { name: 'Amount currency' }).click();
+    await page.getByRole('option', { name: 'EUR' }).click();
+    await field('amount.value').getByRole('spinbutton').fill('42');
+    await fill('reference', 'DEMO42');
+    await select('linkType', 'Open');
+    await fill('description', 'Demo order');
+    await next.click();
+    await fill('shopperReference', 'SHOP42');
+    await fill('shopperName.firstName', 'Sam');
+    await fill('shopperName.lastName', 'Example');
+    await fill('shopperEmail', 'sam@example.com');
+    await field('telephoneNumber').getByRole('combobox').click();
+    await page.getByRole('combobox', { name: 'Country selector dropdown' }).fill('colombia');
+    await page.getByRole('option', { name: 'Colombia +57' }).click();
+    await fill('telephoneNumber', '3002119220');
+    await select('countryCode', 'United States');
+    await fill('billingAddress.street', 'Example Street');
+    await fill('billingAddress.houseNumberOrName', '100');
+    await select('billingAddress.country', 'Mexico');
+    await fill('billingAddress.city', 'Monterrey');
+    await fill('billingAddress.postalCode', '050010');
+    await field('shopperLocale').getByRole('combobox').click();
+    await page.getByRole('combobox', { name: 'Language' }).fill('spa');
+    await page.getByRole('option', { name: 'Espa' }).click();
+    await next.click();
+    await page.locator('#details').getByRole('button', { name: 'Create payment link' }).click();
+    await expect(page.locator('#details')).toContainText('Payment link created');
+}
+
+export async function checkPaymentLinks(page: Page) {
+    const closeList = await mountPreview(page, 'PaymentLinksOverview');
+    const closeDetails = await mountPreview(page, 'PaymentLinkDetails', '#details');
+    const grid = page.getByRole('grid');
+    await expect(grid).toContainText('REF-001');
+    await expect(page.locator('#details')).toContainText('REF-001');
+    await page.getByRole('button', { name: 'Expire now' }).click();
+    await page.getByRole('button', { name: 'Expire link' }).click();
+    await expect(page.locator('#details')).toContainText('Link has been deactivated');
+    await closeDetails();
+    await page.getByRole('tab', { name: 'Inactive', exact: true }).click();
+    await expect(grid.getByRole('row').filter({ hasText: 'REF-001' })).toContainText('Expired');
+    const closeCreation = await mountPreview(page, 'PaymentLinkCreation', '#details');
+    await createLink(page);
+    await closeCreation();
+    await page.getByRole('tab', { name: 'Active', exact: true }).click();
+    await grid.getByText('DEMO42').click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('42.00 EUR');
+    await expect(dialog).toContainText('Demo order');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    const closeSettings = await mountPreview(page, 'PaymentLinkSettings', '#details');
+    const settings = page.locator('#details');
+    const brand = settings.getByRole('textbox', { name: 'Brand name' });
+    const save = settings.getByRole('button', { name: 'Save' });
+    await brand.fill('Demo Shop');
+    await save.click();
+    await expect(settings).toContainText('The changes have been saved successfully.');
+    await settings.getByRole('button', { name: 'Terms and conditions' }).click();
+    await settings.getByRole('textbox', { name: 'Your terms and conditions URL' }).fill('https://example.com/terms');
+    await settings.getByText('I confirm that these Terms').click();
+    await settings.getByRole('button', { name: 'Confirm requirements' }).click();
+    await save.click();
+    await expect(settings).toContainText('The changes have been saved successfully.');
+    await settings.getByRole('button', { name: 'Theme', exact: true }).click();
+    await expect(brand).toHaveValue('Demo Shop');
+    await closeSettings();
+    await closeList();
+    const closeReset = await mountPreview(page, 'PaymentLinksOverview');
+    await expect(grid).toContainText('REF-001');
+    await expect(grid).not.toContainText('DEMO42');
+    await closeReset();
+}

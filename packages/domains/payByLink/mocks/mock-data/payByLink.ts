@@ -1201,17 +1201,17 @@ export const PAYMENT_LINKS: IPaymentLinkDetails[] = [
     },
 ];
 
-export const getPaymentLinkItemsByStatusGroup = (status: IPaymentLinkStatusGroup): IPaymentLinkItem[] => {
+export const getPaymentLinkItemsByStatusGroup = (status: IPaymentLinkStatusGroup, links = PAYMENT_LINKS): IPaymentLinkItem[] => {
     let allPaymentLinks;
     switch (status) {
         case 'active':
-            allPaymentLinks = PAYMENT_LINKS.filter(link => ['active', 'paymentPending'].includes(link.linkInformation.status));
+            allPaymentLinks = links.filter(link => ['active', 'paymentPending'].includes(link.linkInformation.status));
             break;
         case 'inactive':
-            allPaymentLinks = PAYMENT_LINKS.filter(link => ['completed', 'expired'].includes(link.linkInformation.status));
+            allPaymentLinks = links.filter(link => ['completed', 'expired'].includes(link.linkInformation.status));
             break;
         default:
-            allPaymentLinks = PAYMENT_LINKS;
+            allPaymentLinks = links;
     }
 
     return allPaymentLinks.map(
@@ -1244,8 +1244,8 @@ export const getPaymentLinkDetails = (paymentLinkId: string, redacted?: boolean)
     };
 };
 
-export const expirePaymentLink = (paymentLinkId: string): void => {
-    const paymentLink = PAYMENT_LINKS.find(link => link.linkInformation.paymentLinkId === paymentLinkId);
+export const expirePaymentLink = (paymentLinkId: string, links = PAYMENT_LINKS): void => {
+    const paymentLink = links.find(link => link.linkInformation.paymentLinkId === paymentLinkId);
     if (!paymentLink) {
         throw Error('Payment link not found');
     }
