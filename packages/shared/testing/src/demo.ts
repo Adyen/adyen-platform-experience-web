@@ -5,7 +5,7 @@ export interface DemoScenario {
     label?: string;
     description?: string;
     create(core: Core): { mount(target: Element): void; remove(): void };
-    loadHandlers(): Promise<HttpHandler[]>;
+    loadHandlers(refresh: () => void): Promise<HttpHandler[]>;
 }
 
 export type DemoScenarios = { default: DemoScenario } & Record<string, DemoScenario>;

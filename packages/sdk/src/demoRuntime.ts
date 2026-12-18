@@ -56,10 +56,23 @@ function registerShadowHost(core: Core, target: Element) {
     };
 }
 
-// Track mounts, not just scenarios: removing one instance must not disable another's mocks.
-const active = new Map<object, DemoScenario['loadHandlers']>();
+// A loader owns one session for all mounted views of a journey. The last unmount discards its state.
+type Loader = DemoScenario['loadHandlers'];
+type Session = { views: Set<() => void>; handlers?: ReturnType<Loader> };
+const active = new Map<Loader, Session>();
 
-export const loadActiveHandlers = () => Promise.all(Array.from(new Set(active.values()), load => load()));
+function registerView(load: Loader, render: () => void) {
+    const session = active.get(load) ?? { views: new Set<() => void>() };
+    session.views.add(render);
+    active.set(load, session);
+    return () => {
+        session.views.delete(render);
+        if (!session.views.size) active.delete(load);
+    };
+}
+
+export const loadActiveHandlers = () =>
+    Promise.all(Array.from(active, ([load, session]) => (session.handlers ??= load(() => session.views.forEach(render => render())))));
 
 interface DemoInstance {
     mount(target: Element | string): this;
@@ -97,12 +110,12 @@ export function demoComponent(scenarios: DemoScenarios): DemoConstructor {
                     if (generation !== this.generation) return;
                     const component = this.scenario.create(core);
                     const unregister = registerShadowHost(core, element);
-                    active.set(this, this.scenario.loadHandlers);
+                    const release = registerView(this.scenario.loadHandlers, () => component.mount(element));
                     this.cleanup = () => {
                         try {
                             component.remove();
                         } finally {
-                            active.delete(this);
+                            release();
                             unregister?.();
                         }
                     };
@@ -115,6 +128,7 @@ export function demoComponent(scenarios: DemoScenarios): DemoConstructor {
                 });
             return this;
         }
+
         unmount() {
             // Invalidate a pending mount even when no component has been created yet.
             this.generation++;

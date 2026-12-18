@@ -85,7 +85,13 @@ it('serves common handlers, loads only mounted scenarios on demand and never fal
     expect(loadHandlers).toHaveBeenCalledOnce();
     a.unmount();
     expect((await demoFetch(`${api}/sample`)).ok).toBe(true);
+    expect(loadHandlers).toHaveBeenCalledOnce();
     b.unmount();
     expect((await demoFetch(`${api}/sample`)).status).toBe(501);
+    a.mount(document.body);
+    await vi.waitFor(() => expect(mount).toHaveBeenCalledTimes(3));
+    expect((await demoFetch(`${api}/sample`)).ok).toBe(true);
+    expect(loadHandlers).toHaveBeenCalledTimes(2);
+    a.unmount();
     expect(network).not.toHaveBeenCalled();
 });
