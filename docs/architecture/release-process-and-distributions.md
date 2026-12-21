@@ -7,6 +7,26 @@ Each Platform Experience Web SDK release produces two distributions from the sam
 | npm package | Install `@adyen/adyen-platform-experience-web` and import the SDK and stylesheet into the application. The package includes ES modules, CommonJS and TypeScript declarations. | `adyen-adyen-platform-experience-web-{version}.tgz` |
 | Adyen CDN bundle | Load the stylesheet and JavaScript entry directly from the CDN, without a bundler. In v2, the entry is an ES module that loads component code on demand. | `platform-components_cdn_{version}.tar.gz` |
 
+## Release workflow diagram
+
+Dotted arrows mark **PR merges** that start new runs. Solid arrows are reusable workflow calls within the same run.
+The diagram shows the workflows on `main` and `version/v1.x`. See [GitHub Actions](../github-actions.md#releases) for the exact triggers and manual tools.
+
+```mermaid
+flowchart TD
+    Prepare["prepare-release.yml"] -.->|Merge start PR into main| Bump["version-bump.yml"]
+    Bump -.->|Merge version PR into main| Tag["tag-and-release.yml"]
+    PrepareV1["prepare-v1-release.yml"] -.->|Merge version PR into version/v1.x| Tag
+    Tag -->|Mainline| Npm["npm-publish.yml"]
+    Tag -->|Stable mainline only| Assets["upload-assets-to-release-tag.yml"]
+    Tag -->|V1 version PR| V1["release-v1.yml"]
+    V1 --> Npm
+    Tag -->|Manual on version/v1.x only| Rollback["rollback-v1-release.yml"]
+```
+
+On `main`, npm publication and the stable-only shared asset update can run in parallel. The sync PR to `develop`
+depends on npm publication, not the asset update. The diagram ends at GitHub and npm; CDN deployment is a separate step.
+
 ## Releasing the current major
 
 1. **Prepare the release.** Merge changes into `develop` with changesets describing their impact. Run **Prepare Release** and choose stable or a prerelease channel (`alpha`, `beta`, `rc` or `next`). The workflow automatically opens a release PR targeting `main`. When promoting a prerelease to stable, the PR uses the prerelease already on `main` rather than the latest changes on `develop`.
@@ -16,7 +36,17 @@ Each Platform Experience Web SDK release produces two distributions from the sam
 5. **Generate and share the integrity hashes (stable releases only).** Once the JavaScript and CSS files are available on the CDN, manually run [Generate SRI Hashes](https://github.com/Adyen/adyen-platform-experience-web/actions/workflows/generate-integrity-hash.yml) with the release tag (for example, `v2.0.0`). Send the technical writer the version, both CDN URLs and their corresponding Subresource Integrity (SRI) hashes from the run summary for publication in the new version's documentation.
 6. **Sync `develop`.** Merge the follow-up PR from `main` to bring the released version, changelog and changeset updates back into `develop`.
 
-Maintenance releases for a previous major use a separate branch and npm tag so they do not move `latest`. See the [release channel strategy](../../RELEASE_CHANNEL_STRATEGY.md).
+## Releasing V1 maintenance patches
+
+Run **Prepare V1 release** on `version/v1.x`. If it opens a PR only to enter or exit prerelease mode, merge that PR and rerun preparation.
+Only merging the bot's **version PR** starts publication. After creating the GitHub release, the workflow waits for the `v1-release`
+environment gate, publishes to npm and verifies publication before updating the V1 shared asset from the archived build.
+It does not open a sync PR to `develop`.
+
+See the [release channel strategy](../../RELEASE_CHANNEL_STRATEGY.md) and [V1 channel mapping](../../config/release-v1.json).
+During the transition to V2, the [V1 publisher](https://github.com/Adyen/adyen-platform-experience-web/blob/version/v1.x/.github/workflows/npm-publish.yml)
+can also advance `latest` if it is absent or behind the new stable V1 version. It does not move `latest` back from V2.
+V1 rollback moves `latest` only if it already points to the same version as `v1-latest`.
 
 ## npm trusted publishing and provenance
 
@@ -37,4 +67,4 @@ The **versioned bundle** comes from `v{version}`. Keep the JavaScript entry, `ch
 
 The **shared assets** come from a GitHub release for the major version and environment. For v2, look for `platform-components-v2_cdn.tar.gz` on `v2-cdn-test` or `v2-cdn-live`. The test archive includes the browser bundle alongside the shared assets. The live archive contains only shared assets, so it does not replace the versioned bundle.
 
-Both npm and CDN integrations fetch runtime data from the CDN, including translations, datasets and domain configuration. Updating these files can affect integrations pinned to an older SDK version within the same major.
+Both npm and CDN integrations fetch [runtime data from the CDN](cdn-translations-datasets-and-domain-configuration.md), including translations, datasets and domain configuration. Updating these files can affect integrations pinned to an older SDK version within the same major.

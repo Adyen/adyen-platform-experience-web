@@ -27,68 +27,35 @@ changes to a PR. Branch filters match the **target** branch. Review events can s
 
 ## Releases
 
-Solid arrows are direct reusable workflow calls (`jobs.<job>.uses`) inside the same run. Dotted arrows require a
-**PR merge** and start a new run. Creating a PR is not enough to publish. The release workflow uses the definitions
-on the release branch, which can differ from `develop`.
+See the [release workflow diagram](architecture/release-process-and-distributions.md#release-workflow-diagram) and the
+instructions for [the current major](architecture/release-process-and-distributions.md#releasing-the-current-major)
+and [V1 maintenance](architecture/release-process-and-distributions.md#releasing-v1-maintenance-patches).
+GitHub runs the definitions on the release branch, which can differ from `develop`.
 
-```mermaid
-flowchart TD
-    Prepare["prepare-release.yml"] -.->|Merge start PR into main| Bump["version-bump.yml"]
-    Bump -.->|Merge version PR into main| Tag["tag-and-release.yml"]
-    PrepareV1["prepare-v1-release.yml"] -.->|Merge version PR into version/v1.x| Tag
-    Tag -->|Mainline| Npm["npm-publish.yml"]
-    Tag -->|Stable mainline only| Assets["upload-assets-to-release-tag.yml"]
-    Tag -->|V1 version PR| V1["release-v1.yml"]
-    V1 --> Npm
-    Tag -->|Manual on version/v1.x only| Rollback["rollback-v1-release.yml"]
-```
-
-### Mainline
-
-1. Manually run [Prepare Release](../.github/workflows/prepare-release.yml). It starts from `develop`, calculates the
-   proposed version with Changesets and opens a PR into `main`. A prerelease uses `pre-release/<channel>`; stable
-   uses `develop` or a promotion branch from `main` when exiting prerelease mode.
-2. Merge the PR with its `Start release v` or `Start pre-release v` title prefix. [Version Bump](../.github/workflows/version-bump.yml)
-   runs Changesets against `main` and opens or updates the version PR. It also supports manual dispatch.
-3. Merge a `changeset-release/*` or `bump/*` branch into `main`. [Create a tag and GitHub release](../.github/workflows/tag-and-release.yml)
-   validates the version, builds the package, creates `v<version>` and attaches the npm tarball and versioned CDN archive.
-   Manual dispatch on `main` starts here directly, **not** at release preparation.
-4. After the GitHub release, npm publication and the stable-only live CDN asset update can run in parallel.
-   Successful npm publication opens a sync PR back to `develop` without waiting for the CDN job.
-   The [V2.0.0-beta.2 run](https://github.com/Adyen/adyen-platform-experience-web/actions/runs/47089989605) shows npm and sync succeeding with the live update skipped.
-
-### V1 maintenance
-
-1. [Configure V1 Changesets](../.github/workflows/configure-v1-changesets.yml) is a manual bootstrap from `main`,
-   not a step for each release. If needed, it opens a PR to install release automation and set the Changesets base to `version/v1.x`.
-2. Run [Prepare V1 release](../.github/workflows/prepare-v1-release.yml) on `version/v1.x` with `stable`, `alpha`, `beta`, `rc` or `next`.
-   If it opens a PR only to enter or exit prerelease mode, merge it and rerun preparation. Otherwise it applies
-   Changesets and opens the version PR with the changelog and version changes.
-3. Merging the repository bot's `chore/v1-release-<version>` PR titled `chore(release): prepare v1...` into
-   `version/v1.x` routes through `tag-and-release.yml` to [Release V1](../.github/workflows/release-v1.yml).
-   It verifies the PR contents, version transition and previous tag, then creates a GitHub release with checksums and rollback assets.
-4. After the `v1-release` environment gate, `release-v1.yml` calls `npm-publish.yml`, verifies publication, then replaces
-   the V1 CDN asset itself using the archived build. It does **not** call `upload-assets-to-release-tag.yml` or sync to `develop`.
-
-### Publication and manual tools
-
-| Workflow | Purpose and constraints |
+| Workflow | Trigger and responsibility |
 | --- | --- |
-| [NPM publish package](../.github/workflows/npm-publish.yml) | Called only. Checks out the source SHA, validates the release line, version and npm tag, then verifies and publishes the caller's tarball with provenance. A V1 retry can reuse an existing package only if integrity and tag match. Stable V2 requires `v1-latest` to resolve to stable V1. |
-| [Upload assets to release tag](../.github/workflows/upload-assets-to-release-tag.yml) | Called for stable mainline or run manually with `test`/`live`, `v1`/`v2` and a full SHA or version tag. Validates the source, rebuilds and replaces the asset on `v<major>-cdn-<environment>`, then downloads and compares it. Prereleases are test-only. This is separate from attaching an archive to `v<version>`. |
-| [Generate SRI Hashes](../.github/workflows/generate-integrity-hash.yml) | Run manually with a stable `vX.Y.Z` to fetch the CDN entry JS and CSS and print SHA-384 integrity values and integration examples. Supports `workflow_call` but has no active caller here. |
+| [Prepare Release](../.github/workflows/prepare-release.yml) | Manual. Opens the initial release PR into `main`. |
+| [Version Bump](../.github/workflows/version-bump.yml) | Manual or triggered by merging a PR titled `Start release v...` or `Start pre-release v...` into `main`. Opens or updates the Changesets version PR. |
+| [Create a tag and GitHub release](../.github/workflows/tag-and-release.yml) | A merge from `changeset-release/*` or `bump/*` into `main`, or manual dispatch on `main`, starts mainline publication. On `version/v1.x` it routes version PRs to Release V1 and manual runs to rollback. |
+| [Prepare V1 release](../.github/workflows/prepare-v1-release.yml) | Manual on `version/v1.x`. Opens a prerelease state PR or a version PR. |
+| [Release V1](../.github/workflows/release-v1.yml) | Called for a merged same-repository bot PR from `chore/v1-release-<version>` titled `chore(release): prepare v1...`. Validates the changes and builds the release and rollback archives. |
+| [NPM publish package](../.github/workflows/npm-publish.yml) | Called by both release paths. Verifies the caller's tarball and publishes it with [npm provenance](architecture/release-process-and-distributions.md#npm-trusted-publishing-and-provenance). |
+| [Upload assets to release tag](../.github/workflows/upload-assets-to-release-tag.yml) | Called for stable mainline or dispatched manually with an environment, major and source SHA or tag. Replaces and verifies the [shared asset archive](architecture/release-process-and-distributions.md#which-assets-go-to-the-cdn) on GitHub, not the CDN itself. |
+| [Generate SRI Hashes](../.github/workflows/generate-integrity-hash.yml) | Manual. Reports integrity hashes for the deployed JS and CSS. Supports `workflow_call` but has no active caller here. |
+
+### V1 maintenance tools
+
+| Workflow | Trigger and responsibility |
+| --- | --- |
+| [Configure V1 Changesets](../.github/workflows/configure-v1-changesets.yml) | Manual on `main`. Opens a bootstrap PR to install V1 automation and configure the Changesets base branch if needed. |
 | [Rehearse V1 release](../.github/workflows/rehearse-v1-release.yml) | Manual on `version/v1.x`. Exercises prerelease and stable versioning, checks and builds. npm publication is a dry run; it requires confirmation of a manual npm tag rehearsal and **temporarily replaces the test CDN asset** before restoring it. |
 | [Verify V1 maintenance release tag](../.github/workflows/verify-v1-maintenance-tag.yml) | Manual on `main`. Checks that `v1-latest` points to the exact stable version on `version/v1.x`. Does not move tags. |
 | [Roll back V1 release](https://github.com/Adyen/adyen-platform-experience-web/blob/version/v1.x/.github/workflows/rollback-v1-release.yml) | On `version/v1.x`, manually dispatch [the release entry point](https://github.com/Adyen/adyen-platform-experience-web/blob/version/v1.x/.github/workflows/tag-and-release.yml) with the version to restore. It calls rollback to validate the existing release, restore npm tags and replace the CDN asset from the checksummed archive. The `develop` copy instead declares manual dispatch and expects npm tags to have been moved already. |
 
-See the [release channel strategy](../RELEASE_CHANNEL_STRATEGY.md) and [V1 channel mapping](../config/release-v1.json).
-One transition rule differs from the general strategy: the [V1 publisher](https://github.com/Adyen/adyen-platform-experience-web/blob/version/v1.x/.github/workflows/npm-publish.yml)
-can also advance `latest` when it is absent or behind the new stable V1 version. It does not move `latest` back from V2.
-V1 rollback moves `latest` only if it already points to the same version as `v1-latest`.
-
 ## Translations and scheduled work
 
 The two Smartling workflows are **separate manual runs**. Select `develop` for V2 or `version/v1.x` for V1.
+See [CDN runtime data](architecture/cdn-translations-datasets-and-domain-configuration.md#translations-and-datasets) for how the SDK loads the translated catalogs.
 
 | Workflow | What it does |
 | --- | --- |
