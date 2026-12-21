@@ -15,8 +15,22 @@ import { calculateOffers, calculateSelectedOffer } from '../mocks/mock-server/ut
 
 const config = { ...DYNAMIC_OFFER_CONFIG_LOAN, maxAmount: { currency: 'EUR', value: 5000000 } };
 
+function repayment(offer: IOffer, paid: number) {
+    const principal = Math.round(offer.grantAmount.value * paid);
+    const total = Math.round(offer.totalAmount.value * paid);
+    const fees = total - principal;
+    return {
+        repaymentPeriodLeft: paid === 1 ? 0 : offer.expectedRepaymentPeriodDays,
+        remainingGrantAmount: { ...offer.grantAmount, value: offer.grantAmount.value - principal },
+        remainingFeesAmount: { ...offer.feesAmount, value: offer.feesAmount.value - fees },
+        remainingTotalAmount: { ...offer.totalAmount, value: offer.totalAmount.value - total },
+        repaidGrantAmount: { ...offer.grantAmount, value: principal },
+        repaidFeesAmount: { ...offer.feesAmount, value: fees },
+        repaidTotalAmount: { ...offer.totalAmount, value: total },
+    };
+}
+
 function createGrant(offer: IOffer, paid: number, actions: IMissingActionType[]): IGrant {
-    const portion = (amount: IOffer['grantAmount'], fraction: number) => ({ ...amount, value: Math.round(amount.value * fraction) });
     const pending = !!actions.length;
     return {
         ...offer,
@@ -26,17 +40,14 @@ function createGrant(offer: IOffer, paid: number, actions: IMissingActionType[])
         missingActions: actions.map(type => ({ type })),
         offerExpiresAt: getDate(7),
         termEndsAt: getDate(offer.expectedRepaymentPeriodDays),
-        repaymentPeriodLeft: paid === 1 ? 0 : offer.expectedRepaymentPeriodDays,
-        remainingGrantAmount: portion(offer.grantAmount, 1 - paid),
-        remainingFeesAmount: portion(offer.feesAmount, 1 - paid),
-        remainingTotalAmount: portion(offer.totalAmount, 1 - paid),
-        repaidGrantAmount: portion(offer.grantAmount, paid),
-        repaidFeesAmount: portion(offer.feesAmount, paid),
-        repaidTotalAmount: portion(offer.totalAmount, paid),
+        ...repayment(offer, paid),
         transferInstruments: ACTIVE_LOAN.transferInstruments,
         unscheduledRepaymentAccounts: pending ? [] : [REPAYMENT_ACCOUNT_NL],
     };
 }
+
+export type RepaymentPart = 'half' | 'remaining';
+export type Repay = (id: string, part: RepaymentPart) => boolean;
 
 export function createCapitalHandlers(paid?: number) {
     const grants: IGrant[] = paid === undefined ? [] : [createGrant(calculateSelectedOffer('Loan', 2000000, 'EUR', 180)!, paid, [])];
@@ -52,7 +63,14 @@ export function createCapitalHandlers(paid?: number) {
             grant.unscheduledRepaymentAccounts = [REPAYMENT_ACCOUNT_NL];
         }
     };
-    return [
+    const repay: Repay = (id, part) => {
+        const grant = grants.find(item => item.id === id && item.status === 'Active');
+        if (!grant || part !== (grant.repaidTotalAmount.value === 0 ? 'half' : 'remaining')) return false;
+        Object.assign(grant, repayment(grant, part === 'half' ? 0.5 : 1));
+        if (part === 'remaining') grant.status = 'Repaid';
+        return true;
+    };
+    const handlers = [
         http.get(endpoints.capitalState, () => {
             const open = grants.filter(grant => grant.status !== 'Repaid');
             return HttpResponse.json({
@@ -93,4 +111,5 @@ export function createCapitalHandlers(paid?: number) {
             },
         }),
     ];
+    return { handlers, repay };
 }

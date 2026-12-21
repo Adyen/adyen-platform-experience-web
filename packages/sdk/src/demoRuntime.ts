@@ -67,11 +67,10 @@ function registerShadowHost(core: Core, target: Element) {
 
 // A loader owns one session for all mounted views of a journey. The last unmount discards its state.
 type Loader = DemoScenario['loadHandlers'];
-type Session = { views: Set<() => void>; handlers?: ReturnType<Loader> };
+type Session = { journey: object; views: Set<() => void>; handlers?: ReturnType<Loader> };
 const active = new Map<Loader, Session>();
 
-function registerView(load: Loader, render: () => void) {
-    const session = active.get(load) ?? { views: new Set<() => void>() };
+function registerView(load: Loader, session: Session, render: () => void) {
     session.views.add(render);
     active.set(load, session);
     return () => {
@@ -81,7 +80,12 @@ function registerView(load: Loader, render: () => void) {
 }
 
 export const loadActiveHandlers = () =>
-    Promise.all(Array.from(active, ([load, session]) => (session.handlers ??= load(() => session.views.forEach(render => render())))));
+    Promise.all(
+        Array.from(active, ([load, session]) => {
+            const refresh = () => session.views.forEach(render => render());
+            return (session.handlers ??= load(refresh, session.journey));
+        })
+    );
 
 interface DemoInstance {
     mount(target: Element | string): this;
@@ -117,9 +121,10 @@ export function demoComponent(scenarios: DemoScenarios): DemoConstructor {
                 .then(getSharedCore)
                 .then(core => {
                     if (generation !== this.generation) return;
-                    const component = this.scenario.create(core);
+                    const session = active.get(this.scenario.loadHandlers) ?? { journey: {}, views: new Set<() => void>() };
+                    const component = this.scenario.create(core, session.journey);
                     const unregister = registerShadowHost(core, element);
-                    const release = registerView(this.scenario.loadHandlers, () => component.mount(element));
+                    const release = registerView(this.scenario.loadHandlers, session, () => component.mount(element));
                     this.cleanup = () => {
                         try {
                             component.remove();

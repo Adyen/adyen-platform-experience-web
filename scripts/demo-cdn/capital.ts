@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { finishAnaCreditInformation, signTos } from '../../packages/domains/capital/fixtures/CapitalOverview/helpers/testActions';
+import { finishAnaCreditInformation } from '../../packages/domains/capital/fixtures/CapitalOverview/helpers/testActions';
 import { mountPreview } from './preview';
 
 async function applyForLoan(page: Page) {
@@ -20,6 +20,19 @@ export async function checkCapital(page: Page) {
     await closeOffer();
 
     const overview = page.locator('#overview');
+    const progress = await overview.evaluateHandle(target => {
+        const state: { events: unknown[]; repay?: (part: 'half' | 'remaining') => boolean } = { events: [] };
+        target.addEventListener('adyen-demo-capital-progress', event => {
+            if (!(event instanceof CustomEvent) || event.target !== target || event.bubbles) return;
+            const { repay: action, ...notice } = event.detail;
+            state.events.push({ ...notice, repay: typeof action });
+            if (action) state.repay = action;
+        });
+        return state;
+    });
+    const notices = () => progress.evaluate(state => state.events);
+    const terms = { step: 'terms', active: false, repay: 'undefined' };
+    const finished = [terms, { step: 'financing', active: true, repay: 'function' }];
     const button = (name: string) => page.getByRole('button', { name, exact: true });
     const sign = button('Sign terms of service');
     const submit = button('Submit information');
@@ -34,16 +47,34 @@ export async function checkCapital(page: Page) {
     await closeFinancing();
 
     const closeOverview = await applyForLoan(page);
-    await signTos(page);
-    await page.getByRole('alert', { name: 'Service agreement signed successfully' }).getByRole('button', { name: 'Close' }).click();
+    await sign.click();
+    // The signer is interactive before the document needed by Sign has loaded.
+    await expect(dialog.getByRole('heading').getByText('Capital User Terms')).toBeVisible();
+    await dialog.getByRole('combobox', { name: 'Signer' }).click();
+    await page.getByRole('option', { name: /John Dough/ }).click();
+    const consent = dialog.getByRole('checkbox', { name: /I have read and I accept/ });
+    await consent.press('Space');
+    await expect(consent).toBeChecked();
+    await button('Sign').press('Enter');
+    // The success toast can overlap Finish until it disappears.
     await button('Continue').click();
-    await button('Finish').click();
+    expect(await notices()).toEqual([]);
+    await button('Finish').press('Enter');
     await expect(button('Terms signed')).toBeVisible();
+    await expect.poll(notices).toEqual([terms]);
     await finishAnaCreditInformation(page);
     await expect(overview).toContainText('of \u20ac28,305.00 repaid');
+    expect(await notices()).toEqual(finished);
     await page.getByRole('button', { name: 'Send repayment' }).click();
     await expect(page.getByRole('dialog')).toContainText('Adyen N.V.');
     await page.keyboard.press('Escape');
+    expect(await progress.evaluate(state => state.repay?.('remaining'))).toBe(false);
+    expect(await progress.evaluate(state => state.repay?.('half'))).toBe(true);
+    await expect(overview).toContainText('14,152.50 of \u20ac28,305.00 repaid');
+    expect(await progress.evaluate(state => state.repay?.('half'))).toBe(false);
+    expect(await progress.evaluate(state => state.repay?.('remaining'))).toBe(true);
+    await expect(overview).toContainText('Fully repaid');
+    expect(await progress.evaluate(state => state.repay?.('remaining'))).toBe(false);
     await closeOverview();
 
     // A fresh application must not inherit the previous signature from KYC's query cache.
@@ -57,6 +88,7 @@ export async function checkCapital(page: Page) {
     await closeTerms();
 
     for (const [scenario, outcome] of [
+        ['active', '0.00 of \u20ac22,200.00 repaid'],
         ['halfRepaid', '11,100.00 of \u20ac22,200.00 repaid'],
         ['repaid', 'Fully repaid'],
         ['default', 'pre-qualified'],
@@ -65,4 +97,6 @@ export async function checkCapital(page: Page) {
         await expect(overview).toContainText(outcome);
         await close();
     }
+    expect(await notices()).toEqual(finished);
+    await progress.dispose();
 }

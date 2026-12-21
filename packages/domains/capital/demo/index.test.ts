@@ -1,6 +1,7 @@
 import { getResponse } from 'msw';
 import { expect, it, vi } from 'vitest';
 import { API_ENVIRONMENTS } from '@integration-components/core';
+import { createCapitalHandlers } from './handlers';
 import { capitalOverview } from './index';
 
 vi.mock('../publish/src', () => ({}));
@@ -53,4 +54,47 @@ it.each([2000000, 2550000])('activates the %i loan only after the required onboa
     const reset = await capitalOverview.default.loadHandlers(refresh);
     expect(await (await getResponse(reset, state))!.json()).toEqual(initial);
     expect((await (await getResponse(reset, onboarding))!.json()).legalEntityId).not.toBe(legalEntityId);
+});
+
+it('repays only the activated application, keeping its ID, selected term and fees in the closed grant', async () => {
+    const { handlers, repay } = createCapitalHandlers();
+    const api = API_ENVIRONMENTS.test;
+    const post = (url: string, body = {}) => getResponse(handlers, new Request(url, { method: 'POST', body: JSON.stringify(body) }));
+    const offer = await post(`${api}v2/capital/grantOffers/create`, { amount: 1200000, currency: 'EUR', selectedEstimatedRepaymentTermDays: 90 });
+    const { id } = await offer!.json();
+    const grants = `${api}v1/capital/grants`;
+    const read = async () => (await (await getResponse(handlers, new Request(grants)))!.json()).data[0];
+    const { termEndsAt } = await (await post(`${grants}/${id}`))!.json();
+    expect(repay(id, 'half')).toBe(false);
+    const config = await getResponse(handlers, new Request(`${api}v1/capital/onboardingConfiguration`));
+    const { legalEntityId } = await config!.json();
+    await post(`https://test.adyen.com/onboardingcomponents/api/v1/legalEntities/${legalEntityId}/termsOfService/accept`);
+    expect(repay('other', 'half')).toBe(false);
+    expect(repay(id, 'remaining')).toBe(false);
+    expect(repay(id, 'half')).toBe(true);
+    const terms = { id, termEndsAt, expectedRepaymentPeriodDays: 90, grantAmount: { value: 1200000 }, feesAmount: { value: 96000 } };
+    expect(await read()).toMatchObject({
+        ...terms,
+        status: 'Active',
+        repaidGrantAmount: { value: 600000 },
+        remainingGrantAmount: { value: 600000 },
+        repaidFeesAmount: { value: 48000 },
+        remainingFeesAmount: { value: 48000 },
+        repaidTotalAmount: { value: 648000 },
+        remainingTotalAmount: { value: 648000 },
+    });
+    expect(repay(id, 'half')).toBe(false);
+    expect(repay(id, 'remaining')).toBe(true);
+    expect(repay(id, 'remaining')).toBe(false);
+    expect(await read()).toMatchObject({
+        ...terms,
+        status: 'Repaid',
+        repaymentPeriodLeft: 0,
+        repaidGrantAmount: { value: 1200000 },
+        remainingGrantAmount: { value: 0 },
+        repaidFeesAmount: { value: 96000 },
+        remainingFeesAmount: { value: 0 },
+        repaidTotalAmount: { value: 1296000 },
+        remainingTotalAmount: { value: 0 },
+    });
 });
