@@ -114,10 +114,15 @@ export const PayoutsOverview = ({
             updateDetails({
                 selection: {
                     type: 'payout',
-                    data: { id: activeBalanceAccount?.id, balanceAccountDescription: activeBalanceAccount?.description || '', date: value.createdAt },
+                    data: {
+                        id: activeBalanceAccount?.id,
+                        balanceAccountDescription: activeBalanceAccount?.description || '',
+                        date: value.createdAt,
+                        currencyCode: value.payoutAmount.currency,
+                    },
                 },
                 modalSize: 'small',
-            }).callback({ balanceAccountId: activeBalanceAccount?.id || '', date: value.createdAt });
+            }).callback({ balanceAccountId: activeBalanceAccount?.id || '', date: value.createdAt, currencyCode: value.payoutAmount.currency });
         },
         [updateDetails, activeBalanceAccount?.id, activeBalanceAccount?.description]
     );

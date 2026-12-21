@@ -4,6 +4,7 @@ import type { PayoutDetailsCustomization } from '@integration-components/payouts
 export interface PayoutDetailsWithIdProps {
     id: string;
     date: string;
+    currencyCode?: string;
 }
 
 export type DetailsWithId = PayoutDetailsWithIdProps & {

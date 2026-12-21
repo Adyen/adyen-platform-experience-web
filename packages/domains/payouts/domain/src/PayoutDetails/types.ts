@@ -7,6 +7,7 @@ export type PayoutDetailsCustomization = DetailsDataCustomizationObject<PayoutDe
 export interface PayoutDetailsProps extends UIElementProps {
     id: string;
     date: string;
+    currencyCode?: string;
     onContactSupport?: () => void;
     dataCustomization?: {
         details?: PayoutDetailsCustomization;
