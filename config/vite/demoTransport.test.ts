@@ -14,8 +14,8 @@ const buildFixture = (plugin: Plugin, dependency: string, source = 'export const
             plugin,
             {
                 name: 'fixture',
-                resolveId: id => id,
-                load: id => (id === dependency ? source : `export const load = () => import(${JSON.stringify(dependency)});`),
+                resolveId: id => (id === 'fixture-dependency' ? dependency : id),
+                load: id => (id === dependency ? source : `export const load = () => import('fixture-dependency');`),
             },
         ],
         build: { write: false, lib: { entry: 'entry', formats: ['es'], fileName: 'fixture' } },

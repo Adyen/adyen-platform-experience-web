@@ -30,14 +30,17 @@ function getSharedCore() {
 }
 
 /** Apply theme and locale changes in order, including updates made before the first mount. */
-export function updateDemo(options: Pick<CoreOptions, 'themeMode' | 'customTheme' | 'locale'>): Promise<void> {
+export function updateDemo(options?: Pick<CoreOptions, 'themeMode' | 'customTheme' | 'locale'> | null): Promise<void> {
     const update = pendingUpdate.then(async () => {
-        const core = await getSharedCore();
-        await core.update({
+        if (!options) return;
+        const changes = {
             ...('themeMode' in options && { themeMode: options.themeMode }),
             ...('customTheme' in options && { customTheme: options.customTheme }),
             ...('locale' in options && { locale: options.locale }),
-        });
+        };
+        if (!Object.keys(changes).length) return;
+        const core = await getSharedCore();
+        await core.update(changes);
     });
     // A failed update rejects for its caller without blocking subsequent mounts or updates.
     pendingUpdate = update.catch(() => undefined);
@@ -55,9 +58,10 @@ function registerShadowHost(core: Core, target: Element) {
     if (!count) core.registerThemeRoot(host);
     shadowHosts.set(host, count + 1);
     return () => {
-        const remaining = shadowHosts.get(host)! - 1;
-        if (remaining) {
-            shadowHosts.set(host, remaining);
+        const current = shadowHosts.get(host);
+        if (!current) return;
+        if (current > 1) {
+            shadowHosts.set(host, current - 1);
         } else {
             shadowHosts.delete(host);
             core.unregisterThemeRoot(host);

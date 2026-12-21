@@ -17,8 +17,10 @@ export const demoTransport = (): Plugin => ({
     name: 'demo-transport',
     apply: 'build',
     enforce: 'pre',
-    transform(code, id) {
-        const path = normalizePath(id);
+    resolveId(source) {
+        return source === 'virtual:adyen-demo-fetch' ? demoFetchModule : null;
+    },
+    transform(code, path) {
         // The browser reuses the first registration of a custom element. Keep both
         // the demo KYC registrations and their Vue consumers separate from live ones.
         if (path.endsWith(embeddedActions)) {
@@ -54,7 +56,7 @@ export const demoTransport = (): Plugin => ({
 
         // Shadow fetch only inside Core's and KYC's HTTP modules. The handlers import Core themselves,
         // so loading them eagerly would introduce a cycle during module initialization.
-        const binding = `const fetch = async (...args) => (await import(${JSON.stringify(demoFetchModule)})).demoFetch(...args);`;
+        const binding = `const fetch = async (...args) => (await import('virtual:adyen-demo-fetch')).demoFetch(...args);`;
         return { code: `${binding}\n${code}`, map: null };
     },
     generateBundle(_, bundle) {
