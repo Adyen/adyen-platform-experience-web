@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import { computed, inject, onUnmounted, ref, watch, watchEffect } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { BentoAlert, BentoButtonActions, BentoModal, type BentoButtonActionsList } from '@adyen/bento-vue3';
 import CheckmarkIcon from '@adyen/ui-assets-icons-24/vue/checkmark-circle';
 import { getMissingActionsMetadata } from '@integration-components/capital/domain';
-import { type ThemeMode, useConfigContext, useCoreContext, useEventDispatcherContext } from '@integration-components/core/vue';
-import { COMPONENT_REF_KEY } from '@integration-components/core/vue/Context/constants';
+import { useConfigContext, useCoreContext, useEventDispatcherContext } from '@integration-components/core/vue';
 import type { IContractType, IMissingAction, IMissingActionType } from '@integration-components/types';
-import { THEME_MODE_ATTRIBUTE, THEME_ROOT_ATTRIBUTE } from '@integration-components/types/theme';
 import { EMPTY_OBJECT } from '@integration-components/utils';
 import { GRANT_ACTION_CONFIGS, sharedCapitalOverviewAnalyticsEventProperties } from '../../../../domain/src/CapitalOverview/constants';
 import { useActionsAlertTitles } from '../composables/useActionsAlertTitles';
@@ -23,13 +21,12 @@ const emit = defineEmits<{
 }>();
 
 const ANALYTICS_EVENT_DELAY_MS = 50;
-const { i18n, environment: coreEnvironment } = useCoreContext();
+const core = useCoreContext();
+const { i18n, environment: coreEnvironment } = core;
 const environment: string = coreEnvironment ? coreEnvironment : 'test';
 const config = useConfigContext();
 const userEvents = useEventDispatcherContext();
 const activeAction = ref<IMissingActionType>();
-const componentRef = inject(COMPONENT_REF_KEY, ref<HTMLElement | null>(null));
-const themeMode = ref<ThemeMode>('light');
 const completedActions = ref<IMissingActionType[]>([]);
 const loadedActions = ref(new Set<IMissingActionType>());
 const completedActionsWithoutDelay = new Set<IMissingActionType>();
@@ -178,22 +175,6 @@ const handleTermsOfServiceComplete = () => {
     });
 };
 
-// Core updates the theme root without re-rendering mounted components.
-watchEffect(onCleanup => {
-    if (!activeAction.value) return;
-
-    const root = componentRef.value?.closest(`[${THEME_ROOT_ATTRIBUTE}]`);
-    if (!root) return;
-
-    const syncTheme = () => {
-        themeMode.value = root.getAttribute(THEME_MODE_ATTRIBUTE) === 'dark' ? 'dark' : 'light';
-    };
-    syncTheme();
-    const observer = new MutationObserver(syncTheme);
-    observer.observe(root, { attributeFilter: [THEME_MODE_ATTRIBUTE] });
-    onCleanup(() => observer.disconnect());
-});
-
 watch(areActionsCompleted, isComplete => {
     if (isComplete) {
         emit('complete');
@@ -216,7 +197,7 @@ onUnmounted(() => {
             <adyen-business-financing
                 v-if="activeAction === 'AnaCredit'"
                 :locale.prop="i18n.locale"
-                :thememode.prop="themeMode"
+                :thememode.prop="core.themeMode"
                 :environment.prop="environment"
                 :fetchToken.prop="fetchToken"
                 :rootlegalentityid.prop="props.legalEntityId"
@@ -226,7 +207,7 @@ onUnmounted(() => {
             <adyen-terms-of-service-management
                 v-if="activeAction === 'signToS'"
                 :locale.prop="i18n.locale"
-                :thememode.prop="themeMode"
+                :thememode.prop="core.themeMode"
                 :environment.prop="environment"
                 :fetchToken.prop="fetchToken"
                 :rootlegalentityid.prop="props.legalEntityId"

@@ -1,6 +1,6 @@
 import type { AuthSession } from '../session/AuthSession';
 import type { AssetOptions } from '../Assets/Assets';
-import type { CoreOptions, CoreUpdateOptions } from '../types';
+import type { CoreOptions, CoreUpdateOptions, ThemeMode } from '../types';
 import type { I18n } from './Context/types';
 import type { GlobalAppearance } from '@integration-components/types';
 import type Localization from '../Localization';
@@ -37,6 +37,6 @@ export interface CoreInstance {
     getCdnDataset: <Fallback>(props: { name: string; extension?: string; subFolder?: string; fallback?: Fallback }) => Promise<Fallback>;
     getImageAsset: (props: AssetOptions) => string;
     update: (options: CoreUpdateOptions) => Promise<CoreInstance>;
-    registerThemeRoot: (root: Element) => void;
+    registerThemeRoot: (root: Element, onThemeMode?: (mode: ThemeMode) => void) => void;
     unregisterThemeRoot: (root: Element) => void;
 }

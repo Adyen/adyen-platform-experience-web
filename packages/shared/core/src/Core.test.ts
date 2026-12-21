@@ -169,6 +169,25 @@ describe('Core', () => {
         expect(getComputedStyle(secondRoot).getPropertyValue('--adyen-sdk-color-background-primary')).toBe('#f0f0f0');
     });
 
+    it('reports only applied theme modes to a mounted root until it unregisters', async () => {
+        const core = new Core({ locale: 'en-US', onSessionCreate: vi.fn(), themeMode: 'dark' });
+        const root = document.createElement('div');
+        const onThemeMode = vi.fn();
+
+        core.registerThemeRoot(root, onThemeMode);
+        expect(onThemeMode).toHaveBeenLastCalledWith('dark');
+
+        await expect(core.update({ themeMode: 'light', customTheme: { light: { primary: 'invalid' } } })).rejects.toThrow();
+        expect(onThemeMode).toHaveBeenCalledOnce();
+
+        await core.update({ themeMode: undefined });
+        expect(onThemeMode).toHaveBeenLastCalledWith('light');
+
+        core.unregisterThemeRoot(root);
+        await core.update({ themeMode: 'dark' });
+        expect(onThemeMode).toHaveBeenCalledTimes(2);
+    });
+
     it('only skips component updates for non-empty theme-only patches', async () => {
         const core = new Core({
             locale: 'en-US',

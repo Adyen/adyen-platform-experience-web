@@ -68,6 +68,8 @@ test.describe('Actions - Loan', () => {
         await expect(balanceSheetTotal).not.toHaveCSS('background-color', lightBackground);
         await updateStoryArgs(page, STORY_ID, { themeDark: false });
         await expect(balanceSheetTotal).toHaveCSS('background-color', lightBackground);
+        await updateStoryArgs(page, STORY_ID, { themeBackground: '#ffedde' });
+        await expect(balanceSheetTotal).toHaveCSS('background-color', 'rgb(255, 237, 222)');
         await expect(balanceSheetTotal).toHaveValue('100');
     });
 
@@ -108,6 +110,8 @@ test.describe('Actions - Loan', () => {
 
         await updateStoryArgs(page, STORY_ID, { themeDark: false });
         await expect(signer).not.toHaveCSS('color', darkText);
+        await updateStoryArgs(page, STORY_ID, { themePrimary: '#552288' });
+        await expect(page.getByRole('button', { name: 'Sign', exact: true })).toHaveCSS('background-color', 'rgb(85, 34, 136)');
         await expect(signer).toHaveValue('John Dough');
     });
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { provide, ref, onMounted } from 'vue';
+import { inject, provide, ref, onMounted } from 'vue';
 import type { CoreProviderProps } from './types';
-import { CORE_CONTEXT_KEY } from './constants';
+import { CORE_CONTEXT_KEY, THEME_MODE_KEY } from './constants';
 import { createCoreContextValue } from './createCoreContextValue';
 
 const props = withDefaults(defineProps<CoreProviderProps>(), {
@@ -9,7 +9,7 @@ const props = withDefaults(defineProps<CoreProviderProps>(), {
 });
 
 const ready = ref(false);
-const coreContextValue = createCoreContextValue(props);
+const coreContextValue = createCoreContextValue(props, inject(THEME_MODE_KEY, undefined));
 
 provide(CORE_CONTEXT_KEY, coreContextValue);
 

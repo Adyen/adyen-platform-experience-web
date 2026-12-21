@@ -22,7 +22,7 @@ const loadThemeGenerator = (): Promise<CreateThemeGenerator> =>
 export class ThemeManager {
     private readonly id = uuid();
     private mode: ThemeMode = 'light';
-    private readonly roots = new Set<Element>();
+    private readonly roots = new Map<Element, ((mode: ThemeMode) => void) | undefined>();
     private css?: string;
     private readonly styleElements = new Map<Document, HTMLStyleElement>();
     private applyRequests = 0;
@@ -42,7 +42,7 @@ export class ThemeManager {
         });
     }
 
-    public register(root: Element): void {
+    public register(root: Element, onThemeMode?: (mode: ThemeMode) => void): void {
         const currentOwner = root.getAttribute(THEME_ROOT_ATTRIBUTE);
         if (currentOwner && currentOwner !== this.id) {
             throw new Error(
@@ -50,7 +50,7 @@ export class ThemeManager {
             );
         }
 
-        this.roots.add(root);
+        this.roots.set(root, onThemeMode);
         this.ensureStyle(root.ownerDocument);
         this.applyToRoot(root);
     }
@@ -62,7 +62,7 @@ export class ThemeManager {
             root.removeAttribute(THEME_ROOT_ATTRIBUTE);
         }
 
-        if (!Array.from(this.roots).some(themeRoot => themeRoot.ownerDocument === root.ownerDocument)) {
+        if (!Array.from(this.roots.keys()).some(themeRoot => themeRoot.ownerDocument === root.ownerDocument)) {
             this.styleElements.get(root.ownerDocument)?.remove();
             this.styleElements.delete(root.ownerDocument);
         }
@@ -75,7 +75,7 @@ export class ThemeManager {
         this.mode = mode;
         this.css = css;
         this.replaceStyles(css);
-        this.roots.forEach(root => this.applyToRoot(root));
+        this.roots.forEach((_, root) => this.applyToRoot(root));
     }
 
     private applyToRoot(root: Element): void {
@@ -86,6 +86,8 @@ export class ThemeManager {
         } else {
             root.removeAttribute(THEME_MODE_ATTRIBUTE);
         }
+
+        this.roots.get(root)?.(this.mode);
     }
 
     private generateScopedCss(themeGenerator: ThemeGenerator, mode: ThemeMode, variables: ThemeVariables): string | undefined {
@@ -106,7 +108,7 @@ export class ThemeManager {
 
         if (!css) return;
 
-        new Set(Array.from(this.roots, root => root.ownerDocument)).forEach(ownerDocument => this.ensureStyle(ownerDocument));
+        new Set(Array.from(this.roots.keys(), root => root.ownerDocument)).forEach(ownerDocument => this.ensureStyle(ownerDocument));
     }
 
     private ensureStyle(ownerDocument: Document): void {

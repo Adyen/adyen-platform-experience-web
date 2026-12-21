@@ -8,7 +8,7 @@ import { SDK_BENTO_TRANSLATION_SOURCES, SDK_TRANSLATION_SOURCES } from '../../..
 import { SERVER_SIDE_INITIALIZATION_WARNING, shouldWarnAboutServerSideInitialization } from './runtime';
 import { ThemeManager } from './theme/ThemeManager';
 import { FALLBACK_ENV, getConfigFromCdn, getDatasetFromCdn, resolveEnvironment } from './utils';
-import type { CoreOptions, CoreUpdateOptions, CustomTheme, OnErrorHandler, ResolvedEnvironment } from './types';
+import type { CoreOptions, CoreUpdateOptions, CustomTheme, OnErrorHandler, ResolvedEnvironment, ThemeMode } from './types';
 import type { I18n } from './Localization/types';
 
 const isSameCustomTheme = (a: CustomTheme | undefined, b: CustomTheme | undefined): boolean =>
@@ -257,9 +257,10 @@ export class Core<CustomTranslations extends object = Record<never, never>> {
         }
     }
 
-    public registerThemeRoot(root: Element): void {
+    /** Keep the renderer in sync with the applied mode, including theme-only updates that skip component.update(). */
+    public registerThemeRoot(root: Element, onThemeMode?: (mode: ThemeMode) => void): void {
         this.applyInitialTheme();
-        this.themeManager.register(root);
+        this.themeManager.register(root, onThemeMode);
     }
 
     public unregisterThemeRoot(root: Element): void {
