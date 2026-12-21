@@ -10,12 +10,15 @@ export const demoTransport = (): Plugin => ({
     name: 'demo-transport',
     apply: 'build',
     enforce: 'pre',
+    resolveId(source) {
+        return source === 'virtual:adyen-demo-fetch' ? demoFetchModule : null;
+    },
     transform(code, id) {
-        if (normalizePath(id) !== httpModule) return null;
+        if (id !== httpModule) return null;
 
         // Shadow fetch only inside Core's HTTP module. The handlers import Core themselves,
         // so loading them eagerly would introduce a cycle during module initialization.
-        const binding = `const fetch = async (...args) => (await import(${JSON.stringify(demoFetchModule)})).demoFetch(...args);`;
+        const binding = `const fetch = async (...args) => (await import('virtual:adyen-demo-fetch')).demoFetch(...args);`;
         return { code: `${binding}\n${code}`, map: null };
     },
     generateBundle(_, bundle) {

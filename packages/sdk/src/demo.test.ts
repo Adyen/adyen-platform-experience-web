@@ -54,6 +54,23 @@ it('shares one Core, orders updates and cancels pending mounts on remount or rem
     expect(mount).toHaveBeenCalledTimes(2);
 });
 
+it('ignores missing and empty updates without refreshing mounted components', async () => {
+    const fixture = new Fixture().mount(document.body);
+    await vi.waitFor(() => expect(create).toHaveBeenCalledOnce());
+    const core = create.mock.calls[0]![0];
+    const component = { _id: 'preview', core, update: vi.fn(), unmount: vi.fn() };
+    core.registerComponent(component);
+    try {
+        await updateDemo();
+        await updateDemo(null);
+        await updateDemo({});
+        expect(component.update).not.toHaveBeenCalled();
+    } finally {
+        core.remove(component);
+        fixture.unmount();
+    }
+});
+
 it('keeps a shared shadow host themed until the last unmount and recovers from failed updates', async () => {
     const host = document.createElement('div');
     document.body.append(host);
@@ -65,7 +82,7 @@ it('keeps a shared shadow host themed until the last unmount and recovers from f
     const a = new Fixture().mount(first);
     const b = new Fixture().mount(second);
     await vi.waitFor(() => expect(host.getAttribute('data-adyen-pe-theme')).toBe('dark'));
-    a.unmount();
+    a.unmount().unmount();
     await updateDemo({ themeMode: 'light', customTheme: { light: { primary: '#0f766e' } } });
     expect(host.hasAttribute('data-adyen-pe-theme')).toBe(false);
     expect(getComputedStyle(host).getPropertyValue('--adyen-sdk-color-primary')).toBe('#0f766e');
@@ -85,7 +102,13 @@ it('serves common handlers, loads only mounted scenarios on demand and never fal
     expect(loadHandlers).toHaveBeenCalledOnce();
     a.unmount();
     expect((await demoFetch(`${api}/sample`)).ok).toBe(true);
+    expect(loadHandlers).toHaveBeenCalledOnce();
     b.unmount();
     expect((await demoFetch(`${api}/sample`)).status).toBe(501);
+    a.mount(document.body);
+    await vi.waitFor(() => expect(mount).toHaveBeenCalledTimes(3));
+    expect((await demoFetch(`${api}/sample`)).ok).toBe(true);
+    expect(loadHandlers).toHaveBeenCalledTimes(2);
+    a.unmount();
     expect(network).not.toHaveBeenCalled();
 });

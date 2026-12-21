@@ -21,14 +21,17 @@ function getSharedCore() {
 }
 
 /** Apply theme and locale changes in order, including updates made before the first mount. */
-export function updateDemo(options: Pick<CoreOptions, 'themeMode' | 'customTheme' | 'locale'>): Promise<void> {
+export function updateDemo(options?: Pick<CoreOptions, 'themeMode' | 'customTheme' | 'locale'> | null): Promise<void> {
     const update = pendingUpdate.then(async () => {
-        const core = await getSharedCore();
-        await core.update({
+        if (!options) return;
+        const changes = {
             ...('themeMode' in options && { themeMode: options.themeMode }),
             ...('customTheme' in options && { customTheme: options.customTheme }),
             ...('locale' in options && { locale: options.locale }),
-        });
+        };
+        if (!Object.keys(changes).length) return;
+        const core = await getSharedCore();
+        await core.update(changes);
     });
     // A failed update rejects for its caller without blocking subsequent mounts or updates.
     pendingUpdate = update.catch(() => undefined);
@@ -46,9 +49,10 @@ function registerShadowHost(core: Core, target: Element) {
     if (!count) core.registerThemeRoot(host);
     shadowHosts.set(host, count + 1);
     return () => {
-        const remaining = shadowHosts.get(host)! - 1;
-        if (remaining) {
-            shadowHosts.set(host, remaining);
+        const current = shadowHosts.get(host);
+        if (!current) return;
+        if (current > 1) {
+            shadowHosts.set(host, current - 1);
         } else {
             shadowHosts.delete(host);
             core.unregisterThemeRoot(host);
@@ -56,10 +60,27 @@ function registerShadowHost(core: Core, target: Element) {
     };
 }
 
-// Track mounts, not just scenarios: removing one instance must not disable another's mocks.
-const active = new Map<object, DemoScenario['loadHandlers']>();
+// A loader owns one session for all mounted views of a journey. The last unmount discards its state.
+type Loader = DemoScenario['loadHandlers'];
+type Session = { journey: object; views: Set<() => void>; handlers?: ReturnType<Loader> };
+const active = new Map<Loader, Session>();
 
-export const loadActiveHandlers = () => Promise.all(Array.from(new Set(active.values()), load => load()));
+function registerView(load: Loader, session: Session, render: () => void) {
+    session.views.add(render);
+    active.set(load, session);
+    return () => {
+        session.views.delete(render);
+        if (!session.views.size) active.delete(load);
+    };
+}
+
+export const loadActiveHandlers = () =>
+    Promise.all(
+        Array.from(active, ([load, session]) => {
+            const refresh = () => session.views.forEach(render => render());
+            return (session.handlers ??= load(refresh, session.journey));
+        })
+    );
 
 interface DemoInstance {
     mount(target: Element | string): this;
@@ -95,14 +116,15 @@ export function demoComponent(scenarios: DemoScenarios): DemoConstructor {
                 .then(getSharedCore)
                 .then(core => {
                     if (generation !== this.generation) return;
-                    const component = this.scenario.create(core);
+                    const session = active.get(this.scenario.loadHandlers) ?? { journey: {}, views: new Set<() => void>() };
+                    const component = this.scenario.create(core, session.journey);
                     const unregister = registerShadowHost(core, element);
-                    active.set(this, this.scenario.loadHandlers);
+                    const release = registerView(this.scenario.loadHandlers, session, () => component.mount(element));
                     this.cleanup = () => {
                         try {
                             component.remove();
                         } finally {
-                            active.delete(this);
+                            release();
                             unregister?.();
                         }
                     };
@@ -115,6 +137,7 @@ export function demoComponent(scenarios: DemoScenarios): DemoConstructor {
                 });
             return this;
         }
+
         unmount() {
             // Invalidate a pending mount even when no component has been created yet.
             this.generation++;

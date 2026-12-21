@@ -4,8 +4,9 @@ import type { HttpHandler } from 'msw';
 export interface DemoScenario {
     label?: string;
     description?: string;
-    create(core: Core): { mount(target: Element): void; remove(): void };
-    loadHandlers(): Promise<HttpHandler[]>;
+    /** The optional identity is shared by a loader and its mounted views until the last unmount. */
+    create(core: Core, journey?: object): { mount(target: Element): void; remove(): void };
+    loadHandlers(refresh: () => void, journey?: object): Promise<HttpHandler[]>;
 }
 
 export type DemoScenarios = { default: DemoScenario } & Record<string, DemoScenario>;
