@@ -15,7 +15,7 @@ on:
         types: [submitted]
 
 concurrency:
-    group: changed-typescript-coverage-${{ github.event.pull_request.number }}-${{ github.event_name }}
+    group: changed-typescript-coverage-${{ github.event.pull_request.number }}-${{ github.event.review.state || github.event_name }}
     cancel-in-progress: true
 
 permissions:
@@ -23,11 +23,15 @@ permissions:
 
 jobs:
     unit-tests:
-        name: Unit tests
+        # Skipped reviews must not report under the required PR check names.
+        name: >-
+            Unit tests${{ github.event_name == 'pull_request_review' &&
+                (github.event.review.state != 'approved' || github.event.pull_request.user.login != 'github-actions[bot]') && ' (review skipped)' || '' }}
         if: |
             github.event_name == 'pull_request' ||
             (github.event_name == 'pull_request_review' &&
              github.event.review.state == 'approved' &&
+             github.event.pull_request.user.login == 'github-actions[bot]' &&
              (github.event.pull_request.base.ref == 'main' ||
               github.event.pull_request.base.ref == 'develop' ||
               startsWith(github.event.pull_request.base.ref, 'group/')))
@@ -37,8 +41,7 @@ jobs:
             coverage_artifact: ${{ steps.unit-coverage-artifact.outcome == 'success' }}
         env:
             COVERAGE_ENABLED: >-
-                ${{ github.event_name == 'pull_request' &&
-                    github.event.pull_request.head.repo.full_name == github.repository &&
+                ${{ github.event.pull_request.head.repo.full_name == github.repository &&
                     (github.event.pull_request.base.ref == 'develop' ||
                      startsWith(github.event.pull_request.base.ref, 'group/')) }}
         steps:
@@ -85,15 +88,14 @@ jobs:
                   retention-days: 1
 
     changed-typescript-coverage:
-        name: Unit-test coverage for changed code
+        name: >-
+            Unit-test coverage for changed code${{ github.event_name == 'pull_request_review' &&
+                (github.event.review.state != 'approved' || github.event.pull_request.user.login != 'github-actions[bot]') && ' (review skipped)' || '' }}
         needs: unit-tests
-        if: >-
-            github.event_name == 'pull_request' &&
-            github.event.pull_request.head.repo.full_name == github.repository &&
-            (github.event.pull_request.base.ref == 'develop' ||
-             startsWith(github.event.pull_request.base.ref, 'group/')) &&
-            needs.unit-tests.outputs.coverage_artifact == 'true'
+        if: needs.unit-tests.outputs.coverage_artifact == 'true'
         runs-on: ubuntu-latest
+        outputs:
+            comment_artifact: ${{ steps.coverage-comment-artifact.outcome == 'success' }}
         steps:
             - name: Checkout PR head
               uses: actions/checkout@v4.2.2
@@ -116,15 +118,19 @@ jobs:
             - name: Test changed coverage checker
               run: node --test scripts/check-changed-coverage/check.test.mjs
 
-            # Only the changed-lines result is non-blocking during the pilot.
-            - name: Report unit-test coverage of changed code
-              continue-on-error: true
+            - name: Check unit-test coverage of changed code
+              id: changed-coverage
               env:
                   BASE_SHA: ${{ github.event.pull_request.base.sha }}
                   HEAD_SHA: ${{ github.event.pull_request.head.sha }}
               run: node scripts/check-changed-coverage/check.mjs "$BASE_SHA" "$HEAD_SHA"
 
             - name: Upload PR coverage comment
+              id: coverage-comment-artifact
+              if: >-
+                  !cancelled() &&
+                  (steps.changed-coverage.outcome == 'success' ||
+                   (steps.changed-coverage.outcome == 'failure' && hashFiles('coverage-unit/pr-comment.md') != ''))
               uses: actions/upload-artifact@v4
               with:
                   name: changed-typescript-coverage-comment
@@ -135,7 +141,11 @@ jobs:
     coverage-comment:
         name: Post unit-test coverage for changed code
         needs: changed-typescript-coverage
-        if: needs.changed-typescript-coverage.result == 'success'
+        if: >-
+            !cancelled() &&
+            (needs.changed-typescript-coverage.result == 'success' ||
+             needs.changed-typescript-coverage.result == 'failure') &&
+            needs.changed-typescript-coverage.outputs.comment_artifact == 'true'
         runs-on: ubuntu-latest
         permissions:
             actions: read

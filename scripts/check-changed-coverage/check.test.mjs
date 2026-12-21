@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { analyzeChangedCoverage, readChangedDiff } from './check.mjs';
+import { analyzeChangedCoverage, readChangedDiff, renderComment } from './check.mjs';
 
 const source = 'packages/domains/example/domain/src/Feature/rule.ts';
 const patch = (file, count) => `diff --git a/${file} b/${file}\n--- /dev/null\n+++ b/${file}\n@@ -0,0 +1,${count} @@\n${'+line\n'.repeat(count)}`;
@@ -46,6 +46,19 @@ test('ignores Vue, test, excluded, and out-of-scope files', () => {
     );
     const diff = [...files, 'packages/shared/types/src/api.ts', 'scripts/helper.ts'].map(file => patch(file, 1)).join('');
     assert.deepEqual(analyzeChangedCoverage(diff, ''), analyzeChangedCoverage('', ''));
+});
+
+test('renders blocking PR comments for passing, failing, and missing-report results', () => {
+    const failing = renderComment(check(20, 15));
+    assert.match(failing, /❌ \*\*75\.00%\*\*, below the 80% target: 5 uncovered lines\./);
+    assert.match(failing, /PRs below 80% are blocked\./);
+    assert.doesNotMatch(failing, /pilot/i);
+
+    const missing = renderComment(analyzeChangedCoverage(patch(source, 3), ''));
+    assert.match(missing, /❌ 1 changed file missing from the unit coverage report\./);
+
+    const passing = renderComment(check(20, 16));
+    assert.match(passing, /✅ \*\*80\.00%\*\* \(target: 80%\)\./);
 });
 
 test('a writable PATH entry cannot replace the Git executable used for the diff', () => {
