@@ -35,6 +35,8 @@ async function checkDemo(page: Page, base: string, withProduction: boolean) {
     expect(await page.evaluate(() => document.styleSheets[0]?.cssRules.length)).toBeGreaterThan(0);
 
     const state = await page.evaluateHandle(async loadProduction => {
+        // HTTP previews outside localhost lack randomUUID. Exercise the SDK fallback in the standalone run.
+        if (!loadProduction) Object.defineProperty(crypto, 'randomUUID', { value: undefined });
         const originalFetch = window.fetch;
         const productionUrl = '/adyen-platform-experience-web.js';
         const demoUrl = '/demo/adyen-platform-experience-web-demo.js';

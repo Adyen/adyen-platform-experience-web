@@ -13,6 +13,15 @@ const kycEntry = (tag: string) => `/@adyen/kyc-components/dist/${tag}.js`;
 const demoDependency =
     /(?:^|\/)(?:mocks|fixtures|msw|@mswjs|packages\/shared\/testing|packages\/domains\/[^/]+\/demo)(?:\/|$)|\/packages\/sdk\/src\/demo/;
 
+export function rewriteKycTags(code: string) {
+    for (const tag of kycTags) {
+        const opening = new RegExp(`<${tag}(?=[\\s/>])`, 'g');
+        if (!opening.test(code)) throw new Error(`Missing Capital KYC element: ${tag}`);
+        code = code.replace(opening, `<${demoTag(tag)}`).replace(new RegExp(`</${tag}(?=\\s*>)`, 'g'), `</${demoTag(tag)}`);
+    }
+    return code;
+}
+
 export const demoTransport = (): Plugin => ({
     name: 'demo-transport',
     apply: 'build',
@@ -23,13 +32,7 @@ export const demoTransport = (): Plugin => ({
     transform(code, path) {
         // The browser reuses the first registration of a custom element. Keep both
         // the demo KYC registrations and their Vue consumers separate from live ones.
-        if (path.endsWith(embeddedActions)) {
-            for (const tag of kycTags) {
-                if (!code.includes(`<${tag}`)) this.error(`Missing Capital KYC element: ${tag}`);
-                code = code.replaceAll(`<${tag}`, `<${demoTag(tag)}`);
-            }
-            return code;
-        }
+        if (path.endsWith(embeddedActions)) return rewriteKycTags(code);
         const tag = kycTags.find(name => path.endsWith(kycEntry(name)));
         if (tag) {
             const registration = new RegExp(`(registerEmbed\\(\\w+, )"${tag}"`);

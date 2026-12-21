@@ -3,7 +3,7 @@
  */
 import { build, type Plugin } from 'vite';
 import { expect, test } from 'vitest';
-import { demoTransport, rejectDemoDependencies } from './demoTransport';
+import { demoTransport, rejectDemoDependencies, rewriteKycTags } from './demoTransport';
 
 // Exercise Rollup's actual module graph, including dependencies behind a lazy import.
 const buildFixture = (plugin: Plugin, dependency: string, source = 'export const value = 1;') =>
@@ -33,6 +33,13 @@ test.each([
 
 test('fails the demo build if the HTTP module no longer loads the local transport', async () => {
     await expect(buildFixture(demoTransport(), '/repo/other-http.js')).rejects.toThrow('missing its local HTTP transport');
+});
+
+test('rewrites paired and self-closing KYC elements without renaming other tags', () => {
+    const template = `<adyen-business-financing :locale="locale"></adyen-business-financing>
+        <adyen-terms-of-service-management/><adyen-business-financing-help/>`;
+    expect(rewriteKycTags(template)).toBe(`<adyen-demo-business-financing :locale="locale"></adyen-demo-business-financing>
+        <adyen-demo-terms-of-service-management/><adyen-business-financing-help/>`);
 });
 
 test('rejects a KYC transport that bypasses the demo fetch binding', async () => {

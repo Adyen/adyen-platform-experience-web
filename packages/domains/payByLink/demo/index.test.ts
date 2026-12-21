@@ -36,6 +36,19 @@ it('lists the created open link in its store, then moves it to inactive and rese
     expect((await (await session())(list)).data).toEqual([]);
 });
 
+it.each([
+    { linkValidity: undefined, hours: 7 * 24 },
+    { linkValidity: { quantity: 5 }, hours: 5 * 24 },
+    { linkValidity: { durationUnit: 'hour' }, hours: 7 },
+])('defaults only missing validity fields for $linkValidity', async ({ linkValidity, hours }) => {
+    const request = await session();
+    const { updatedAt, expiresAt } = await request(
+        'paymentLinks/STORE_NY_001',
+        JSON.stringify({ amount: { currency: 'EUR', value: 4200 }, reference: 'REF-VALIDITY', linkValidity })
+    );
+    expect(Date.parse(expiresAt) - Date.parse(updatedAt)).toBe(hours * 3600000);
+});
+
 it('keeps terms and theme changes per store and drops them with the session', async () => {
     const request = await session();
     const settings = { termsOfServiceUrl: 'https://example.com/terms' };

@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import type { ICapitalState, ICreateOfferRequest, IGrant, IMissingActionType, IOffer } from '@integration-components/types';
 import { BALANCE_ACCOUNTS, getDate } from '@integration-components/testing/fixtures';
+import { uuid } from '@integration-components/utils';
 import { createOnboardingMocks } from '../mocks/mock-server/onboarding';
 import { LEGAL_ENTITY } from '../mocks/mock-data/onboarding';
 import { CAPITAL_ENDPOINTS as endpoints } from '../mocks/endpoints';
@@ -53,7 +54,7 @@ export function createCapitalHandlers(paid?: number) {
     const grants: IGrant[] = paid === undefined ? [] : [createGrant(calculateSelectedOffer('Loan', 2000000, 'EUR', 180)!, paid, [])];
     const offers = new Map<string, IOffer>();
     // KYC caches entity data by ID across mounts. Each journey needs its own identity.
-    const legalEntityId = `demo-${crypto.randomUUID()}`;
+    const legalEntityId = `demo-${uuid()}`;
     const complete = (type: IMissingActionType) => {
         const grant = grants.find(item => item.status === 'Pending');
         if (!grant) return;

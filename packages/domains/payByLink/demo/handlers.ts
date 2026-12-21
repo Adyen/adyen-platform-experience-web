@@ -60,7 +60,7 @@ export function createPaymentLinksHandlers() {
             if (!STORES.some(store => store.storeId === storeCode)) return notFound();
             const body = (await request.json()) as IPaymentLinkCreateRequest;
             const { amount, reference, description, linkType, shopperEmail, shopperReference, telephoneNumber, countryCode } = body;
-            const { durationUnit, quantity } = body.linkValidity ?? { durationUnit: 'day', quantity: 7 };
+            const { durationUnit = 'day', quantity = 7 } = body.linkValidity ?? {};
             const now = new Date();
             const creationDate = now.toISOString();
             const expirationDate = new Date(now.getTime() + minutes[durationUnit] * quantity * 60000).toISOString();
