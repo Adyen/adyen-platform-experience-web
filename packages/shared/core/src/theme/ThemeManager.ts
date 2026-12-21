@@ -1,7 +1,10 @@
-import type { CustomTheme, ThemeMode, ThemeVariables } from '../types';
+import type { CustomTheme, OnThemeMode, ThemeMode, ThemeVariables } from '../types';
 import type { ThemeGenerator } from '@adyen/adyen-shared-web';
 import { THEME_MODE_ATTRIBUTE, THEME_ROOT_ATTRIBUTE } from '@integration-components/types/theme';
-import { ALREADY_RESOLVED_PROMISE, uuid } from '@integration-components/utils';
+import { uuid } from '@integration-components/utils';
+
+const NO_ERROR = Symbol('noError');
+type ThemeApplyResult = { callbackError: unknown } | undefined;
 
 const hasVariables = (variables: ThemeVariables | undefined): variables is ThemeVariables =>
     !!variables && Object.values(variables).some(value => value !== undefined);
@@ -22,27 +25,23 @@ const loadThemeGenerator = (): Promise<CreateThemeGenerator> =>
 export class ThemeManager {
     private readonly id = uuid();
     private mode: ThemeMode = 'light';
-    private readonly roots = new Map<Element, ((mode: ThemeMode) => void) | undefined>();
+    private readonly roots = new Map<Element, OnThemeMode | undefined>();
     private css?: string;
     private readonly styleElements = new Map<Document, HTMLStyleElement>();
     private applyRequests = 0;
     private committedApplyRequest = 0;
 
-    public apply(mode: ThemeMode = 'light', customTheme?: CustomTheme): Promise<void> {
+    public async apply(mode: ThemeMode = 'light', customTheme?: CustomTheme): Promise<ThemeApplyResult> {
         const applyRequest = ++this.applyRequests;
         const variables = customTheme?.[mode];
 
-        if (!hasVariables(variables)) {
-            this.commit(applyRequest, mode, undefined);
-            return ALREADY_RESOLVED_PROMISE;
-        }
+        if (!hasVariables(variables)) return this.commit(applyRequest, mode, undefined);
 
-        return loadThemeGenerator().then(createThemeGenerator => {
-            this.commit(applyRequest, mode, this.generateScopedCss(createThemeGenerator(), mode, variables));
-        });
+        const createThemeGenerator = await loadThemeGenerator();
+        return this.commit(applyRequest, mode, this.generateScopedCss(createThemeGenerator(), mode, variables));
     }
 
-    public register(root: Element, onThemeMode?: (mode: ThemeMode) => void): void {
+    public register(root: Element, onThemeMode?: OnThemeMode): void {
         const currentOwner = root.getAttribute(THEME_ROOT_ATTRIBUTE);
         if (currentOwner && currentOwner !== this.id) {
             throw new Error(
@@ -53,6 +52,12 @@ export class ThemeManager {
         this.roots.set(root, onThemeMode);
         this.ensureStyle(root.ownerDocument);
         this.applyToRoot(root);
+        try {
+            onThemeMode?.(this.mode);
+        } catch (error) {
+            this.unregister(root);
+            throw error;
+        }
     }
 
     public unregister(root: Element): void {
@@ -68,14 +73,25 @@ export class ThemeManager {
         }
     }
 
-    private commit(applyRequest: number, mode: ThemeMode, css: string | undefined): void {
+    private commit(applyRequest: number, mode: ThemeMode, css: string | undefined): ThemeApplyResult {
         if (applyRequest < this.committedApplyRequest) return;
 
         this.committedApplyRequest = applyRequest;
         this.mode = mode;
         this.css = css;
         this.replaceStyles(css);
-        this.roots.forEach((_, root) => this.applyToRoot(root));
+
+        let firstError: unknown = NO_ERROR;
+        for (const [root, onThemeMode] of this.roots) {
+            this.applyToRoot(root);
+            try {
+                onThemeMode?.(mode);
+            } catch (error) {
+                if (firstError === NO_ERROR) firstError = error;
+            }
+        }
+
+        if (firstError !== NO_ERROR) return { callbackError: firstError };
     }
 
     private applyToRoot(root: Element): void {
@@ -86,8 +102,6 @@ export class ThemeManager {
         } else {
             root.removeAttribute(THEME_MODE_ATTRIBUTE);
         }
-
-        this.roots.get(root)?.(this.mode);
     }
 
     private generateScopedCss(themeGenerator: ThemeGenerator, mode: ThemeMode, variables: ThemeVariables): string | undefined {

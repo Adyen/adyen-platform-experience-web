@@ -188,6 +188,43 @@ describe('Core', () => {
         expect(onThemeMode).toHaveBeenCalledTimes(2);
     });
 
+    it.each([
+        { theme: 'default', customTheme: undefined, firstError: new Error('First renderer failed') },
+        { theme: 'custom', customTheme: { dark: { primary: '#84adff' } }, firstError: undefined },
+    ])('applies the $theme theme to every root before rejecting with the first callback error', async ({ customTheme, firstError }) => {
+        const core = new Core({ locale: 'en-US', onSessionCreate: vi.fn(), themeMode: 'light' });
+        const lastRoot = document.createElement('div');
+        const onThemeMode = vi.fn();
+        core.registerThemeRoot(document.createElement('div'), mode => {
+            if (mode === 'dark') throw firstError;
+        });
+        core.registerThemeRoot(document.createElement('div'), mode => {
+            if (mode === 'dark') throw new Error('Second renderer failed');
+        });
+        core.registerThemeRoot(lastRoot, onThemeMode);
+
+        await expect(core.update({ themeMode: 'dark', customTheme })).rejects.toBe(firstError);
+        expect(onThemeMode).toHaveBeenLastCalledWith('dark');
+        expect(lastRoot.getAttribute('data-adyen-pe-theme')).toBe('dark');
+        expect(core.options.themeMode).toBe('dark');
+        expect(core.options.customTheme).toBe(customTheme);
+
+        await core.update({ themeMode: 'light' });
+        expect(onThemeMode).toHaveBeenLastCalledWith('light');
+        expect(lastRoot.hasAttribute('data-adyen-pe-theme')).toBe(false);
+    });
+
+    it('releases a theme root if its initial callback throws', () => {
+        const core = new Core({ locale: 'en-US', onSessionCreate: vi.fn() });
+        const root = document.createElement('div');
+        const onThemeMode = () => {
+            throw new Error('Cannot mount renderer');
+        };
+
+        expect(() => core.registerThemeRoot(root, onThemeMode)).toThrow('Cannot mount renderer');
+        expect(root.hasAttribute('data-adyen-pe-theme-root')).toBe(false);
+    });
+
     it('only skips component updates for non-empty theme-only patches', async () => {
         const core = new Core({
             locale: 'en-US',
