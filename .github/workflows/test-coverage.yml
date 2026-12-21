@@ -15,7 +15,7 @@ on:
         types: [submitted]
 
 concurrency:
-    group: changed-typescript-coverage-${{ github.event.pull_request.number }}-${{ github.event_name }}
+    group: changed-typescript-coverage-${{ github.event.pull_request.number }}-${{ github.event.review.state || github.event_name }}
     cancel-in-progress: true
 
 permissions:
@@ -23,27 +23,25 @@ permissions:
 
 jobs:
     unit-tests:
-        name: Unit tests
+        # Skipped reviews must not report under the required PR check names.
+        name: >-
+            Unit tests${{ github.event_name == 'pull_request_review' &&
+                (github.event.review.state != 'approved' || github.event.pull_request.user.login != 'github-actions[bot]') && ' (review skipped)' || '' }}
         if: |
             github.event_name == 'pull_request' ||
             (github.event_name == 'pull_request_review' &&
              github.event.review.state == 'approved' &&
+             github.event.pull_request.user.login == 'github-actions[bot]' &&
              (github.event.pull_request.base.ref == 'main' ||
               github.event.pull_request.base.ref == 'develop' ||
               startsWith(github.event.pull_request.base.ref, 'group/')))
         runs-on: ubuntu-latest
         timeout-minutes: 15
-        permissions:
-            actions: read
-            contents: read
         outputs:
             coverage_artifact: ${{ steps.unit-coverage-artifact.outcome == 'success' }}
         env:
             COVERAGE_ENABLED: >-
-                ${{ (github.event_name == 'pull_request' ||
-                     (github.event_name == 'pull_request_review' &&
-                      github.event.review.state == 'approved')) &&
-                    github.event.pull_request.head.repo.full_name == github.repository &&
+                ${{ github.event.pull_request.head.repo.full_name == github.repository &&
                     (github.event.pull_request.base.ref == 'develop' ||
                      startsWith(github.event.pull_request.base.ref, 'group/')) }}
         steps:
@@ -55,48 +53,8 @@ jobs:
                   && startsWith(github.event.pull_request.title, 'chore(release): sync main into develop')
               run: echo "Skipping unit tests (automated sync PR)"
 
-            - name: Check if commit is already verified
-              id: already-verified
-              if: steps.skip-check.outcome != 'success' && github.event_name == 'pull_request_review'
-              env:
-                  GH_TOKEN: ${{ github.token }}
-                  REPOSITORY: ${{ github.repository }}
-                  WORKFLOW_NAME: ${{ github.workflow }}
-                  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-                  CURRENT_RUN_ID: ${{ github.run_id }}
-              run: |
-                  SKIP="false"
-                  while read -r RUN_ID; do
-                      [[ -z "$RUN_ID" || "$RUN_ID" == "$CURRENT_RUN_ID" ]] && continue
-                      if [[ "$COVERAGE_ENABLED" == "true" ]]; then
-                          MATCH=$(gh run view "$RUN_ID" --repo "$REPOSITORY" --json jobs \
-                              --jq '[.jobs[] | select((.name == "Unit tests" or .name == "Unit-test coverage for changed code") and .conclusion == "success")] | unique_by(.name) | length' \
-                              || echo "0")
-                          [[ "$MATCH" -eq 2 ]] && SKIP="true" && break
-                      else
-                          MATCH=$(gh run view "$RUN_ID" --repo "$REPOSITORY" --json jobs \
-                              --jq '[.jobs[] | select(.name == "Unit tests" and .conclusion == "success")] | unique_by(.name) | length' \
-                              || echo "0")
-                          [[ "$MATCH" -eq 1 ]] && SKIP="true" && break
-                      fi
-                  done < <(
-                      gh run list \
-                          --repo "$REPOSITORY" \
-                          --workflow "$WORKFLOW_NAME" \
-                          --commit "$HEAD_SHA" \
-                          --status completed \
-                          --limit 50 \
-                          --json databaseId,conclusion \
-                          --jq '.[] | select(.conclusion == "success") | .databaseId' \
-                      || true
-                  )
-                  if [[ "$SKIP" == "true" ]]; then
-                      echo "Skipping unit tests (already verified for $HEAD_SHA)"
-                  fi
-                  echo "skip=$SKIP" >> "$GITHUB_OUTPUT"
-
             - name: Checkout PR head
-              if: steps.skip-check.outcome != 'success' && steps.already-verified.outputs.skip != 'true'
+              if: steps.skip-check.outcome != 'success'
               uses: actions/checkout@v4.2.2
               with:
                   ref: ${{ github.event.pull_request.head.sha }}
@@ -104,24 +62,24 @@ jobs:
                   persist-credentials: false
 
             - name: Run the preliminary setup steps
-              if: steps.skip-check.outcome != 'success' && steps.already-verified.outputs.skip != 'true'
+              if: steps.skip-check.outcome != 'success'
               uses: ./.github/actions/setup-env
               with:
                   NPM_READ_ONLY_TOKEN: ${{ secrets.NPM_READ_ONLY_TOKEN }}
 
             - name: Run unit tests
-              if: steps.skip-check.outcome != 'success' && steps.already-verified.outputs.skip != 'true' && env.COVERAGE_ENABLED != 'true'
+              if: steps.skip-check.outcome != 'success' && env.COVERAGE_ENABLED != 'true'
               run: pnpm run test -- --run
 
             - name: Run unit tests with coverage
-              if: steps.skip-check.outcome != 'success' && steps.already-verified.outputs.skip != 'true' && env.COVERAGE_ENABLED == 'true'
+              if: steps.skip-check.outcome != 'success' && env.COVERAGE_ENABLED == 'true'
               env:
                   TEST_ENV: 1
               run: pnpm run test:coverage:unit
 
             - name: Upload unit coverage
               id: unit-coverage-artifact
-              if: steps.skip-check.outcome != 'success' && steps.already-verified.outputs.skip != 'true' && env.COVERAGE_ENABLED == 'true'
+              if: steps.skip-check.outcome != 'success' && env.COVERAGE_ENABLED == 'true'
               uses: actions/upload-artifact@v4
               with:
                   name: unit-coverage-${{ github.event.pull_request.head.sha }}
@@ -130,16 +88,11 @@ jobs:
                   retention-days: 1
 
     changed-typescript-coverage:
-        name: Unit-test coverage for changed code
+        name: >-
+            Unit-test coverage for changed code${{ github.event_name == 'pull_request_review' &&
+                (github.event.review.state != 'approved' || github.event.pull_request.user.login != 'github-actions[bot]') && ' (review skipped)' || '' }}
         needs: unit-tests
-        if: >-
-            (github.event_name == 'pull_request' ||
-             (github.event_name == 'pull_request_review' &&
-              github.event.review.state == 'approved')) &&
-            github.event.pull_request.head.repo.full_name == github.repository &&
-            (github.event.pull_request.base.ref == 'develop' ||
-             startsWith(github.event.pull_request.base.ref, 'group/')) &&
-            needs.unit-tests.outputs.coverage_artifact == 'true'
+        if: needs.unit-tests.outputs.coverage_artifact == 'true'
         runs-on: ubuntu-latest
         outputs:
             comment_artifact: ${{ steps.coverage-comment-artifact.outcome == 'success' }}
