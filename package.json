@@ -80,7 +80,7 @@
     "storybook:static:vue": "nx run @integration-components/tools-storybook:storybook:static:vue",
     "test": "cross-env TEST_ENV=1 nx run @adyen/adyen-platform-experience-web:unit",
     "test:cdn:demo:fixture": "tsx scripts/check-demo-fixture.ts",
-    "test:cdn:demo": "tsx scripts/check-demo-cdn.ts",
+    "test:cdn:demo": "cross-env NODE_OPTIONS='--no-experimental-strip-types' playwright test --config packages/sdk/tests/cdn/playwright.config.ts",
     "test:contract": "cross-env NODE_OPTIONS='--no-experimental-strip-types' playwright test --project contract",
     "test:coverage": "vitest run --config vite.config.ts --coverage",
     "test:coverage:unit": "cross-env UNIT_LOGIC_COVERAGE=true vitest run --config vite.config.ts --coverage",
