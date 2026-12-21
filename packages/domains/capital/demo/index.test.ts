@@ -5,7 +5,7 @@ import { capitalOverview } from './index';
 
 vi.mock('../publish/src', () => ({}));
 
-it('keeps the selected amount through application, missing actions and activation, then resets', async () => {
+it.each([2000000, 2550000])('activates the %i loan only after the required onboarding submissions, then resets', async amount => {
     const refresh = vi.fn();
     const handlers = await capitalOverview.default.loadHandlers(refresh);
     const request = (path: string, init?: RequestInit) => new Request(`${API_ENVIRONMENTS.test}${path}`, init);
@@ -20,16 +20,37 @@ it('keeps the selected amount through application, missing actions and activatio
         handlers,
         request('v2/capital/grantOffers/create', {
             method: 'POST',
-            body: JSON.stringify({ amount: 2000000, currency: 'EUR', selectedEstimatedRepaymentTermDays: 180 }),
+            body: JSON.stringify({ amount, currency: 'EUR', selectedEstimatedRepaymentTermDays: 180 }),
         })
     );
     const { id } = await offer!.json();
     const grant = await getResponse(handlers, request(`v1/capital/grants/${id}`, { method: 'POST' }));
-    expect(await grant!.json()).toMatchObject({ grantAmount: { value: 2000000 }, status: 'Pending', missingActions: [{ type: 'signToS' }] });
-    await getResponse(handlers, request('v1/capital/grants/missingActions/signToS'));
-    expect(refresh).toHaveBeenCalledOnce();
+    const actions = amount === 2000000 ? [{ type: 'signToS' }] : [{ type: 'signToS' }, { type: 'AnaCredit' }];
+    expect(await grant!.json()).toMatchObject({ grantAmount: { value: amount }, status: 'Pending', missingActions: actions });
+    const onboarding = request('v1/capital/onboardingConfiguration');
+    const { legalEntityId } = await (await getResponse(handlers, onboarding))!.json();
+    const entity = `https://test.adyen.com/onboardingcomponents/api/v1/legalEntities/${legalEntityId}`;
+    const post = (path: string, body: object) => getResponse(handlers, new Request(entity + path, { method: 'POST', body: JSON.stringify(body) }));
+    const { termsOfServiceDocumentId } = await (await post('/termsOfService', {}))!.json();
+    expect(await (await getResponse(handlers, state))!.json()).toMatchObject({
+        activeOrPendingGrants: [{ status: 'Pending', missingActions: actions }],
+    });
+    await post('/termsOfService/accept', { termsOfServiceDocumentId, acceptedBy: 'test-signatory-id' });
+    if (amount === 2550000) {
+        expect(await (await getResponse(handlers, state))!.json()).toMatchObject({
+            activeOrPendingGrants: [{ status: 'Pending', missingActions: [{ type: 'AnaCredit' }] }],
+        });
+        await post('', { organization: { financialReports: [{ netAssets: '100' }] } });
+        expect(await (await getResponse(handlers, new Request(entity)))!.json()).toMatchObject({
+            organization: { financialReports: [{ netAssets: '100' }] },
+        });
+    }
     expect(await (await getResponse(handlers, state))!.json()).toMatchObject({
         activeOrPendingGrants: [{ id, status: 'Active', unscheduledRepaymentAccounts: [{ beneficiaryName: 'Adyen N.V.' }] }],
     });
-    expect(await (await getResponse(await capitalOverview.default.loadHandlers(refresh), state))!.json()).toEqual(initial);
+    // A synchronous remount on POST would tear down KYC before its Finish screen.
+    expect(refresh).not.toHaveBeenCalled();
+    const reset = await capitalOverview.default.loadHandlers(refresh);
+    expect(await (await getResponse(reset, state))!.json()).toEqual(initial);
+    expect((await (await getResponse(reset, onboarding))!.json()).legalEntityId).not.toBe(legalEntityId);
 });

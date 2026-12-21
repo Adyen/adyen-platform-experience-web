@@ -6,7 +6,7 @@ import { expect, test } from 'vitest';
 import { demoTransport, rejectDemoDependencies } from './demoTransport';
 
 // Exercise Rollup's actual module graph, including dependencies behind a lazy import.
-const buildFixture = (plugin: Plugin, dependency: string) =>
+const buildFixture = (plugin: Plugin, dependency: string, source = 'export const value = 1;') =>
     build({
         configFile: false,
         logLevel: 'silent',
@@ -15,7 +15,7 @@ const buildFixture = (plugin: Plugin, dependency: string) =>
             {
                 name: 'fixture',
                 resolveId: id => id,
-                load: id => (id === dependency ? 'export const value = 1;' : `export const load = () => import(${JSON.stringify(dependency)});`),
+                load: id => (id === dependency ? source : `export const load = () => import(${JSON.stringify(dependency)});`),
             },
         ],
         build: { write: false, lib: { entry: 'entry', formats: ['es'], fileName: 'fixture' } },
@@ -33,4 +33,16 @@ test.each([
 
 test('fails the demo build if the HTTP module no longer loads the local transport', async () => {
     await expect(buildFixture(demoTransport(), '/repo/other-http.js')).rejects.toThrow('missing its local HTTP transport');
+});
+
+test('rejects a KYC transport that bypasses the demo fetch binding', async () => {
+    const http = '/repo/node_modules/@adyen/kyc-components/dist/http-abc.js';
+    await expect(buildFixture(demoTransport(), http, 'export const request = url => window.fetch(url);')).rejects.toThrow('KYC HTTP');
+});
+
+test('rejects a changed KYC registration rather than claiming a production tag', async () => {
+    const terms = '/repo/node_modules/@adyen/kyc-components/dist/adyen-terms-of-service-management.js';
+    await expect(buildFixture(demoTransport(), terms, 'customElements.define("adyen-terms-of-service-management", Element);')).rejects.toThrow(
+        'KYC registration'
+    );
 });

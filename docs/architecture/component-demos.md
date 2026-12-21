@@ -65,11 +65,13 @@ packages/domains/transactions/
 
 The domain demo imports its own public components through `publish/`, not directly from Vue. It never imports the SDK or another domain. Each registration satisfies [DemoScenarios](../../packages/shared/testing/src/demo.ts): key it by stable scenario ID and provide `create(core)` to construct the element with its sample props and `loadHandlers(refresh)` to import its MSW handlers on demand. See [domain dependency rules](../../BOUNDARIES.md).
 
-Reuse the same loader function for related views. Allocate mutable state inside the loader, not in a module global. `refresh()` remounts views sharing that loader, for example after a simulated Capital action that would normally navigate away. Do not call it during initial data retrieval. For static handlers, ignore the argument. See [Capital](../../packages/domains/capital/demo/scenarios/default.ts) and [Payment Links](../../packages/domains/payByLink/demo/handlers.ts).
+Reuse the same loader function for related views. Allocate mutable state inside the loader, not in a module global. `refresh()` remounts views sharing that loader. Do not call it during initial data retrieval. For static handlers, ignore the argument. See [Capital](../../packages/domains/capital/demo/scenarios/default.ts) and [Payment Links](../../packages/domains/payByLink/demo/handlers.ts).
 
 The SDK demo entry imports each domain's `demo/index.ts` manually. It owns the wrapper factory, shared Core, theme and locale updates, shadow root registration, cleanup, common handlers and CDN build. It should not select transaction IDs or know which responses represent an empty overview. Changing an existing scenario should only require domain changes.
 
-Keep handler imports lazy: some handlers depend on Core, and loading them during Core initialization creates a cycle. Only the [demo build](../../config/vite/demoTransport.ts) binds the mock transport inside Core's HTTP module. Do not replace `window.fetch`, install a worker on the host page or let an unmatched request fall through to a live API.
+Keep handler imports lazy: some handlers depend on Core, and loading them during Core initialization creates a cycle. Only the [demo build](../../config/vite/demoTransport.ts) binds the mock transport inside Core's and KYC's HTTP modules. Do not replace `window.fetch`, install a worker on the host page or let an unmatched request fall through to a live API.
+
+Capital uses the real embedded terms and business financing components. Their token callback is not a transport hook. The demo build gives the two elements separate tag names so the browser cannot reuse a host's production registration or vice versa. When updating `@adyen/kyc-components`, check the HTTP call and registration sites against the build guards and run the [Capital journey](../../scripts/demo-cdn/capital.ts). The mock records submissions in memory; the overview waits for Finish before displaying an active grant.
 
 ## Scenario selection and discovery
 

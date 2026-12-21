@@ -41,6 +41,13 @@ async function checkDemo(page: Page, base: string, withProduction: boolean) {
         if (loadProduction) await import(productionUrl);
         const originalSdk = Reflect.get(window, 'AdyenPlatformExperienceWeb');
         if (Boolean(originalSdk) !== loadProduction) throw new Error('Unexpected production SDK global before demo import.');
+        // Production loads KYC lazily. Stand in for a host that already registered
+        // those names without instantiating a production session.
+        const hostTags = ['adyen-business-financing', 'adyen-terms-of-service-management'];
+        if (loadProduction) {
+            for (const tag of hostTags) customElements.define(tag, class extends HTMLElement {});
+        }
+        const registrations = hostTags.map(tag => [tag, customElements.get(tag)] as const);
         const demo = await import(demoUrl);
         const { DemoTransactionsOverview, DemoTransactionDetails, updateDemo } = demo;
         const wrappers = Object.keys(demo).filter(name => name.startsWith('Demo'));
@@ -62,7 +69,7 @@ async function checkDemo(page: Page, base: string, withProduction: boolean) {
         }
         const overview = new DemoTransactionsOverview().mount('#overview');
         const details = new DemoTransactionDetails(loadProduction ? { scenario: 'default' } : undefined).mount('#details');
-        return { originalFetch, originalSdk, overview, details, updateDemo };
+        return { originalFetch, originalSdk, overview, details, updateDemo, registrations };
     }, withProduction);
 
     const grid = page.getByRole('grid');
@@ -121,9 +128,10 @@ async function checkDemo(page: Page, base: string, withProduction: boolean) {
     await page.getByRole('button', { name: 'Expire link' }).click();
     await expect(page.locator('#overview')).toContainText('Link has been deactivated');
     await closeLink();
-    const unchanged = await state.evaluate(({ originalFetch, originalSdk }) => {
+    const unchanged = await state.evaluate(({ originalFetch, originalSdk, registrations }) => {
         return (
             window.fetch === originalFetch &&
+            registrations.every(([tag, constructor]) => customElements.get(tag) === constructor) &&
             Reflect.get(window, 'AdyenPlatformExperienceWeb') === originalSdk &&
             !Object.getOwnPropertyNames(window).some(key => /^(Adyen.*Demo|DemoTransaction|updateDemo)/i.test(key))
         );
