@@ -279,7 +279,7 @@ export const payByLinkComponentManageLinks = {
     },
     createPBLPaymentLink: {
         method: 'POST' as HttpMethod,
-        url: 'paybylink/paymentLinks',
+        url: 'paybylink/paymentLinks/{storeId}',
         versions: [1],
     },
     getPayByLinkConfiguration: {

@@ -106,7 +106,7 @@ module.exports = [
                         '{src,packages}/**/{__testing__,testing}/**/*.ts',
                         'packages/domains/*/{domain,vue}/tests/**/*.ts',
                         'packages/domains/*/**/stories/**/*.ts',
-                        'packages/domains/*/{fixtures,mocks}/**/*.ts',
+                        'packages/domains/*/{demo,fixtures,mocks}/**/*.ts',
                         'packages/sdk/tests/**/*.ts',
                     ],
                     includeTypes: false,

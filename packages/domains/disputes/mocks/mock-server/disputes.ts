@@ -42,38 +42,27 @@ const getRegexForPaymentSchemeCodesExcludingOthers = (schemeCodes: string[]) => 
     return schemes.length ? new RegExp(schemes.join('|'), 'gi') : /^$/;
 };
 
-const getDisputeForRequestPathParams = (params: PathParams) => {
-    const dispute = DISPUTES.find(dispute => dispute.disputePspReference === params.id);
-    if (!dispute) throw HttpResponse.json({ error: 'Cannot find dispute' }, { status: 404 });
-    return dispute;
-};
-
-const manageChargebackListItem = (dispute: IDisputeListItem, callback: (dispute: IDisputeListItem) => void) => {
-    const chargebackIndex = CHARGEBACKS.findIndex(d => d === dispute);
-
-    if (chargebackIndex >= 0) {
-        const disputes = DISPUTES as any[];
-        const allDisputes = ALL_DISPUTES as any[];
-        const firstAllDispute = ALL_DISPUTES[0];
-
-        CHARGEBACKS.splice(chargebackIndex, 1);
-        allDisputes.unshift(dispute);
-
-        disputes.splice(
-            disputes.findIndex(d => d === dispute),
-            1
-        );
-        disputes.splice(
-            disputes.findIndex(d => d === firstAllDispute),
-            0,
-            dispute
-        );
-
+const createDisputesState = () => {
+    const chargebacks: IDisputeListItem[] = structuredClone(CHARGEBACKS);
+    const closed: IDisputeListItem[] = structuredClone(ALL_DISPUTES);
+    const records = new Map([...DISPUTES, ...chargebacks, ...closed].map(item => [item.disputePspReference, item]));
+    const getDisputeForRequestPathParams = (params: PathParams) => {
+        const dispute = records.get(String(params.id));
+        if (!dispute) throw HttpResponse.json({ error: 'Cannot find dispute' }, { status: 404 });
+        return dispute;
+    };
+    const manageChargebackListItem = (dispute: IDisputeListItem, callback: (item: IDisputeListItem) => void) => {
+        const index = chargebacks.indexOf(dispute);
+        if (index < 0) return;
+        chargebacks.splice(index, 1);
+        closed.unshift(dispute);
         callback(dispute);
-    }
+    };
+    const list = (group: IDisputeStatusGroup) => getDisputesByStatusGroup(group, chargebacks, closed);
+    return { getDisputeForRequestPathParams, manageChargebackListItem, list };
 };
 
-export const disputesMocks = [
+export const createDisputesMocks = ({ getDisputeForRequestPathParams, manageChargebackListItem, list } = createDisputesState()) => [
     http.get(
         mockEndpoints.list,
         withDelay(({ request }) => {
@@ -91,9 +80,9 @@ export const disputesMocks = [
             const limit = +(searchParams.get('limit') ?? defaultPaginationLimit);
             const cursor = +(searchParams.get('cursor') ?? 0);
 
-            let disputes: IDisputeListItem[] = [MAIN_BALANCE_ACCOUNT.id, null].includes(balanceAccount) ? getDisputesByStatusGroup(statusGroup) : [];
+            let disputes: IDisputeListItem[] = [MAIN_BALANCE_ACCOUNT.id, null].includes(balanceAccount) ? list(statusGroup) : [];
 
-            if (createdSince || createdUntil) {
+            if (createdSince || createdUntil || reasonCategories.length || schemeCodes.length) {
                 let paymentSchemesFilter: (paymentMethod: string) => boolean = () => true;
 
                 if (schemeCodes.length) {
@@ -164,13 +153,14 @@ export const disputesMocks = [
         withDelay(({ params }) => {
             if (networkError) return HttpResponse.error();
 
-            manageChargebackListItem(getDisputeForRequestPathParams(params), dispute => {
+            const item = getDisputeForRequestPathParams(params);
+            manageChargebackListItem(item, dispute => {
                 dispute.status = dispute.status === 'UNRESPONDED' ? 'EXPIRED' : 'ACCEPTED';
                 ACCEPTED_DISPUTES.set(dispute, { acceptedOn: getDate(0) });
                 delete dispute.dueDate;
             });
 
-            return new HttpResponse(null, { status: 204 });
+            return HttpResponse.json({ disputePspReference: item.disputePspReference, status: item.status });
         }, 1000)
     ),
 
@@ -238,7 +228,7 @@ export const disputesMocks = [
                     });
                 });
 
-                return new HttpResponse(null, { status: 204 });
+                return HttpResponse.json({ disputePspReference: dispute.disputePspReference, status: dispute.status });
             } catch {
                 // This request is most likely not a multipart/form-data request (it is a bad request)
                 return HttpResponse.json('', { status: 415 });
@@ -248,19 +238,17 @@ export const disputesMocks = [
 
     http.get(
         mockEndpoints.download,
-        withDelay(async ({ params, request }) => {
+        withDelay(({ params, request }) => {
             if (networkError) return HttpResponse.error();
 
-            getDisputeForRequestPathParams(params);
+            const dispute = getDisputeForRequestPathParams(params);
 
             if (downloadFileError) return HttpResponse.error();
 
             const url = new URL(request.url);
             const filename = url.searchParams.get('documentType');
 
-            const buffer = await fetch(`/mockFiles/report.csv`).then(response => response.arrayBuffer());
-
-            return new HttpResponse(buffer, {
+            return new HttpResponse(`Dispute,Document\r\n${dispute.disputePspReference},${filename}\r\n`, {
                 headers: {
                     'Content-Disposition': `attachment; filename=${filename}`,
                     'Content-Type': 'text/csv',
@@ -270,6 +258,8 @@ export const disputesMocks = [
         }, 1000)
     ),
 ];
+
+export const disputesMocks = createDisputesMocks();
 
 type GetHttpError = AdyenPlatformExperienceError & { status: number; detail: string };
 

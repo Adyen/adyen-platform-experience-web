@@ -15,7 +15,6 @@ import {
     GRANTS_CASH_ADVANCE,
     GRANTS_LOAN,
     ACTIONS_LOAN,
-    ONBOARDING_CONFIGURATION,
     REPAID_CASH_ADVANCE,
     REPAID_LOAN,
     SIGN_TOS_ACTION_DETAILS,
@@ -33,7 +32,7 @@ import {
 import { http, HttpResponse } from 'msw';
 import { AdyenPlatformExperienceError, ErrorTypes } from '@integration-components/core';
 import { CAPITAL_ENDPOINTS } from '../endpoints';
-import { defaultHandlersCashAdvance, commonHandlers, defaultHandlersLoan } from './commonHandlers';
+import { defaultHandlersCashAdvance, commonHandlers, defaultHandlersLoan, grantsHandler, onboardingConfigurationHandler } from './commonHandlers';
 import {
     getAsyncCapitalStateCashAdvanceResponse,
     getAsyncCapitalStateLoanResponse,
@@ -52,12 +51,7 @@ export const capitalOverviewHandlers = {
                 return HttpResponse.json(CAPITAL_STATE_FIRST_TIME_ELIGIBLE_LOAN);
             })
         ),
-        http.get(
-            CAPITAL_ENDPOINTS.grants,
-            withDelay(() => {
-                return HttpResponse.json({ data: [] });
-            })
-        ),
+        grantsHandler([]),
         ...defaultHandlersLoan,
     ],
     firstTimeEligibleCashAdvance: [
@@ -67,12 +61,7 @@ export const capitalOverviewHandlers = {
                 return HttpResponse.json(CAPITAL_STATE_FIRST_TIME_ELIGIBLE_CASH_ADVANCE);
             })
         ),
-        http.get(
-            CAPITAL_ENDPOINTS.grants,
-            withDelay(() => {
-                return HttpResponse.json({ data: [] });
-            })
-        ),
+        grantsHandler([]),
         ...defaultHandlersCashAdvance,
     ],
     earlyRenewalLoan: [
@@ -82,12 +71,7 @@ export const capitalOverviewHandlers = {
                 return HttpResponse.json(CAPITAL_STATE_RENEWABLE_LOAN);
             })
         ),
-        http.get(
-            CAPITAL_ENDPOINTS.grants,
-            withDelay(() => {
-                return HttpResponse.json({ data: [RENEWABLE_LOAN] });
-            })
-        ),
+        grantsHandler([RENEWABLE_LOAN]),
         ...defaultHandlersLoan,
     ],
     earlyRenewalCashAdvance: [
@@ -97,32 +81,11 @@ export const capitalOverviewHandlers = {
                 return HttpResponse.json(CAPITAL_STATE_RENEWABLE_CASH_ADVANCE);
             })
         ),
-        http.get(
-            CAPITAL_ENDPOINTS.grants,
-            withDelay(() => {
-                return HttpResponse.json({ data: [RENEWABLE_CASH_ADVANCE] });
-            })
-        ),
+        grantsHandler([RENEWABLE_CASH_ADVANCE]),
         ...defaultHandlersCashAdvance,
     ],
-    eligibleLoan: [
-        http.get(
-            CAPITAL_ENDPOINTS.grants,
-            withDelay(() => {
-                return HttpResponse.json({ data: [REPAID_LOAN] });
-            })
-        ),
-        ...defaultHandlersLoan,
-    ],
-    eligibleCashAdvance: [
-        http.get(
-            CAPITAL_ENDPOINTS.grants,
-            withDelay(() => {
-                return HttpResponse.json({ data: [REPAID_CASH_ADVANCE] });
-            })
-        ),
-        ...defaultHandlersCashAdvance,
-    ],
+    eligibleLoan: [grantsHandler([REPAID_LOAN]), ...defaultHandlersLoan],
+    eligibleCashAdvance: [grantsHandler([REPAID_CASH_ADVANCE]), ...defaultHandlersCashAdvance],
     grantsLoan: [
         http.get(
             CAPITAL_ENDPOINTS.capitalState,
@@ -130,12 +93,7 @@ export const capitalOverviewHandlers = {
                 return HttpResponse.json(CAPITAL_STATE_GRANTS_LOAN);
             })
         ),
-        http.get(
-            CAPITAL_ENDPOINTS.grants,
-            withDelay(() => {
-                return HttpResponse.json({ data: GRANTS_LOAN });
-            })
-        ),
+        grantsHandler(GRANTS_LOAN),
     ],
     grantsCashAdvance: [
         http.get(
@@ -144,12 +102,7 @@ export const capitalOverviewHandlers = {
                 return HttpResponse.json(CAPITAL_STATE_GRANTS_CASH_ADVANCE);
             })
         ),
-        http.get(
-            CAPITAL_ENDPOINTS.grants,
-            withDelay(() => {
-                return HttpResponse.json({ data: GRANTS_CASH_ADVANCE });
-            })
-        ),
+        grantsHandler(GRANTS_CASH_ADVANCE),
     ],
     pendingLoan: [
         http.get(
@@ -158,12 +111,7 @@ export const capitalOverviewHandlers = {
                 return HttpResponse.json(CAPITAL_STATE_PENDING_LOAN);
             })
         ),
-        http.get(
-            CAPITAL_ENDPOINTS.grants,
-            withDelay(() => {
-                return HttpResponse.json({ data: [PENDING_LOAN] });
-            })
-        ),
+        grantsHandler([PENDING_LOAN]),
     ],
     pendingCashAdvance: [
         http.get(
@@ -172,12 +120,7 @@ export const capitalOverviewHandlers = {
                 return HttpResponse.json(CAPITAL_STATE_PENDING_CASH_ADVANCE);
             })
         ),
-        http.get(
-            CAPITAL_ENDPOINTS.grants,
-            withDelay(() => {
-                return HttpResponse.json({ data: [PENDING_CASH_ADVANCE] });
-            })
-        ),
+        grantsHandler([PENDING_CASH_ADVANCE]),
     ],
     actionsLoan: [
         http.get(
@@ -192,12 +135,7 @@ export const capitalOverviewHandlers = {
                 return getAsyncGrantsLoanResponse(request.url);
             })
         ),
-        http.get(
-            CAPITAL_ENDPOINTS.onboardingConfiguration,
-            withDelay(() => {
-                return HttpResponse.json(ONBOARDING_CONFIGURATION);
-            })
-        ),
+        onboardingConfigurationHandler(),
     ],
     actionsCashAdvance: [
         http.get(
@@ -212,12 +150,7 @@ export const capitalOverviewHandlers = {
                 return getAsyncGrantsCashAdvanceResponse(request.url);
             })
         ),
-        http.get(
-            CAPITAL_ENDPOINTS.onboardingConfiguration,
-            withDelay(() => {
-                return HttpResponse.json(ONBOARDING_CONFIGURATION);
-            })
-        ),
+        onboardingConfigurationHandler(),
     ],
     singleActionLoan: [
         http.get(
@@ -226,18 +159,8 @@ export const capitalOverviewHandlers = {
                 return HttpResponse.json(CAPITAL_STATE_SINGLE_ACTION_LOAN);
             })
         ),
-        http.get(
-            CAPITAL_ENDPOINTS.grants,
-            withDelay(() => {
-                return HttpResponse.json({ data: [SINGLE_ACTION_LOAN] });
-            })
-        ),
-        http.get(
-            CAPITAL_ENDPOINTS.onboardingConfiguration,
-            withDelay(() => {
-                return HttpResponse.json(ONBOARDING_CONFIGURATION);
-            })
-        ),
+        grantsHandler([SINGLE_ACTION_LOAN]),
+        onboardingConfigurationHandler(),
     ],
     singleActionCashAdvance: [
         http.get(
@@ -246,18 +169,8 @@ export const capitalOverviewHandlers = {
                 return HttpResponse.json(CAPITAL_STATE_SINGLE_ACTION_CASH_ADVANCE);
             })
         ),
-        http.get(
-            CAPITAL_ENDPOINTS.grants,
-            withDelay(() => {
-                return HttpResponse.json({ data: [SINGLE_ACTION_CASH_ADVANCE] });
-            })
-        ),
-        http.get(
-            CAPITAL_ENDPOINTS.onboardingConfiguration,
-            withDelay(() => {
-                return HttpResponse.json(ONBOARDING_CONFIGURATION);
-            })
-        ),
+        grantsHandler([SINGLE_ACTION_CASH_ADVANCE]),
+        onboardingConfigurationHandler(),
     ],
     hostedActions: [
         http.get(
@@ -298,12 +211,7 @@ export const capitalOverviewHandlers = {
                 return HttpResponse.json(CAPITAL_STATE_SINGLE_ACTION_LOAN);
             })
         ),
-        http.get(
-            CAPITAL_ENDPOINTS.grants,
-            withDelay(() => {
-                return HttpResponse.json({ data: [SINGLE_ACTION_LOAN] });
-            })
-        ),
+        grantsHandler([SINGLE_ACTION_LOAN]),
         http.get(
             CAPITAL_ENDPOINTS.onboardingConfiguration,
             withDelay(() => {
@@ -324,12 +232,7 @@ export const capitalOverviewHandlers = {
                 return HttpResponse.json(CAPITAL_STATE_ACTIVE);
             })
         ),
-        http.get(
-            CAPITAL_ENDPOINTS.grants,
-            withDelay(() => {
-                return HttpResponse.json({ data: [ACTIVE_REPAYMENT_GB] });
-            })
-        ),
+        grantsHandler([ACTIVE_REPAYMENT_GB]),
     ],
     repaymentUS: [
         http.get(
@@ -338,12 +241,7 @@ export const capitalOverviewHandlers = {
                 return HttpResponse.json(CAPITAL_STATE_ACTIVE);
             })
         ),
-        http.get(
-            CAPITAL_ENDPOINTS.grants,
-            withDelay(() => {
-                return HttpResponse.json({ data: [ACTIVE_REPAYMENT_US] });
-            })
-        ),
+        grantsHandler([ACTIVE_REPAYMENT_US]),
     ],
     repaymentWithoutTransferInstruments: [
         http.get(
@@ -352,12 +250,7 @@ export const capitalOverviewHandlers = {
                 return HttpResponse.json(CAPITAL_STATE_ACTIVE);
             })
         ),
-        http.get(
-            CAPITAL_ENDPOINTS.grants,
-            withDelay(() => {
-                return HttpResponse.json({ data: [ACTIVE_WITHOUT_TRANSFER_INSTRUMENTS] });
-            })
-        ),
+        grantsHandler([ACTIVE_WITHOUT_TRANSFER_INSTRUMENTS]),
     ],
     withoutRepayment: [
         http.get(
@@ -366,12 +259,7 @@ export const capitalOverviewHandlers = {
                 return HttpResponse.json(CAPITAL_STATE_ACTIVE);
             })
         ),
-        http.get(
-            CAPITAL_ENDPOINTS.grants,
-            withDelay(() => {
-                return HttpResponse.json({ data: [ACTIVE_WITHOUT_REPAYMENT_ACCOUNT] });
-            })
-        ),
+        grantsHandler([ACTIVE_WITHOUT_REPAYMENT_ACCOUNT]),
     ],
     errorOnboardingConfig: [
         http.get(
@@ -380,12 +268,7 @@ export const capitalOverviewHandlers = {
                 return HttpResponse.json(CAPITAL_STATE_ACTIONS_LOAN);
             })
         ),
-        http.get(
-            CAPITAL_ENDPOINTS.grants,
-            withDelay(() => {
-                return HttpResponse.json({ data: [ACTIONS_LOAN] });
-            })
-        ),
+        grantsHandler([ACTIONS_LOAN]),
         http.get(
             CAPITAL_ENDPOINTS.onboardingConfiguration,
             withDelay(() => {
@@ -413,12 +296,7 @@ export const capitalOverviewHandlers = {
                 return HttpResponse.json(CAPITAL_STATE_ACTIONS_LOAN);
             })
         ),
-        http.get(
-            CAPITAL_ENDPOINTS.grants,
-            withDelay(() => {
-                return HttpResponse.json({ data: [ACTIONS_LOAN] });
-            })
-        ),
+        grantsHandler([ACTIONS_LOAN]),
         http.get(
             CAPITAL_ENDPOINTS.onboardingConfiguration,
             withDelay(() => {
