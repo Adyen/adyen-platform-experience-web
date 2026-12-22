@@ -26,6 +26,8 @@ export const signTos = async (page: Page) => {
 
 export const finishTos = async (page: Page) => {
     await signTos(page);
+    const signingAlert = page.getByRole('alert', { name: 'Service agreement signed successfully' });
+    await signingAlert.getByRole('button', { name: 'Close' }).click();
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByRole('button', { name: 'Finish' }).click();
 };

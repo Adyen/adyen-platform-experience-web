@@ -16,7 +16,7 @@
    * Any tests you wrote
 7. Check Allow edits from maintainers.
 8. Create the pull request.
-9. Ensure that all checks have passed.
+9. Ensure that all checks have passed. See [GitHub Actions](docs/github-actions.md) for PR checks, release workflows and other automation.
 
 After you create your pull request, one of the code owners will review your code.
 We aim to review your request within 2-3 business days.

@@ -332,7 +332,7 @@ describe('UIElement', () => {
         const element = new UIElement({ render: () => null } as Component, { core }, 'transactions');
 
         element.mount(target);
-        expect(core.registerThemeRoot).toHaveBeenCalledWith(target);
+        expect(core.registerThemeRoot).toHaveBeenCalledWith(target, expect.any(Function));
 
         element.unmount();
         expect(core.unregisterThemeRoot).toHaveBeenCalledWith(target);
@@ -376,7 +376,7 @@ describe('UIElement', () => {
         });
 
         expect(() => element.mount(target)).toThrow(mountError);
-        expect(core.registerThemeRoot).toHaveBeenCalledWith(target);
+        expect(core.registerThemeRoot).toHaveBeenCalledWith(target, expect.any(Function));
         expect(core.unregisterThemeRoot).toHaveBeenCalledWith(target);
         expect(app.unmount).toHaveBeenCalledOnce();
     });

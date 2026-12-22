@@ -70,6 +70,7 @@ export type CoreUpdateOptions<CustomTranslations extends object = Record<never, 
 export type DevEnvironment = 'test' | 'live' | 'beta';
 
 export type ThemeMode = 'dark' | 'light';
+export type OnThemeMode = (mode: ThemeMode) => void;
 export type ThemeVariables = Omit<ThemeProps, 'dark'>;
 
 export interface CustomTheme {
