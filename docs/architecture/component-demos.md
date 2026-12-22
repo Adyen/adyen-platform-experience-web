@@ -43,7 +43,7 @@ Within one module, mounted views with the same loader share a local session. A n
 - [ ] Define a `default` scenario that renders with no consumer options. Reuse the domain's synthetic fixtures and MSW handlers from Storybook and integration tests. Supply any required props, including a valid sample ID for detail views.
 - [ ] Register the component and its scenarios in the domain's `demo/index.ts`. Add one named `Demo<ComponentName>` export to the SDK demo entry using the shared wrapper factory.
 - [ ] Test the scenario in the domain. For a detail view, check that its ID resolves to the expected record. For an overview, check that it renders meaningful rows, not just a shell.
-- [ ] Exercise the built module in Chromium with API connections blocked. Run the [verification steps](#verification) and include the result in the PR.
+- [ ] Add a sample value or form control to the [CDN smoke test](../../packages/sdk/tests/cdn/demo.spec.ts). Keep detailed interactions in the domain's Storybook tests. Run the [verification steps](#verification) and include the result in the PR.
 
 ### Changes to an existing component
 
@@ -73,7 +73,7 @@ The SDK demo entry imports each domain's `demo/index.ts` manually. It owns the w
 
 Keep handler imports lazy: some handlers depend on Core, and loading them during Core initialization creates a cycle. Only the [demo build](../../config/vite/demoTransport.ts) binds the mock transport inside Core's and KYC's HTTP modules. Do not replace `window.fetch`, install a worker on the host page or let an unmatched request fall through to a live API.
 
-Capital uses the real embedded terms and business financing components. Their token callback is not a transport hook. The demo build gives the two elements separate tag names so the browser cannot reuse a host's production registration or vice versa. When updating `@adyen/kyc-components`, check the HTTP call and registration sites against the build guards and run the [Capital journey](../../scripts/demo-cdn/capital.ts). The mock records submissions in memory; the overview waits for Finish before displaying an active grant.
+Capital uses the real embedded terms and business financing components. Their token callback is not a transport hook. The demo build gives the two elements separate tag names so the browser cannot reuse a host's production registration or vice versa. When updating `@adyen/kyc-components`, check the HTTP call and registration sites against the build guards and run the [CDN smoke test](../../packages/sdk/tests/cdn/demo.spec.ts) to verify both forms load. The mock records submissions in memory; the overview waits for Finish before displaying an active grant.
 
 ## Scenario selection and discovery
 
@@ -109,14 +109,16 @@ pnpm run build
 pnpm run check-publish-contract:built
 ```
 
-The [private browser check](../../scripts/check-demo-fixture.ts) builds into `.demo/fixture/dist/` and verifies that Core serves a known endpoint and returns a local `501` for an unknown one without replacing `window.fetch`. The [journey check](../../scripts/check-demo-cdn.ts) runs against built files, standalone and alongside the production SDK, with connections and workers blocked. It also accepts the directory of an extracted archive:
+The [private browser check](../../scripts/check-demo-fixture.ts) builds into `.demo/fixture/dist/` and verifies that Core serves a known endpoint and returns a local `501` for an unknown one without replacing `window.fetch`.
+
+The [Playwright CDN suite](../../packages/sdk/tests/cdn/demo.spec.ts) serves the built files on a free local port, without Storybook. It checks all default previews, theme and locale updates, shared state and reset, and the embedded KYC forms. It runs standalone and alongside the production SDK with API connections and workers blocked. To test an extracted archive instead of `dist-cdn/`:
 
 ```sh
 export VERSION=$(node -p "require('./package.json').version")
 ./scripts/upload-assets/generate-cdn-bundle.sh
 mkdir -p .demo/release/dist
 tar -xzf "platform-components_cdn_$VERSION.tar.gz" -C .demo/release/dist
-pnpm exec tsx scripts/check-demo-cdn.ts .demo/release/dist
+CDN_DEMO_DIR=.demo/release/dist pnpm run test:cdn:demo
 ```
 
 The versioned archive and non-live `package-assets.sh` archive include `demo/adyen-platform-experience-web-demo.js`, `demo/chunks/` and `demo/integrity.json`. The latter contains SHA-384 values for the entry and root CSS; the entry pins its chunks with SHA-256. Pin the entry and CSS from a trusted release, not a hash downloaded from an untrusted host at runtime. The live assets-only path still omits JavaScript and CSS. See [release questions](../adr/0003-ship-demo-components-in-the-package.md#open-questions) before publishing or documenting a public endpoint.
