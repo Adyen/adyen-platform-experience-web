@@ -1,8 +1,9 @@
-import { shallowReactive } from 'vue';
+import { shallowReactive, type Ref } from 'vue';
+import type { ThemeMode } from '../../types';
 import Localization from '../../Localization';
 import type { CoreContextValue, CoreProviderProps } from './types';
 
-export const createCoreContextValue = (props: CoreProviderProps): CoreContextValue => {
+export const createCoreContextValue = (props: CoreProviderProps, themeMode?: Readonly<Ref<ThemeMode>>): CoreContextValue => {
     const fallbackI18n = new Localization().i18n;
 
     return shallowReactive({
@@ -17,6 +18,9 @@ export const createCoreContextValue = (props: CoreProviderProps): CoreContextVal
         },
         get appearance() {
             return props.appearance;
+        },
+        get themeMode() {
+            return themeMode?.value ?? 'light';
         },
         get loadingContext() {
             return props.loadingContext ?? '';
