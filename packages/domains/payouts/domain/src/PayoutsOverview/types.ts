@@ -14,7 +14,7 @@ export interface PayoutsOverviewProps extends UIElementProps {
     onFiltersChanged?: (filters: { balanceAccountId?: string; createdSince?: string; createdUntil?: string }) => any;
     preferredLimit?: 10 | 20;
     showDetails?: boolean;
-    onRecordSelection?: (selection: { balanceAccountId: string; date: string; showModal: () => void }) => any;
+    onRecordSelection?: (selection: { balanceAccountId: string; date: string; currencyCode: string; showModal: () => void }) => any;
     dataCustomization?: {
         list?: PayoutsListCustomization;
         details?: PayoutDetailsCustomization;

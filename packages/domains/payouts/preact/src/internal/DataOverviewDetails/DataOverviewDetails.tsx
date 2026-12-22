@@ -4,8 +4,8 @@ import { useConfigContext } from '@integration-components/core/preact';
 import { AdyenPlatformExperienceError } from '@integration-components/core';
 import type { TranslationKey } from '@integration-components/core';
 import type { CustomColumn, ExternalUIComponentProps, IPayoutDetails } from '@integration-components/types';
-import { EMPTY_OBJECT } from '@integration-components/utils';
-import { useBalanceAccounts, useFetch } from '@integration-components/hooks-preact';
+import { useBalanceAccounts } from '@integration-components/hooks-preact';
+import type { OperationParameters } from '@integration-components/types/api/endpoints';
 import type { PayoutDetailsCustomization } from '@integration-components/payouts/domain';
 import { useModalContext } from '@integration-components/ui-components-preact/Modal/Modal';
 import { getErrorMessage } from '@integration-components/ui-components-preact/utils/getErrorMessage';
@@ -20,27 +20,49 @@ const ENDPOINTS_BY_TYPE = {
     payout: 'getPayout',
 } as const;
 
+interface PayoutDetailsState {
+    fetchKey?: string;
+    data?: IPayoutDetails;
+    error?: Error;
+}
+
 export default function DataOverviewDetails(props: ExternalUIComponentProps<DetailsComponentProps>) {
     const getDetail = useConfigContext().endpoints[ENDPOINTS_BY_TYPE[props.type]];
     const { hideTitle, titleKey } = useDataOverviewDetailsTitle(props);
     const { withinModal } = useModalContext();
 
-    const { data, error, isFetching } = useFetch(
-        useMemo(
-            () => ({
-                fetchOptions: { enabled: !!props.id && !!getDetail },
-                queryFn: async () => {
-                    switch (props.type) {
-                        case 'payout': {
-                            const queryParam = { query: { balanceAccountId: props.id, createdAt: props.date } };
-                            return getDetail!(EMPTY_OBJECT, { ...queryParam });
-                        }
-                    }
-                },
-            }),
-            [getDetail, props]
-        )
-    );
+    const { id, date, currencyCode } = props;
+    const canFetch = !!id && !!getDetail;
+    const fetchKey = canFetch ? JSON.stringify([id, date, currencyCode || null]) : null;
+    const [details, setDetails] = useState<PayoutDetailsState>({});
+
+    const isCurrent = fetchKey !== null && details.fetchKey === fetchKey;
+    const data = isCurrent ? details.data : undefined;
+    const error = isCurrent ? details.error : undefined;
+    const isFetching = fetchKey !== null && !isCurrent;
+
+    useEffect(() => {
+        if (!fetchKey || !getDetail) return;
+
+        const controller = new AbortController();
+        const { signal } = controller;
+        const query: OperationParameters<'getPayout'>['query'] = {
+            balanceAccountId: id,
+            createdAt: date,
+            ...(currencyCode ? { currencyCode } : {}),
+        };
+
+        void (async () => {
+            try {
+                const data = await getDetail({ signal }, { query });
+                if (!signal.aborted) setDetails({ fetchKey, data });
+            } catch (error) {
+                if (!signal.aborted) setDetails({ fetchKey, error: error as Error });
+            }
+        })();
+
+        return () => controller.abort();
+    }, [getDetail, id, date, currencyCode, fetchKey]);
 
     const balanceAccountId = props.id;
     const hasBalanceAccountDetail = props?.balanceAccountDescription;

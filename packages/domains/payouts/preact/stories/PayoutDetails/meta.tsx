@@ -8,6 +8,11 @@ export const PayoutDetailsMeta: Meta<ElementProps<typeof PayoutDetails>> = {
         onContactSupport: enabledDisabledCallbackRadioControls('onContactSupport'),
         hideTitle: { type: 'boolean' },
         date: { type: 'string' },
+        currencyCode: {
+            type: 'string',
+            description:
+                'Optional payout currency for the details request. Pass currencyCode from PayoutsOverview.onRecordSelection with id and date.',
+        },
         id: { type: 'string' },
         balanceAccountId: {
             table: {
