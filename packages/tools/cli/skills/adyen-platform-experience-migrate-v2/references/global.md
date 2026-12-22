@@ -6,6 +6,8 @@ Upgrade `@adyen/adyen-platform-experience-web` to 2.x. Keep importing `@adyen/ad
 
 If the app embeds the library with `<script>` and `<link>` tags instead of npm, update both URLs to the v2 version and replace both `integrity` attributes: the Subresource Integrity hashes for each version are in Adyen's release notes for Platform Experience components, under "Updating to this version". Don't remove the `integrity` attributes to make the upgrade work. Ask the user for the hashes if you can't find them.
 
+The v2 CDN bundle is an ES module (ESM). Add `type="module"` to the SDK script without `async`. If a following inline script reads `window.AdyenPlatformExperienceWeb` immediately, use `type="module"` there too, or move the SDK initialization into a `DOMContentLoaded` listener to preserve the script's scope. No change is needed if initialization already waits for `DOMContentLoaded` or `window.load`.
+
 ## Core options (`AdyenPlatformExperience({ ... })`)
 
 | v1                                      | v2                                                             |
