@@ -2,58 +2,68 @@
 
 # Adyen Platform Experience
 
-[![npm](https://img.shields.io/npm/v/@adyen/adyen-platform-experience-web.svg)](http://npm.im/@adyen/adyen-platform-experience-web)
+[![npm](https://img.shields.io/npm/v/@adyen/adyen-platform-experience-web.svg)](https://www.npmjs.com/package/@adyen/adyen-platform-experience-web)
 
-Adyen Platform Experience components provides you with the building blocks to create an interactive dashboard for your platform customers.
+Use Adyen Platform Experience components to build interactive dashboards tailored to the needs of your platform customers.
 
 ## Contributing
 
-We strongly encourage you to contribute to our repository.
-
-Keep in mind we merge every pull request into the `develop` branch. We aim to keep `develop` in good shape, which allows us to release a new version whenever we need to.
-
-Find out more in our [contribution guidelines](https://github.com/Adyen/.github/blob/master/CONTRIBUTING.md).
+We welcome contributions. Fork the repository, create a branch from `develop`, and open a pull request against `develop`.
+See our [contribution guidelines](CONTRIBUTING.md) for details.
 
 ## Requirements
 
--   [Adyen test account](https://www.adyen.com/signup)
--   [API key](https://docs.adyen.com/development-resources/how-to-get-the-api-key)
+To test your integration against the Adyen API, you need an [Adyen test account](https://www.adyen.com/signup) and an [API key](https://docs.adyen.com/development-resources/api-credentials/).
+You can explore [mocked stories in Storybook](#development) without credentials.
 
 ## Installation
 
-We only provide full support when you use one of these methods of installation.
-
-### Node package manager
-
-1. Install the [Adyen Platform Experience Node package](https://www.npmjs.com/package/@adyen/adyen-platform-experience-web):
+Install the SDK in your application with [pnpm](https://pnpm.io/installation):
 
 ```sh
-npm install @adyen/adyen-platform-experience-web --save
+pnpm add @adyen/adyen-platform-experience-web
 ```
 
-2. Import Adyen Platform Experience into your application:
+Import `AdyenPlatformExperience` and the components you need as named exports. Import the stylesheet once in your application entry point:
 
 ```js
-import AdyenPlatformExperience from '@adyen/adyen-platform-experience-web';
+import { AdyenPlatformExperience, TransactionsOverview } from '@adyen/adyen-platform-experience-web';
+import '@adyen/adyen-platform-experience-web/adyen-platform-experience-web.css';
 ```
 
 ## Development
 
-To run the development environment:
+Use Node.js 24 and pnpm 11 to match the versions used in CI.
 
-1. Clone [this repository](https://github.com/Adyen/adyen-platform-experience-web).
-2. In the `envs` folder, create a `.env` file following the example in [`env.default`](envs/env.default) and fill in the environment variables.
-3. Install the dependencies by running:
+Clone [this repository](https://github.com/Adyen/adyen-platform-experience-web) or your fork. From the repository root, install dependencies:
 
 ```sh
-npm install
+pnpm install
 ```
 
-4. Run the development environment, which starts a server listening on [http://localhost:3030](http://localhost:3030):
+Copy the [environment template](envs/env.default) to `envs/.env` using the command for your shell.
+
+**macOS or Linux**
 
 ```sh
-npm start
+cp envs/env.default envs/.env
 ```
+
+**Windows Command Prompt (cmd.exe)**
+
+```bat
+copy envs\env.default envs\.env
+```
+
+For mocked stories, leave the defaults unchanged. For stories that call the Adyen test API, set `API_KEY` and `SESSION_ACCOUNT_HOLDER` in `envs/.env` to your test API key and account holder ID.
+
+Start Storybook and the TypeScript watcher:
+
+```sh
+pnpm start
+```
+
+Open [http://localhost:3030](http://localhost:3030) in your browser.
 
 ## See also
 
@@ -62,7 +72,9 @@ npm start
 
 ## Support
 
-If you have a feature request, or spotted a bug or a technical problem, [create a GitHub issue here](https://github.com/Adyen/adyen-platform-experience-web/issues/new/choose). For other questions, contact our Support Team via [Customer Area](https://ca-live.adyen.com/ca/ca/contactUs/support.shtml) or via email: support@adyen.com
+To report a bug or request a feature, [open a GitHub issue](https://github.com/Adyen/adyen-platform-experience-web/issues/new/choose).
+For other questions, [contact Adyen Support](https://help.adyen.com/en_US/contact).
 
 ## License
-MIT license. For more information, see the [LICENSE file](LICENSE).
+
+Adyen Platform Experience is available under the [MIT license](LICENSE).
