@@ -1,5 +1,5 @@
 import { test, expect } from '@integration-components/testing/fixtures/eventDispatcher/events';
-import { expectAnalyticsEvents, goToStory } from '@integration-components/testing/playwright/utils';
+import { expectAnalyticsEvents, goToStory, updateStoryArgs } from '@integration-components/testing/playwright/utils';
 import {
     dismissAnaCreditInformationAnalyticsEventProperties,
     dismissTosAnalyticsEventProperties,
@@ -58,6 +58,23 @@ test.describe('Actions - Loan', () => {
         ]);
     });
 
+    test('should keep entered business information when the theme changes', async ({ page }) => {
+        await page.getByRole('button', { name: 'Submit information', exact: true }).click();
+        const balanceSheetTotal = page.getByRole('textbox', { name: /Balance sheet total/i });
+        await balanceSheetTotal.fill('100');
+        const lightBackground = await balanceSheetTotal.evaluate(input => getComputedStyle(input).backgroundColor);
+
+        await updateStoryArgs(page, STORY_ID, { themeDark: true });
+        await expect(balanceSheetTotal).not.toHaveCSS('background-color', lightBackground);
+        await updateStoryArgs(page, STORY_ID, { themeDark: false });
+        await expect(balanceSheetTotal).toHaveCSS('background-color', lightBackground);
+        await updateStoryArgs(page, STORY_ID, { themeBackground: '#ffedde' });
+        await Promise.all([
+            expect(balanceSheetTotal).toHaveCSS('background-color', 'rgb(255, 237, 222)'),
+            expect(balanceSheetTotal).toHaveValue('100'),
+        ]);
+    });
+
     test('should dismiss business financing component when cancellation buttons are clicked', async ({ page, analyticsEvents }) => {
         await page.getByRole('button', { name: 'Submit information', exact: true }).click();
         await page.getByRole('button', { name: 'Cancel' }).click();
@@ -82,6 +99,24 @@ test.describe('Actions - Loan', () => {
         await page.getByRole('button', { name: 'Sign terms of service', exact: true }).click();
         await expect(page.getByRole('heading').getByText('Capital User Terms')).toBeVisible();
         await expectAnalyticsEvents(analyticsEvents, [['Clicked button', { ...openTosAnalyticsEventProperties, contractType: 'Loan' }]]);
+    });
+
+    test('should open the terms of service in the current theme and keep the signer when it changes', async ({ page }) => {
+        await updateStoryArgs(page, STORY_ID, { themeDark: true });
+        await page.getByRole('button', { name: 'Sign terms of service', exact: true }).click();
+        const signer = page.getByRole('combobox', { name: 'signer' });
+        const darkText = await page.getByRole('dialog').evaluate(dialog => getComputedStyle(dialog).color);
+        await expect(signer).toHaveCSS('color', darkText);
+        await signer.click();
+        await page.getByRole('option', { name: 'John Dough' }).click();
+
+        await updateStoryArgs(page, STORY_ID, { themeDark: false });
+        await expect(signer).not.toHaveCSS('color', darkText);
+        await updateStoryArgs(page, STORY_ID, { themePrimary: '#552288' });
+        await Promise.all([
+            expect(page.getByRole('button', { name: 'Sign', exact: true })).toHaveCSS('background-color', 'rgb(85, 34, 136)'),
+            expect(signer).toHaveValue('John Dough'),
+        ]);
     });
 
     test('should dismiss terms of service component when cancellation button is clicked', async ({ page, analyticsEvents }) => {
