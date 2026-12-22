@@ -21,7 +21,8 @@ const emit = defineEmits<{
 }>();
 
 const ANALYTICS_EVENT_DELAY_MS = 50;
-const { i18n, environment: coreEnvironment } = useCoreContext();
+const core = useCoreContext();
+const { i18n, environment: coreEnvironment } = core;
 const environment: string = coreEnvironment ? coreEnvironment : 'test';
 const config = useConfigContext();
 const userEvents = useEventDispatcherContext();
@@ -196,6 +197,7 @@ onUnmounted(() => {
             <adyen-business-financing
                 v-if="activeAction === 'AnaCredit'"
                 :locale.prop="i18n.locale"
+                :thememode.prop="core.themeMode"
                 :environment.prop="environment"
                 :fetchToken.prop="fetchToken"
                 :rootlegalentityid.prop="props.legalEntityId"
@@ -205,6 +207,7 @@ onUnmounted(() => {
             <adyen-terms-of-service-management
                 v-if="activeAction === 'signToS'"
                 :locale.prop="i18n.locale"
+                :thememode.prop="core.themeMode"
                 :environment.prop="environment"
                 :fetchToken.prop="fetchToken"
                 :rootlegalentityid.prop="props.legalEntityId"

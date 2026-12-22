@@ -1,6 +1,6 @@
 import type { Ref } from 'vue';
 import type { I18n } from '../../Localization/types';
-import type { DevEnvironment, OnErrorHandler } from '../../types';
+import type { DevEnvironment, OnErrorHandler, ThemeMode } from '../../types';
 import type { GlobalAppearance } from '@integration-components/types';
 import type { TranslationDomain } from '../../translations';
 
@@ -47,4 +47,5 @@ export interface CoreProviderProps {
 
 export interface CoreContextValue extends CoreProviderProps {
     i18n: I18n;
+    readonly themeMode: ThemeMode;
 }

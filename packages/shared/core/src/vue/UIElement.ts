@@ -5,7 +5,8 @@ import { isShallowEqual, uuid } from '@integration-components/utils';
 import UIElementProvider from './UIElementProvider.vue';
 import type { DomainTranslationBinding } from './Context/types';
 import { applyBentoDomainOverrides, getBentoLocaleMessages } from './bentoTranslations';
-import { DOMAIN_TRANSLATION_BINDING_KEY } from './Context/constants';
+import { DOMAIN_TRANSLATION_BINDING_KEY, THEME_MODE_KEY } from './Context/constants';
+import type { ThemeMode } from '../types';
 import { resolveAppearance } from './customization';
 import { getCustomizedComponentEventPayloads } from '../EventDispatcher/eventDispatcher/core-events';
 import type { CustomTranslations, TranslationDomain } from '../translations';
@@ -191,7 +192,10 @@ export class UIElement<Props extends Record<string, any> & { appearance?: Global
         const el = typeof target === 'string' ? document.querySelector(target) : target;
         if (!el) throw new Error(`[UIElement] Mount target not found: ${String(target)}`);
 
-        this.core?.registerThemeRoot?.(el);
+        const themeMode = ref<ThemeMode>('light');
+        this.core?.registerThemeRoot?.(el, (mode: ThemeMode) => {
+            themeMode.value = mode;
+        });
         this._target = el;
 
         try {
@@ -253,6 +257,7 @@ export class UIElement<Props extends Record<string, any> & { appearance?: Global
             this.#syncTranslationsWhenReady();
 
             this.configureApp(this._app, { i18n, translationDomain });
+            this._app.provide(THEME_MODE_KEY, themeMode);
             this._app.mount(el);
         } catch (error) {
             this.unmount();
