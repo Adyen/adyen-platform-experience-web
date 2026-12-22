@@ -1,6 +1,12 @@
 # Domains and subcomponents
 
-A **domain** owns one business area, including its logic, UI, translations, mocks, stories and tests. A **public component** is an SDK element that an integrator can mount. A **subcomponent** reuses the Vue implementation inside another component of the same domain.
+A **domain** owns one business area, including its logic, UI, translations, mocks, stories and tests.
+
+A **public component** is an SDK element that an integrator can mount independently.
+
+A **subcomponent** is a public component that can also be rendered inside another component of the same domain. For example, an integrator can mount `PayoutDetails` on its own, or `PayoutsOverview` can display it in a modal.
+
+In this document, internal Vue components such as tables, filters and form fields are implementation details, not subcomponents.
 
 For a new public component, start with the [registration checklist](#registration-checklist). For reuse, see [embedding a subcomponent](#embedding-a-subcomponent).
 
@@ -16,7 +22,7 @@ The [SDK entry point](../../packages/sdk/src/index.ts) lists all public componen
 The SDK uses an internal [component type](../../packages/shared/types/src/components.ts) for analytics, availability and translations. Check the element's `static type` rather than inferring it from the export name: `CapitalOffer` uses `capitalOffer`, but `PayoutsOverview` uses `payouts`.
 
 - **Availability.** The [availability registry](../../packages/shared/core/src/session/utils/sessionAwareComponentAvailability/helpers/componentAvailabilityRegistry.ts) maps each type to a required endpoint. If the session's `/setup` response omits it, the [gate](../../packages/shared/core/src/vue/componentAvailability/ComponentAvailabilityGate.ts) shows an error instead of rendering the component.
-- **Translations.** [`getTranslationDomain`](../../packages/shared/core/src/vue/UIElement.ts) maps the type to a namespace. Both `payouts` and `payoutDetails` use keys starting with `payouts.`.
+- **Translations.** [`getTranslationDomain`](../../packages/shared/core/src/vue/UIElement.ts) maps the type to a namespace. For example, both `payouts` and `payoutDetails` use keys starting with `payouts.`.
 
 ## What belongs in a domain?
 
@@ -102,7 +108,7 @@ export class PayoutsOverviewElement extends UIElement<PayoutsOverviewExternalPro
 
 An element can add to this in two ways:
 
-- **Vue plugins.** It can override `configureComponentApp` to install plugins before mounting. `TransactionsOverviewElement`, for example, does this to enable Bento toasts.
+- **Vue plugins.** It can override `configureComponentApp` to install plugins before mounting. [`TransactionsOverviewElement`](../../packages/domains/transactions/vue/src/TransactionsOverview/TransactionsOverviewElement.ts), for example, does this to enable Bento toasts.
 - **Public instance methods.** The Capital elements, for example, add `getState()`. Such methods are part of the public API.
 
 ### Public and internal props
