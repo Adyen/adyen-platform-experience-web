@@ -98,7 +98,7 @@ The [element](../../packages/domains/payouts/vue/src/PayoutsOverview/PayoutsOver
 
 ```ts
 export class PayoutsOverviewElement extends UIElement<PayoutsOverviewExternalProps> {
-    public static readonly type = 'payouts' as const;
+    public static readonly type: ExternalComponentType = 'payouts' as const;
 
     constructor(props: PayoutsOverviewExternalProps) {
         super(PayoutsOverviewContainer, props, 'payouts');
