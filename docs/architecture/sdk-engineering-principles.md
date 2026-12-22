@@ -1,6 +1,6 @@
 # SDK Engineering Principles
 
-Building an SDK is different from building an application. If you're coming from `adyen-main`, the biggest difference is who controls the upgrade. Each integrator decides when to install the SDK, where to mount it and how to use it. We cannot find every caller in the repository or update them all in the same PR.
+Building an SDK is different from building an application. The biggest difference is who controls the upgrade. Each integrator decides when to install the SDK, where to mount it and how to use it. We cannot find every caller in the repository or update them all in the same PR.
 
 ## Before you start
 

@@ -2,6 +2,8 @@
 
 The SDK ships as one npm package, `@adyen/adyen-platform-experience-web`. A change to one domain can affect the version of the whole SDK. The [workspace packages](../../packages/) are private.
 
+The [release channel strategy](../../RELEASE_CHANNEL_STRATEGY.md) explains which branches and npm tags to use for the current and previous supported majors.
+
 For a pull request, [choose a bump](#choosing-a-version-bump) and [check compatibility](#what-counts-as-a-breaking-change). For a support request, check [which version is running](#the-version-at-runtime) and [which release line can receive a fix](#release-lines).
 
 ## Version numbers
@@ -44,7 +46,7 @@ Ask whether an existing integration would still compile, run and look as intende
 | Browser globals                                                                                                                           | Check the [CDN API tests](../../packages/sdk/src/cdn.test.ts) for `window.AdyenPlatformExperienceWeb` and [metadata tests](../../packages/sdk/tests/integration/metadata/default.spec.ts) for `window.AdyenPlatformExperienceMetadata`. |
 | [Skills CLI](../../packages/tools/cli/)                                                                                                   | Check command names, flags and output against the CLI tests.                                                                                                                                                                            |
 
-Generated classes, internal DOM structure and Bento internals are not public API. Neither is [`loadingContext`](../../packages/shared/core/src/types.ts), but the BETA UI smoke tests in adyen-main rely on it. Check them before changing it.
+Generated classes, internal DOM structure and Bento internals are not public API. Neither is [`loadingContext`](../../packages/shared/core/src/types.ts), but the BETA UI smoke tests rely on it. Check them before changing it.
 
 ## How a version is decided
 
@@ -75,7 +77,7 @@ In pre-release mode (`"mode": "pre"` in `.changeset/pre.json`), Changesets uses 
 
 **A v1 release never moves `latest`.** To get the newest stable v1, use `@adyen/adyen-platform-experience-web@v1-latest`. Avoid `v1` or `v2` as tag names: npm interprets them as version ranges.
 
-The [npm release validator](../../scripts/npm-publish/determine-release.mjs) checks the major and tag against the release line. Stable 2.x publishing also requires `v1-latest` to point to a stable 1.x version. For the next major, follow the [release channel strategy](../../RELEASE_CHANNEL_STRATEGY.md#update-for-the-next-major).
+The [npm release validator](../../scripts/npm-publish/determine-release.mjs) checks the major and tag against the release line. Stable 2.x publishing also requires `v1-latest` to point to a stable 1.x version. Before publishing a new major, follow the [transition checklist](../../RELEASE_CHANNEL_STRATEGY.md#update-for-the-next-major).
 
 ### How the two lines evolve
 
@@ -115,7 +117,7 @@ Publishing and loading assets follow different rules:
 - The [upload workflow](../../.github/workflows/upload-assets-to-release-tag.yml) allows pre-release assets only on the test CDN.
 - In a standard build, [`environment: 'test'`](../../packages/shared/core/src/utils.ts) selects the test API but still reads live CDN assets. The [build configuration](../../config/defines/base-env.ts) selects the test CDN in development or with `USE_TEST_CDN=true`.
 
-The [skills CLI](../../packages/tools/cli/src/cli.ts) checks that its version matches the SDK installed in the project. Run the project's installed CLI rather than `@latest` when they differ.
+The [Skills CLI](../../packages/tools/cli/src/cli.ts) checks that its version matches the SDK installed in the project. Run the project's installed CLI rather than `@latest` when they differ.
 
 ## Support policy
 
