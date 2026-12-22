@@ -17,8 +17,13 @@ vi.mock('@integration-components/hooks-preact', async importOriginal => ({
 }));
 vi.mock('@integration-components/ui-components-preact/Modal/Modal', () => ({ useModalContext: () => ({ withinModal: false }) }));
 vi.mock('@integration-components/ui-components-preact/Header', () => ({ Header: () => null }));
+const renderedCurrencies: (string | undefined)[] = [];
+
 vi.mock('../../PayoutDetails/components/PayoutData', () => ({
-    PayoutData: ({ payout }: { payout: IPayoutDetails }) => <output>{payout.payout?.payoutAmount.currency}</output>,
+    PayoutData: ({ payout }: { payout: IPayoutDetails }) => {
+        renderedCurrencies.push(payout.payout?.payoutAmount.currency);
+        return <output>{payout.payout?.payoutAmount.currency}</output>;
+    },
 }));
 
 const props = { type: 'payout', id: 'BA123', date: '2026-11-01T00:00:00Z' } as const;
@@ -75,5 +80,15 @@ describe('payout details currency selection', () => {
         await waitFor(() => expect(getPayout).toHaveBeenCalledTimes(2));
         expect(screen.queryByRole('status')).toBeNull();
         expect(getPayout.mock.calls[1]?.[1]).toEqual({ query: { balanceAccountId: props.id, createdAt: props.date } });
+    });
+
+    test('never renders the previous details after props change', async () => {
+        const { rerender } = render(<DataOverviewDetails {...props} {...{ currencyCode: 'EUR' }} />);
+        await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('EUR'));
+        renderedCurrencies.length = 0;
+        getPayout.mockImplementationOnce(() => new Promise(() => {}));
+        rerender(<DataOverviewDetails {...props} {...{ currencyCode: 'USD' }} />);
+        await waitFor(() => expect(getPayout).toHaveBeenCalledTimes(2));
+        expect(renderedCurrencies).toEqual([]);
     });
 });

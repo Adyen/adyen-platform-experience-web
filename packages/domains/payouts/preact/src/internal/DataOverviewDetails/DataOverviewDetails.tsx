@@ -21,9 +21,9 @@ const ENDPOINTS_BY_TYPE = {
 } as const;
 
 interface PayoutDetailsState {
+    fetchKey?: string;
     data?: IPayoutDetails;
     error?: Error;
-    isFetching: boolean;
 }
 
 export default function DataOverviewDetails(props: ExternalUIComponentProps<DetailsComponentProps>) {
@@ -32,13 +32,17 @@ export default function DataOverviewDetails(props: ExternalUIComponentProps<Deta
     const { withinModal } = useModalContext();
 
     const { id, date, currencyCode } = props;
-    const [{ data, error, isFetching }, setDetails] = useState<PayoutDetailsState>({ isFetching: !!id && !!getDetail });
+    const canFetch = !!id && !!getDetail;
+    const fetchKey = canFetch ? JSON.stringify([id, date, currencyCode || null]) : null;
+    const [details, setDetails] = useState<PayoutDetailsState>({});
+
+    const isCurrent = fetchKey !== null && details.fetchKey === fetchKey;
+    const data = isCurrent ? details.data : undefined;
+    const error = isCurrent ? details.error : undefined;
+    const isFetching = fetchKey !== null && !isCurrent;
 
     useEffect(() => {
-        if (!id || !getDetail) {
-            setDetails({ isFetching: false });
-            return;
-        }
+        if (!fetchKey || !getDetail) return;
 
         const controller = new AbortController();
         const { signal } = controller;
@@ -47,19 +51,18 @@ export default function DataOverviewDetails(props: ExternalUIComponentProps<Deta
             createdAt: date,
             ...(currencyCode ? { currencyCode } : {}),
         };
-        setDetails({ isFetching: true });
 
         void (async () => {
             try {
                 const data = await getDetail({ signal }, { query });
-                if (!signal.aborted) setDetails({ data, isFetching: false });
+                if (!signal.aborted) setDetails({ fetchKey, data });
             } catch (error) {
-                if (!signal.aborted) setDetails({ error: error as Error, isFetching: false });
+                if (!signal.aborted) setDetails({ fetchKey, error: error as Error });
             }
         })();
 
         return () => controller.abort();
-    }, [getDetail, id, date, currencyCode]);
+    }, [getDetail, id, date, currencyCode, fetchKey]);
 
     const balanceAccountId = props.id;
     const hasBalanceAccountDetail = props?.balanceAccountDescription;
