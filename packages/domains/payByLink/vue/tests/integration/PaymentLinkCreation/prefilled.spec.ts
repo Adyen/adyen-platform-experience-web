@@ -5,7 +5,7 @@ const STORY_ID = 'mocked-pay-by-link-payment-link-creation--prefilled';
 
 test.describe('Payment link creation - Link creation success', () => {
     test.beforeEach(async ({ page }) => {
-        await goToStory(page, { id: STORY_ID, args: { 'delayedEndpoints.list': '1000' } });
+        await goToStory(page, { id: STORY_ID, args: { 'delayedEndpoints.create': '1000' } });
     });
 
     test('Should successfully create a payment link without changing any prefilled fields', async ({ page }) => {

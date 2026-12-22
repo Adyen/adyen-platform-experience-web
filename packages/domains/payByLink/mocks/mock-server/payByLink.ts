@@ -14,7 +14,13 @@ import {
     transactionsOverviewComponentView,
 } from '@integration-components/testing/msw';
 import { PAY_BY_LINK_ENDPOINTS } from '../endpoints';
-import { IPaymentLinkConfiguration, IPaymentLinkSettingsRequest, IPaymentLinkStatusGroup } from '@integration-components/types';
+import type {
+    IPaymentLinkConfiguration,
+    IPaymentLinkCreateRequest,
+    IPaymentLinkSettingsRequest,
+    IPaymentLinkStatusGroup,
+} from '@integration-components/types';
+import { createPaymentLinkState } from './paymentLinkState';
 import {
     PAY_BY_LINK_FILTERS,
     STORES,
@@ -447,7 +453,7 @@ export const paymentLinkSettingsMockedResponses = {
     },
 };
 
-export const payByLinkMocks = [
+const paymentLinkHandlers = (state?: ReturnType<typeof createPaymentLinkState>) => [
     // GET /stores
     http.get(
         CROSS_DOMAIN_ENDPOINTS.stores,
@@ -495,9 +501,15 @@ export const payByLinkMocks = [
     // POST /paybylink/paymentLinks/{storeId}
     http.post(
         mockPayByLinkEndpoints.create,
-        withDelay(() => {
+        withDelay(async ({ request, params }) => {
             if (networkError) {
                 return HttpResponse.json({ error: 'Network error' }, { status: 500 });
+            }
+
+            if (state) {
+                const storeId = String(params.storeId);
+                if (!STORES.some(store => store.storeId === storeId)) return HttpResponse.json({ error: 'Store not found' }, { status: 404 });
+                return HttpResponse.json(state.createLink(storeId, (await request.json()) as IPaymentLinkCreateRequest));
             }
 
             const now = new Date();
@@ -567,7 +579,7 @@ export const payByLinkMocks = [
             if (!storeId) {
                 return HttpResponse.json({ error: 'Store ID is required' }, { status: 400 });
             }
-            const settings = PAY_BY_LINK_SETTINGS[storeId as keyof typeof PAY_BY_LINK_SETTINGS];
+            const settings = state ? state.settings.get(String(storeId)) : PAY_BY_LINK_SETTINGS[storeId as keyof typeof PAY_BY_LINK_SETTINGS];
 
             if (!settings) {
                 return HttpResponse.json({ error: 'Store not found' }, { status: 404 });
@@ -586,18 +598,22 @@ export const payByLinkMocks = [
                 return HttpResponse.json({ error: 'Network error' }, { status: 500 });
             }
 
-            return HttpResponse.json(STORE_THEME[store.storeId as keyof typeof STORE_THEME]);
+            return HttpResponse.json(state ? state.themes.get(store.storeId) : STORE_THEME[store.storeId as keyof typeof STORE_THEME]);
         })
     ),
 
     // POST /paybylink/themes/{storeId}
     http.post(
         mockPayByLinkEndpoints.themes,
-        withDelay(() => {
+        withDelay(async ({ request, params }) => {
             if (networkError) {
                 return HttpResponse.json({ error: 'Network error' }, { status: 500 });
             }
 
+            if (state) {
+                const store = getStoreForRequestPathParams(params);
+                return HttpResponse.json(await state.updateTheme(store.storeId, await request.formData()));
+            }
             return HttpResponse.json({}, { status: 200 });
         })
     ),
@@ -605,13 +621,17 @@ export const payByLinkMocks = [
     // POST /paybylink/settings/{storeId}
     http.post(
         mockPayByLinkEndpoints.settings,
-        withDelay(async ({ request }) => {
+        withDelay(async ({ request, params }) => {
             const body = (await request.clone().json()) as IPaymentLinkSettingsRequest;
             if (networkError) {
                 return HttpResponse.json({ error: 'Network error' }, { status: 500 });
             }
 
-            return HttpResponse.json({ termsOfServiceUrl: body.termsOfServiceUrl }, { status: 200 });
+            const storeId = String(params.storeId);
+            if (state && !state.settings.has(storeId)) return HttpResponse.json({ error: 'Store not found' }, { status: 404 });
+            const settings = { termsOfServiceUrl: body.termsOfServiceUrl };
+            state?.settings.set(storeId, settings);
+            return HttpResponse.json(settings);
         })
     ),
 
@@ -623,7 +643,7 @@ export const payByLinkMocks = [
                 return HttpResponse.error();
             }
 
-            const paymentLinkDetails = getPaymentLinkDetails(params.id as string);
+            const paymentLinkDetails = getPaymentLinkDetails(params.id as string, false, state?.links);
 
             if (!paymentLinkDetails) {
                 return HttpResponse.json({ error: 'Payment link not found' }, { status: 404 });
@@ -642,14 +662,13 @@ export const payByLinkMocks = [
             }
 
             try {
-                expirePaymentLink(params.id as string);
+                expirePaymentLink(params.id as string, state?.links);
             } catch {
                 return HttpResponse.json({ error: 'Payment link not found' }, { status: 404 });
             }
 
-            // BE returns 200 instead of 204. Once this is fixed replace the following line with `return new HttpResponse(null, { status: 204 });`
-            return HttpResponse.json(undefined, { status: 200 });
-            // return new HttpResponse(null, { status: 204 });
+            // Storybook mirrors the backend's current 200 response.
+            return new HttpResponse(null, { status: state ? 204 : 200 });
         })
     ),
 
@@ -667,7 +686,7 @@ export const payByLinkMocks = [
             const amount = url.searchParams.get('amount');
             const statuses = url.searchParams.getAll('statuses');
             const storeIds = url.searchParams.getAll('storeIds');
-            const creationSince = url.searchParams.get('creationSince');
+            const creationSince = url.searchParams.get('createdSince') ?? url.searchParams.get('creationSince');
             const createdUntil = url.searchParams.get('createdUntil');
             const linkTypes = url.searchParams.getAll('linkTypes');
             const cursor = url.searchParams.get('cursor');
@@ -675,7 +694,7 @@ export const payByLinkMocks = [
             const statusGroup = url.searchParams.get('statusGroup')! as IPaymentLinkStatusGroup;
 
             // Filter payment links based on query parameters
-            const filteredLinks = getPaymentLinkItemsByStatusGroup(statusGroup).filter(
+            const filteredLinks = getPaymentLinkItemsByStatusGroup(statusGroup, state?.links).filter(
                 link =>
                     (!paymentLinkId || link.paymentLinkId === paymentLinkId) &&
                     (!merchantReference || link.merchantReference.toLowerCase().includes(merchantReference.toLowerCase())) &&
@@ -714,3 +733,6 @@ export const payByLinkMocks = [
         })
     ),
 ];
+
+export const payByLinkMocks = paymentLinkHandlers();
+export const createPayByLinkMocks = () => paymentLinkHandlers(createPaymentLinkState());

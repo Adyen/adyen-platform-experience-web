@@ -1,6 +1,6 @@
 import type { DemoScenario } from '@integration-components/testing/demo';
 import { CapitalOffer, CapitalOverview } from '../../publish/src';
-import type { Repay, RepaymentPart } from '../handlers';
+import type { Repay, RepaymentPart } from '../../mocks/mock-server/loanState';
 
 const repayments = new WeakMap<object, Repay>();
 
@@ -19,7 +19,7 @@ function repaymentControl(signal: AbortSignal, apply: (part: RepaymentPart) => b
 export const loan =
     (paid?: number): DemoScenario['loadHandlers'] =>
     async (_, journey) => {
-        const { handlers, repay } = (await import('../handlers')).createCapitalHandlers(paid);
+        const { handlers, repay } = (await import('../../mocks/mock-server/commonHandlers')).createCapitalMocks(paid);
         if (journey && paid === undefined) repayments.set(journey, repay);
         return handlers;
     };

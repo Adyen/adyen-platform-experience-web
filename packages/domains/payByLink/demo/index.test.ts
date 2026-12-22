@@ -6,6 +6,13 @@ import { paymentLinksOverview } from './index';
 
 vi.mock('../publish/src', () => ({}));
 
+it('rejects invalid payment link IDs with the same validation error as the overview story', async () => {
+    const handlers = await paymentLinksOverview.default.loadHandlers();
+    const response = await getResponse(handlers, new Request(`${API_ENVIRONMENTS.test}${API_VERSION}/paybylink/paymentLinks?paymentLinkId=PL...`));
+    expect(response?.status).toBe(422);
+    expect(await response?.json()).toMatchObject({ status: 422, invalidFields: [{ name: 'paymentLinkId' }] });
+});
+
 const session = async () => {
     const handlers = await paymentLinksOverview.default.loadHandlers();
     return async (path: string, body?: BodyInit) => {

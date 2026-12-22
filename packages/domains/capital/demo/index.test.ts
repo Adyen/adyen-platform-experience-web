@@ -1,10 +1,22 @@
 import { getResponse } from 'msw';
 import { expect, it, vi } from 'vitest';
 import { API_ENVIRONMENTS } from '@integration-components/core';
-import { createCapitalHandlers } from './handlers';
+import type { IOffersResponse } from '@integration-components/types';
+import { createCapitalMocks, defaultHandlersLoan } from '../mocks/mock-server/commonHandlers';
 import { capitalOverview } from './index';
 
 vi.mock('../publish/src', () => ({}));
+
+it('uses the interactive loan limit without changing the terms available in the default story', async () => {
+    const demo = await capitalOverview.default.loadHandlers(vi.fn());
+    const terms = async (handlers: typeof defaultHandlersLoan) => {
+        const request = new Request(`${API_ENVIRONMENTS.test}v2/capital/grantOffers/dynamic?amount=2000000&currency=EUR`);
+        const { offers } = (await (await getResponse(handlers, request))!.json()) as IOffersResponse;
+        return offers.map(offer => offer.expectedRepaymentPeriodDays);
+    };
+    expect(await terms(demo)).toEqual([90, 180, 360]);
+    expect(await terms(defaultHandlersLoan)).toEqual([180, 360]);
+});
 
 it.each([2000000, 2550000])('activates the %i loan only after the required onboarding submissions, then resets', async amount => {
     const refresh = vi.fn();
@@ -57,12 +69,14 @@ it.each([2000000, 2550000])('activates the %i loan only after the required onboa
 });
 
 it('repays only the activated application, keeping its ID, selected term and fees in the closed grant', async () => {
-    const { handlers, repay } = createCapitalHandlers();
+    const { handlers, repay } = createCapitalMocks();
     const api = API_ENVIRONMENTS.test;
     const post = (url: string, body = {}) => getResponse(handlers, new Request(url, { method: 'POST', body: JSON.stringify(body) }));
     const offer = await post(`${api}v2/capital/grantOffers/create`, { amount: 1200000, currency: 'EUR', selectedEstimatedRepaymentTermDays: 90 });
     const { id } = await offer!.json();
     const grants = `${api}v1/capital/grants`;
+    const otherJourney = await capitalOverview.default.loadHandlers(vi.fn());
+    expect((await getResponse(otherJourney, new Request(`${grants}/${id}`, { method: 'POST' })))?.status).toBe(404);
     const read = async () => (await (await getResponse(handlers, new Request(grants)))!.json()).data[0];
     const { termEndsAt } = await (await post(`${grants}/${id}`))!.json();
     expect(repay(id, 'half')).toBe(false);
