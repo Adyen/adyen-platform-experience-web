@@ -69,6 +69,8 @@
     "prepare": "node prepare.cjs",
     "schemas:generate": "bash scripts/generate-ts-schemas/generate-schemas.sh",
     "schemas:variables": "bash scripts/generate-ts-schemas/setup-openapi-ts.sh",
+    "standards:check": "node scripts/coding-standards/sync.mjs --check",
+    "standards:sync": "node scripts/coding-standards/sync.mjs",
     "start": "pnpm run storybook",
     "start:vue": "pnpm run storybook:vue",
     "storybook": "concurrently --kill-others-on-fail 'pnpm run types:watch' 'nx run @integration-components/tools-storybook:storybook:vue'",
