@@ -1,5 +1,14 @@
 # @adyen/adyen-platform-experience-web
 
+## 1.14.4
+
+### Patch Changes
+
+- f7a7172: - Keep session tokens opaque and reuse sessions without a configured deadline across component mounts.
+- 65d1e20: Fixed payout details requests to use the selected payout currency. Added optional currencyCode to PayoutDetails and included it in PayoutsOverview’s onRecordSelection callback
+- eee4a93: - Fixed the Capital Business Financing form sending `balanceSheetTotal` instead of `netAssets`, which caused KYC verification to fail with "Net assets was missing". Updated `@adyen/kyc-components` to `4.32.1-compact.0`.
+- ce66673: - Fixed components repeatedly refreshing the session and retrying requests when an endpoint kept responding with `401 Unauthorized`. Each request now retries at most once with a refreshed session. Otherwise, it fails with the original error, or with the session refresh error if the refresh itself failed.
+
 ## 1.14.3
 
 ### Patch Changes
