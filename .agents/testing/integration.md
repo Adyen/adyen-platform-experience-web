@@ -2,10 +2,11 @@
 
 ## Package Identity
 
-Playwright-based test suites for external components. Two test projects:
+Playwright test suites for the public components. Two test projects:
 **integration** (Storybook-driven, `local-chrome`) and **contract** (API schema validation).
+For what belongs in each kind of test, see [stories and tests](../../docs/coding-standards/testing.md).
 
-Unit tests live colocated with source in `src/` — see [source-overview.md](../patterns/source-overview.md).
+Unit tests live next to the source as `.test.ts` files; see [unit test guidelines](#unit-test-guidelines).
 
 ## Directory Layout
 
@@ -15,7 +16,7 @@ Unit tests live colocated with source in `src/` — see [source-overview.md](../
 | `packages/sdk/tests/integration/{concern}/`                | SDK-level (global) specs (harness stories in `packages/sdk/stories/`) |
 | `packages/domains/{domain}/domain/tests/contract/`         | API contract validation specs                                   |
 | `packages/shared/testing/src/playwright/`                  | Shared Playwright utilities (`utils.ts`, `utils/filters/`, contract helpers) |
-| `packages/shared/testing/src/fixtures/`                    | Shared fixture data (balance accounts, analytics, files)         |
+| `packages/shared/testing/src/fixtures/`                    | Shared fixture data (balance accounts, analytics events, files)         |
 | `packages/domains/{domain}/fixtures/`                     | Per-domain fixture data                                           |
 
 ## Running Tests
@@ -59,8 +60,8 @@ CI builds Storybook first, then runs tests with sharding.
 ### Mocking
 
 Integration tests use **MSW (Mock Service Worker)** via Storybook's `msw-storybook-addon`.
-Mock handlers are defined in `mocks/mock-server/` and mock data in `mocks/mock-data/`; domain-specific handlers and endpoint paths live in `packages/domains/{domain}/mocks/`.
-Each Storybook story configures its own MSW handlers for the scenario under test.
+Handlers, mock data and endpoint paths live in `packages/domains/{domain}/mocks/`; the root `mocks/` folder combines them into the defaults.
+Each story overrides only the handlers its scenario needs. See [mock data](../patterns/mock-data.md).
 
 ### SDK-Level (Global) Suites
 
@@ -82,7 +83,7 @@ Wiring points: `playwright.config.ts` (`testDir: 'packages'` and `sdk/tests/inte
 - Projects: `local-chrome` (integration), `contract`
 - Timeout: 30s per test, 10min global
 - CI: 2 retries, headless, sharded execution
-- Base URL: `http://localhost:3030` (from `envs/env.default`)
+- Base URL: `http://localhost:3030`, from `PLAYGROUND_HOST` and `PLAYGROUND_PORT` in `envs/.env`. Copy `envs/env.default` to `envs/.env` first; without it the base URL is invalid
 
 ## Common Gotchas
 
@@ -93,8 +94,6 @@ Wiring points: `playwright.config.ts` (`testDir: 'packages'` and `sdk/tests/inte
 
 ## Unit Test Guidelines
 
-For unit testing hooks and components, see:
-
-- `.agents/testing/unit-tests/general_testing_guidelines.md`
-- `.agents/testing/unit-tests/composables_testing_guidelines.md`
-- `.agents/testing/unit-tests/components_testing_guidelines.md`
+- [General](unit-tests/general_testing_guidelines.md)
+- [Composables](unit-tests/composables_testing_guidelines.md)
+- [Components](unit-tests/components_testing_guidelines.md)

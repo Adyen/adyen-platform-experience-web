@@ -14,7 +14,7 @@ By default, the SDK rejects expired-token responses that would trigger another r
 
 ## Simulate expiry locally
 
-Add these values to `envs/env.local`, restart Storybook, and mount a component that uses a session:
+Add these values to `envs/.env`, restart Storybook, and mount a component that uses a session:
 
 ```dotenv
 SESSION_MAX_AGE_MS=60000

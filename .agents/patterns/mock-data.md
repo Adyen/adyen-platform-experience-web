@@ -1,71 +1,56 @@
-# mocks/ — Mock Data & MSW Handlers
+# Mock data and MSW handlers
 
-## Package Identity
+Mocked stories and integration tests answer API requests with Mock Service Worker (MSW). Each domain owns its mocks; the root `mocks/` folder combines them.
 
-Mock data and MSW (Mock Service Worker) request handlers used by Storybook stories
-and integration tests. Two layers: **mock-data** (static response payloads) and
-**mock-server** (MSW handler functions).
+## Where things live
 
-## Directory Layout
+| Path                                                                               | Purpose                                                                         |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `packages/domains/<domain>/mocks/endpoints.ts`                                     | The domain's endpoint paths, as a `*_ENDPOINTS` object                          |
+| `packages/domains/<domain>/mocks/mock-data/`                                       | Response payloads                                                               |
+| `packages/domains/<domain>/mocks/mock-server/`                                     | MSW handlers: the defaults and the ones for specific scenarios                  |
+| `packages/domains/<domain>/fixtures/`                                              | Data used by integration tests (most domains)                                   |
+| `packages/shared/testing/src/msw/`                                                 | Shared endpoints, `withDelay`, pagination helpers and role-to-endpoint mappings |
+| `packages/shared/testing/src/fixtures/`                                            | Shared balance accounts, files, analytics events and the `/setup` response      |
+| `mocks/mock-server/index.ts`                                                       | The default handlers for every mocked story                                     |
+| `mocks/mock-server/{sessions,setup,balanceAccounts,eventDispatcher,onboarding}.ts` | Handlers that no single domain owns                                             |
 
-| Directory              | Purpose                                                                     |
-| ---------------------- | --------------------------------------------------------------------------- |
-| `mock-data/`           | Static response payloads per domain (transactions, capital, disputes, etc.) |
-| `mock-data/utils/`     | Mock data generation utilities                                              |
-| `mock-data/payByLink/` | PayByLink-specific mock data                                                |
-| `mock-server/`         | MSW request handlers per domain                                             |
-| `mock-server/utils/`   | Handler utilities (response helpers, delay simulation)                      |
-| `mock-server/setup.ts` | MSW worker setup and initialization                                         |
+Import shared helpers from `@integration-components/testing/msw` and `@integration-components/testing/fixtures`.
 
-## Key Files
+## Handlers
 
-| File                       | Purpose                           |
-| -------------------------- | --------------------------------- |
-| `mock-server/index.ts`     | Aggregated handler exports        |
-| `mock-server/setup.ts`     | MSW browser worker initialization |
-| `mock-server/sessions.ts`  | Session/auth mock handlers        |
-| `mock-server/analytics.ts` | Analytics endpoint mocks          |
-| `mock-data/index.ts`       | Aggregated mock data exports      |
-
-## Patterns & Conventions
-
-### Mock Data
-
-Each domain has a dedicated file exporting typed mock response objects:
+Build URLs from the domain's endpoints and wrap resolvers in `withDelay`, which applies the Storybook "Mocks delay" setting and removes the delay in tests:
 
 ```typescript
-// ✅ Pattern: see mocks/mock-data/capital.ts
-export const mockGrantsResponse = { data: [...], _links: {...} };
-export const mockDynamicOfferConfig = { minAmount: {...}, maxAmount: {...} };
-```
-
-### MSW Handlers
-
-Each domain has a handler file exporting arrays of MSW `http` handlers:
-
-```typescript
-// ✅ Pattern: see mocks/mock-server/capital.ts
 import { http, HttpResponse } from 'msw';
+import { withDelay } from '@integration-components/testing/msw';
+import { REPORTS_ENDPOINTS as endpoints } from '../endpoints';
 
-export const capitalHandlers = [
-    http.get('*/grants', () => HttpResponse.json(mockGrantsResponse)),
-    http.get('*/dynamicOfferConfig', () => HttpResponse.json(mockDynamicOfferConfig)),
-];
+export const REPORTS_OVERVIEW_HANDLERS = {
+    emptyList: {
+        handlers: [
+            http.get(
+                endpoints.reports,
+                withDelay(() => HttpResponse.json({ data: [], _links: {} }))
+            ),
+        ],
+    },
+};
 ```
 
-Stories compose handlers per scenario — see `stories/mocked/` for examples.
+Export default handlers as an array and scenario handlers as a named object, as in the [Reports handlers](../../packages/domains/reports/mocks/mock-server/reports.ts). Stories spread a scenario into `parameters.msw`; see [Storybook stories](storybook.md#mocked-stories).
 
-### Adding Mocks for a New Component
+## Adding mocks
 
-1. Add mock response data in `mock-data/{domain}.ts`
-2. Add MSW handlers in `mock-server/{domain}.ts`
-3. Export from `mock-server/index.ts` and `mock-data/index.ts`
-4. Use handlers in mocked stories via `parameters.msw.handlers`
+1. Add the path to the domain's `mocks/endpoints.ts`. Paths used by several domains belong in `packages/shared/testing/src/msw/endpoints.ts`.
+2. Add the payload in the domain's `mocks/mock-data/`, typed with the generated API types.
+3. Add the handler in the domain's `mocks/mock-server/`.
+4. Add a new endpoint to its role in [`rolesToEndpointsMapping.ts`](../../packages/shared/testing/src/msw/rolesToEndpointsMapping.ts), and make sure the [mock `/setup` response](../../packages/shared/testing/src/fixtures/setup.ts) includes that role. Otherwise the component treats the endpoint as unavailable.
+5. For a new domain, add its default handlers to the root `mocks/mock-server/index.ts`, unless its stories pass their own handlers as Capital's do.
 
-## Common Gotchas
+## Common gotchas
 
-- **URL patterns**: Use `*` prefix in handler URLs (e.g., `*/grants`) to match both proxy and direct paths
-- **Local assets**: When `VITE_LOCAL_ASSETS` is enabled, dataset fetches use `/datasets/` paths —
-  mock both the API endpoint AND the local asset path for full coverage
-- **Handler order matters**: MSW matches the first handler — put specific handlers before generic ones
-- **Session mocks**: `mock-server/sessions.ts` provides minimal session auth mocks for Storybook
+- **URL patterns**: build API URLs from `MSW_BASE_URL`, which matches the test environment and any API version. Do not write hosts or versions by hand.
+- **Local assets**: when `VITE_LOCAL_ASSETS` is enabled (`USE_CDN` is not `true`), datasets are fetched from `/datasets/`. A handler for a dataset must use that path, for example `CROSS_DOMAIN_ENDPOINTS.datasetsCountries`.
+- **Handler order matters**: MSW uses the first match, so put specific handlers before generic ones. Story handlers come before the defaults.
+- **`204 No Content`**: return `new HttpResponse(null, { status: 204 })`.

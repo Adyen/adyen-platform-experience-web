@@ -1,70 +1,68 @@
-# stories/ — Storybook Stories
+# Storybook stories
 
-## Package Identity
+Stories are used to develop components and as the targets of the integration tests.
+For what a story should cover, see [stories and tests](../../docs/coding-standards/testing.md#mocked-and-api-connected-stories).
 
-Storybook stories for developing and testing external components. Three tiers:
-**api** (real API), **mocked** (MSW mock data), and **components** (shared story components).
+## Where things live
 
-## Directory Layout
-
-| Directory     | Purpose                                                                   |
-| ------------- | ------------------------------------------------------------------------- |
-| `api/`        | Stories using real API calls (requires `envs/env.local` with credentials) |
-| `mocked/`     | Stories with MSW mock handlers — used by integration tests                |
-| `components/` | Shared story wrapper components (reused across api/mocked)                |
-| `utils/`      | Story utilities: `Container.tsx`, `controls.ts`, `sessionRequest.js`      |
+| Path                                                     | Purpose                                                                                                        |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `packages/domains/<domain>/vue/stories/<Component>/`     | `meta.ts` (component, default args, controls), `mocked.stories.ts` and `api.stories.ts`                        |
+| `packages/sdk/stories/`                                  | Harness stories for SDK-level concerns such as appearance and metadata                                         |
+| `packages/shared/testing/src/storybook-helpers/`         | Story types, shared controls and the session request, from `@integration-components/testing/storybook-helpers` |
+| `packages/tools/storybook/src/.storybook/vue/`           | Storybook config. `Container.vue` creates the Core instance and mounts the story's element                     |
+| `packages/tools/storybook/src/shared/previewDefaults.ts` | MSW setup, shared toolbar options and loaders                                                                  |
 
 ## Running Storybook
 
 ```bash
 pnpm start                   # Dev server with hot reload + type watcher
-pnpm run storybook:build     # Build static Storybook (for CI/deployment)
-pnpm run storybook:static    # Build + serve for integration test preview
+pnpm run storybook:build     # Build static Storybook
+pnpm run storybook:static    # Build in test mode and serve, as the integration tests do
 ```
 
-## Patterns & Conventions
+## Mocked stories
 
-### Story File Naming
-
-- API stories: `stories/api/{componentName}.stories.tsx`
-- Mocked stories: `stories/mocked/{componentName}.stories.tsx`
-- Component wrappers: `stories/components/{componentName}.tsx`
-
-### Mocked Stories (Integration Test Targets)
-
-Mocked stories configure MSW handlers for specific scenarios. Integration tests
-navigate to these stories via Storybook URLs.
+Set `mockedApi: true` to answer requests with MSW. Without it, the story calls the real API. Every mocked story starts from the default handlers in `mocks/mock-server/index.ts`. Handlers in `parameters.msw` take precedence over them, so override only what the scenario needs:
 
 ```typescript
-// ✅ Pattern: see stories/mocked/capitalOverview.stories.tsx
-export const GrantActive = {
+import { reportsOverviewMeta } from './meta';
+import type { Meta } from '@storybook/vue3';
+import type { ReportsOverviewExternalProps } from '../../src';
+import { ElementProps, ElementStory } from '@integration-components/testing/storybook-helpers';
+import { REPORTS_OVERVIEW_HANDLERS } from '../../../mocks/mock-server/reports';
+
+const meta: Meta<ElementProps<ReportsOverviewExternalProps>> = {
+    ...reportsOverviewMeta,
+    title: 'Mocked/Reports/Reports Overview',
+};
+
+export const EmptyList: ElementStory<ReportsOverviewExternalProps> = {
+    name: 'Empty list',
+    args: { mockedApi: true },
     parameters: {
-        msw: {
-            handlers: [
-                // MSW request handlers from mocks/mock-server/
-            ],
-        },
+        msw: { ...REPORTS_OVERVIEW_HANDLERS.emptyList },
     },
 };
+
+export default meta;
 ```
 
-### Story Utilities
+The title and export name form the story ID that specs open: this one is `mocked-reports-reports-overview--empty-list`.
 
-- **`Container.tsx`** — Wrapper component that initializes `AdyenPlatformExperience` core
-- **`controls.ts`** — Shared Storybook control definitions
-- **`sessionRequest.js`** — Session creation helper for API stories
-- **`types.ts`** — Shared story type definitions
+## Adding a story
 
-### Adding a New Story
+1. Create `meta.ts` with the component's element class, default args and controls.
+2. Create `mocked.stories.ts` with the title `Mocked/<Domain>/<Component>`.
+3. Create `api.stories.ts` with the title `API-connected/<Domain>/<Component>` and `session: EMPTY_SESSION_OBJECT` in its args.
+4. Add mock data and handlers in the domain's `mocks/` folder; see [mock data](mock-data.md).
+5. Add a Playwright spec with the same scenario name; see [integration tests](../testing/integration.md).
 
-1. Create component wrapper in `stories/components/{name}.tsx`
-2. Create mocked story in `stories/mocked/{name}.stories.tsx` with MSW handlers
-3. Optionally create API story in `stories/api/{name}.stories.tsx`
-4. Mock data goes in `mocks/mock-data/`, handlers in `mocks/mock-server/`
+Pass Core options such as `translations` through `coreOptions` in `args`.
 
-## Common Gotchas
+## Common gotchas
 
-- **API stories require credentials** — set `API_KEY` and `SESSION_ACCOUNT_HOLDER` in `envs/env.local`
-- **MSW handlers must cover all endpoints** the component calls, or requests will fail silently
-- **Integration tests target mocked stories** — if you change a mocked story, verify integration tests still pass
-- **CDN assets**: In test/dev mode, assets load locally (`VITE_LOCAL_ASSETS`); in production, from CDN
+- **API-connected stories need credentials**: set `API_KEY` and `SESSION_ACCOUNT_HOLDER` in `envs/.env`. Git ignores that file. Do not use `envs/env.local`, which Git does not ignore.
+- **Requests without a handler reach the network**: MSW logs a console warning and lets them through. Check that the handlers cover every endpoint the component calls.
+- **Integration tests target mocked stories**: renaming a story changes its ID. If you change a mocked story, run its specs.
+- **Assets**: the default `USE_CDN=true` in `envs/.env` loads translations and datasets from the CDN. Set `USE_CDN=false` to load them from the repository, as the integration tests do.
