@@ -26,17 +26,15 @@ Domain-specific guides live in [docs](docs).
 
 ## Internal guides
 
-Internal guidance starts with the repository [AGENTS.md](../../../AGENTS.md); the guides below cover the patterns this domain builds on.
+Start with [SDK Engineering Principles](../../../docs/architecture/sdk-engineering-principles.md); the guides below cover the shared patterns this domain builds on.
 
-| Guide                                                                                                                                                                                                 | Contents                                          |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| [Source layout](../../../.agents/patterns/source-overview.md) and [boundary rules](../../../BOUNDARIES.md)                                                                                            | Package ownership and dependencies.               |
-| [Component architecture](../../../.agents/patterns/component-architecture.md), [Core runtime](../../../.agents/patterns/core-runtime.md), and [composables](../../../.agents/patterns/composables.md) | Lifecycle, providers, sessions, and shared state. |
-| [i18n](../../../.agents/patterns/i18n.md) and [design tokens](../../../.agents/patterns/design-tokens.md)                                                                                             | Translation and styling conventions.              |
-| [Storybook](../../../.agents/patterns/storybook.md), [mock data](../../../.agents/patterns/mock-data.md), and [integration testing](../../../.agents/testing/integration.md)                          | Development scenarios and test infrastructure.    |
-| [Unit test guidelines](../../../.agents/testing/unit-tests/general_testing_guidelines.md)                                                                                                             | Unit-test conventions.                            |
-
-> **Note:** Some internal guides still show legacy paths or examples. Use the code map in [architecture](docs/architecture.md) for current Disputes locations and verify examples against the Vue implementation.
+| Guide                                                                                                                             | Contents                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| [Domains and subcomponents](../../../docs/architecture/domains-and-subcomponents.md) and [boundary rules](../../../BOUNDARIES.md) | Package ownership, component structure, and dependencies.       |
+| [Core](../../../docs/architecture/core.md) and [Auth session](../../../docs/architecture/auth-session.md)                         | Lifecycle, providers, sessions, and shared state.               |
+| [Coding standards](../../../docs/coding-standards/README.md)                                                                      | Components, composables, public API, translations, and styling. |
+| [Stories and tests](../../../docs/coding-standards/testing.md)                                                                    | Storybook scenarios, mocks, and test conventions.               |
+| [Local development](../../../README.md#development)                                                                               | Environment setup and running Storybook.                        |
 
 ## Public documentation
 
