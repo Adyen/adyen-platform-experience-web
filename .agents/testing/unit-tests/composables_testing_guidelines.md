@@ -7,8 +7,8 @@ Before writing tests, identify the composable's inputs, returned refs, side effe
 - Assert initial reactive values.
 - Trigger public functions and verify resulting refs or callbacks.
 - Verify dependency changes and asynchronous updates.
-- Mount a minimal Vue app only for lifecycle-dependent behavior.
-- Unmount every test app.
+- Run a composable that uses `watch` or `computed` inside `effectScope()`, and stop the scope after the test.
+- Mount a minimal Vue app only for lifecycle-dependent behavior, and unmount it after the test.
 - Do not spy on Vue internals such as `ref`, `computed`, or lifecycle registration.
 - Prefer data-driven tests for repeated inputs.
 
