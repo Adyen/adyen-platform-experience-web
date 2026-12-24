@@ -12,7 +12,7 @@ import {
     DATA_CUSTOMIZATION_DATA_GRID,
     getCustomDataTransactions,
 } from '../../../fixtures/data/TransactionsOverview';
-import { withDelay } from '@integration-components/testing/msw';
+import { ACCOUNTS_ENDPOINT, withDelay } from '@integration-components/testing/msw';
 
 type TransactionsOverviewStoryArgs = TransactionsOverviewExternalProps & {
     delayedEndpoints?: DelayedEndpoints<typeof TRANSACTIONS_ENDPOINTS>;
@@ -67,6 +67,21 @@ export const EmptyList: ElementStory<TransactionsOverviewExternalProps> = {
     args: sharedArgs,
     parameters: {
         msw: { ...TRANSACTIONS_OVERVIEW_HANDLERS.emptyList },
+    },
+};
+
+export const EmptyAccounts: ElementStory<TransactionsOverviewExternalProps> = {
+    name: 'Empty accounts',
+    args: sharedArgs,
+    parameters: {
+        msw: {
+            handlers: [
+                http.get(
+                    ACCOUNTS_ENDPOINT,
+                    withDelay(() => HttpResponse.json({ data: [] }))
+                ),
+            ],
+        },
     },
 };
 

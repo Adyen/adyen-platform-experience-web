@@ -5,8 +5,8 @@ import { useConfigContext } from '@integration-components/core/vue';
 import { useSessionAccountKey } from './useSessionAccountKey';
 
 type BalanceAccountsEndpoint = NonNullable<ReturnType<typeof useConfigContext>['endpoints']['getBalanceAccounts']>;
-const cache = new WeakMap<BalanceAccountsEndpoint, Map<string | undefined, IBalanceAccountBase[]>>();
-const pendingRequests = new WeakMap<BalanceAccountsEndpoint, Map<string | undefined, Promise<IBalanceAccountBase[]>>>();
+const cache = new WeakMap<BalanceAccountsEndpoint, Map<string, IBalanceAccountBase[]>>();
+const pendingRequests = new WeakMap<BalanceAccountsEndpoint, Map<string, Promise<IBalanceAccountBase[]>>>();
 
 /**
  * Fetches the list of balance accounts once per endpoint (cached by endpoint callable reference),
@@ -26,7 +26,7 @@ export function useBalanceAccounts(balanceAccountId?: () => string | undefined, 
         const fn = getBalanceAccounts.value;
         const accountKey = sessionAccountKey.value;
         const isEnabled = (enabled?.() ?? true) !== false;
-        if (!isFunction(fn) || !isEnabled) return;
+        if (!isFunction(fn) || !isEnabled || !accountKey) return;
 
         const cached = cache.get(fn)?.get(accountKey);
         if (cached) {
@@ -41,15 +41,17 @@ export function useBalanceAccounts(balanceAccountId?: () => string | undefined, 
         error.value = undefined;
 
         try {
-            const requests = pendingRequests.get(fn) ?? new Map<string | undefined, Promise<IBalanceAccountBase[]>>();
+            const requests = pendingRequests.get(fn) ?? new Map<string, Promise<IBalanceAccountBase[]>>();
             pendingRequests.set(fn, requests);
             let pending = requests.get(accountKey);
             if (!pending) {
                 pending = Promise.resolve()
                     .then(() => fn(EMPTY_OBJECT, { path: { accountKey } }))
                     .then(response => {
-                        const data = Array.isArray(response?.data) ? (response.data as IBalanceAccountBase[]) : [];
-                        const cachedAccounts = cache.get(fn) ?? new Map<string | undefined, IBalanceAccountBase[]>();
+                        const data = Array.isArray(response?.data)
+                            ? (response.data as IBalanceAccountBase[]).filter(account => !!account.accountKey)
+                            : [];
+                        const cachedAccounts = cache.get(fn) ?? new Map<string, IBalanceAccountBase[]>();
                         cachedAccounts.set(accountKey, data);
                         cache.set(fn, cachedAccounts);
                         return data;
@@ -72,7 +74,7 @@ export function useBalanceAccounts(balanceAccountId?: () => string | undefined, 
         () => {
             runId += 1;
             allBalanceAccounts.value = undefined;
-            if (enabled?.() === false || !isFunction(getBalanceAccounts.value)) {
+            if (enabled?.() === false || !isFunction(getBalanceAccounts.value) || !sessionAccountKey.value) {
                 isFetching.value = false;
                 return;
             }

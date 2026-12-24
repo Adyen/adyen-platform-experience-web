@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { ComponentShell, useBalanceAccounts, useSessionAccountKey, type ErrorMessageInfo } from '@integration-components/composables-vue';
+import { ComponentShell, useBalanceAccounts, type ErrorMessageInfo } from '@integration-components/composables-vue';
 import TransactionsOverview from '../TransactionsOverview/TransactionsOverview.vue';
 import type { TransactionsOverviewComponentProps } from '../../types';
 
 const props = defineProps<TransactionsOverviewComponentProps>();
 
-const sessionAccountKey = useSessionAccountKey();
-const { balanceAccounts, isFetching, error } = useBalanceAccounts(undefined, () => !!sessionAccountKey.value);
+const { balanceAccounts, isFetching, error } = useBalanceAccounts();
 const hasError = computed(() => !!error.value);
 
 const errorInfo = computed<ErrorMessageInfo>(() => ({

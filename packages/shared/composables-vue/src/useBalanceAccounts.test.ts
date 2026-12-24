@@ -1,4 +1,4 @@
-import { effectScope, reactive, ref } from 'vue';
+import { effectScope, nextTick, reactive, ref } from 'vue';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { useConfigContext } from '@integration-components/core/vue';
 import { createDeferred } from '@integration-components/utils';
@@ -57,6 +57,35 @@ describe('useBalanceAccounts', () => {
         scope.stop();
     });
 
+    test.each([
+        { name: 'some accounts', validAccounts: accounts },
+        { name: 'all accounts', validAccounts: [] },
+    ])('filters out $name without an account key before caching', async ({ validAccounts }) => {
+        const getBalanceAccounts = vi.fn().mockResolvedValue({
+            data: [
+                ...validAccounts,
+                { id: 'missing-key', defaultCurrencyCode: 'EUR', timeZone: 'Europe/Amsterdam' },
+                { id: 'empty-key', accountKey: '', defaultCurrencyCode: 'EUR', timeZone: 'Europe/Amsterdam' },
+            ],
+        });
+        const first = createHook(getBalanceAccounts);
+
+        await vi.waitFor(() => expect(first.result.isFetching.value).toBe(false));
+
+        expect(first.result.balanceAccounts.value).toEqual(validAccounts);
+        expect(first.result.error.value).toBeUndefined();
+
+        first.balanceAccountId.value = 'empty-key';
+        expect(first.result.balanceAccounts.value).toEqual([]);
+        expect(first.result.selectedBalanceAccountKey.value).toBeUndefined();
+        first.scope.stop();
+
+        const second = createHook(getBalanceAccounts);
+        expect(second.result.balanceAccounts.value).toEqual(validAccounts);
+        expect(getBalanceAccounts).toHaveBeenCalledOnce();
+        second.scope.stop();
+    });
+
     test('exposes fetch errors', async () => {
         const error = new Error('Unable to fetch balance accounts');
         const getBalanceAccounts = vi.fn().mockRejectedValue(error);
@@ -70,6 +99,52 @@ describe('useBalanceAccounts', () => {
         scope.stop();
     });
 
+    test('preserves the last error while disabled and clears it when a new fetch starts', async () => {
+        const error = new Error('Unable to fetch balance accounts');
+        const retry = createDeferred<{ data: typeof accounts }>();
+        const getBalanceAccounts = vi.fn().mockRejectedValueOnce(error).mockReturnValueOnce(retry.promise);
+        const { enabled, result, scope } = createHook(getBalanceAccounts);
+
+        await vi.waitFor(() => expect(result.error.value).toBe(error));
+
+        enabled.value = false;
+        await nextTick();
+        expect(result.error.value).toBe(error);
+        expect(result.isFetching.value).toBe(false);
+        expect(getBalanceAccounts).toHaveBeenCalledOnce();
+
+        enabled.value = true;
+        await nextTick();
+        expect(result.error.value).toBeUndefined();
+        expect(result.isFetching.value).toBe(true);
+
+        retry.resolve({ data: accounts });
+        await vi.waitFor(() => expect(result.balanceAccounts.value).toEqual(accounts));
+        expect(getBalanceAccounts).toHaveBeenCalledTimes(2);
+        scope.stop();
+    });
+
+    test.each([
+        { name: 'empty accounts', sessionAccounts: [] },
+        { name: 'an empty account key', sessionAccounts: [{ accountKey: '', accountType: 'BalanceAccountHolder' }] },
+    ])('does not request balance accounts or duplicate the session error for $name', async ({ sessionAccounts }) => {
+        const getBalanceAccounts = vi.fn().mockResolvedValue({ data: accounts });
+        mockUseConfigContext.mockReturnValue({
+            accounts: sessionAccounts,
+            endpoints: { getBalanceAccounts },
+        } as unknown as ReturnType<typeof useConfigContext>);
+        const scope = effectScope();
+        const result = scope.run(() => useBalanceAccounts())!;
+
+        await nextTick();
+        expect(result.error.value).toBeUndefined();
+        expect(result.isFetching.value).toBe(false);
+        expect(result.balanceAccounts.value).toBeUndefined();
+        expect(getBalanceAccounts).not.toHaveBeenCalled();
+
+        scope.stop();
+    });
+
     test('does not fetch while disabled or without an endpoint', async () => {
         const getBalanceAccounts = vi.fn().mockResolvedValue({ data: accounts });
         const { enabled, result, scope } = createHook(getBalanceAccounts, undefined, false);
@@ -79,6 +154,67 @@ describe('useBalanceAccounts', () => {
 
         enabled.value = true;
         await vi.waitFor(() => expect(getBalanceAccounts).toHaveBeenCalledOnce());
+
+        scope.stop();
+    });
+
+    test('does not fetch until a session account key becomes available', async () => {
+        const getBalanceAccounts = vi.fn().mockResolvedValue({ data: accounts });
+        const config = reactive({
+            accounts: undefined as ReturnType<typeof useConfigContext>['accounts'],
+            endpoints: { getBalanceAccounts },
+        });
+        mockUseConfigContext.mockReturnValue(config as unknown as ReturnType<typeof useConfigContext>);
+        const scope = effectScope();
+        const result = scope.run(() => useBalanceAccounts())!;
+
+        await nextTick();
+        expect(result.isFetching.value).toBe(false);
+        expect(result.error.value).toBeUndefined();
+        expect(getBalanceAccounts).not.toHaveBeenCalled();
+
+        config.accounts = [];
+        await nextTick();
+        expect(result.isFetching.value).toBe(false);
+        expect(result.error.value).toBeUndefined();
+        expect(getBalanceAccounts).not.toHaveBeenCalled();
+
+        config.accounts = [{ accountKey: 'session-key', accountType: 'BalanceAccountHolder' }];
+        await vi.waitFor(() => expect(result.balanceAccounts.value).toEqual(accounts));
+        expect(getBalanceAccounts).toHaveBeenCalledExactlyOnceWith({}, { path: { accountKey: 'session-key' } });
+        expect(result.isFetching.value).toBe(false);
+        expect(result.error.value).toBeUndefined();
+
+        config.accounts = [];
+        await nextTick();
+        expect(result.balanceAccounts.value).toBeUndefined();
+        expect(result.isFetching.value).toBe(false);
+        expect(result.error.value).toBeUndefined();
+
+        scope.stop();
+    });
+
+    test('ignores an obsolete balance accounts response after the session account is removed', async () => {
+        const request = createDeferred<{ data: typeof accounts }>();
+        const getBalanceAccounts = vi.fn().mockReturnValue(request.promise);
+        const config = reactive({
+            accounts: [{ accountKey: 'session-key', accountType: 'BalanceAccountHolder' }],
+            endpoints: { getBalanceAccounts },
+        });
+        mockUseConfigContext.mockReturnValue(config as unknown as ReturnType<typeof useConfigContext>);
+        const scope = effectScope();
+        const result = scope.run(() => useBalanceAccounts())!;
+        await vi.waitFor(() => expect(getBalanceAccounts).toHaveBeenCalledOnce());
+
+        config.accounts = [];
+        await nextTick();
+        expect(result.error.value).toBeUndefined();
+
+        request.resolve({ data: accounts });
+        await new Promise<void>(resolve => setImmediate(resolve));
+        expect(result.balanceAccounts.value).toBeUndefined();
+        expect(result.error.value).toBeUndefined();
+        expect(result.isFetching.value).toBe(false);
 
         scope.stop();
     });
@@ -148,7 +284,10 @@ describe('useBalanceAccounts', () => {
         const secondRequest = createDeferred<{ data: typeof secondAccounts }>();
         const firstEndpoint = vi.fn().mockReturnValue(firstRequest.promise);
         const secondEndpoint = vi.fn().mockReturnValue(secondRequest.promise);
-        const config = reactive({ endpoints: { getBalanceAccounts: firstEndpoint } });
+        const config = reactive({
+            accounts: [{ accountKey: 'session-key', accountType: 'BalanceAccountHolder' }],
+            endpoints: { getBalanceAccounts: firstEndpoint },
+        });
         mockUseConfigContext.mockReturnValue(config as unknown as ReturnType<typeof useConfigContext>);
         const scope = effectScope();
         const result = scope.run(() => useBalanceAccounts())!;

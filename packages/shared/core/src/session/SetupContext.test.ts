@@ -11,13 +11,14 @@ import { AuthSessionSpecification } from './AuthSessionSpecification';
 import type { HttpOptions } from '../Http/types';
 import type { EndpointData } from '@integration-components/types/api/endpoints';
 
+const accounts: EndpointData<'getAccounts'> = {
+    data: [
+        { accountKey: 'holder-key', accountType: 'BalanceAccountHolder' },
+        { accountKey: 'balance-key', accountType: 'BalanceAccount' },
+    ],
+};
+
 describe('SetupContext accounts', () => {
-    const accounts: EndpointData<'getAccounts'> = {
-        data: [
-            { accountKey: 'holder-key', accountType: 'BalanceAccountHolder' },
-            { accountKey: 'balance-key', accountType: 'BalanceAccount' },
-        ],
-    };
     const response = { endpoints: { getAccounts: { method: 'GET', url: '/accounts' } } } as SetupResponse;
 
     it('fetches accounts after setup and waits for them before completing refresh', async () => {
@@ -78,16 +79,21 @@ describe('SetupContext accounts', () => {
         expect(http).toHaveBeenCalledTimes(4);
     });
 
-    it('keeps an empty accounts response', async () => {
-        const http = vi.fn().mockResolvedValueOnce(response).mockResolvedValueOnce({ data: [] });
+    it.each([
+        { name: 'empty accounts', data: [] },
+        { name: 'an empty account key', data: [{ accountKey: '', accountType: 'BalanceAccountHolder' }] },
+    ])('fails setup without caching $name and loads accounts again on retry', async ({ data }) => {
+        const http = vi.fn().mockResolvedValueOnce(response).mockResolvedValueOnce({ data });
         const context = new SetupContext({ http } as never);
-        await context.refresh(new AbortController().signal);
-        expect(context.accounts).toEqual([]);
+        await expect(context.refresh(new AbortController().signal)).rejects.toThrow();
+        expect(context.accounts).toBeUndefined();
+        expect(context.endpoints.getAccounts).toBeUndefined();
 
-        http.mockResolvedValueOnce(response);
+        http.mockResolvedValueOnce(response).mockResolvedValueOnce(accounts);
         await context.refresh(new AbortController().signal);
-        expect(context.accounts).toEqual([]);
-        expect(http).toHaveBeenCalledTimes(3);
+        expect(context.accounts).toEqual(accounts.data);
+        expect(context.endpoints.getAccounts).toBeInstanceOf(Function);
+        expect(http).toHaveBeenCalledTimes(4);
     });
 
     it('keeps cached accounts when a later setup does not advertise getAccounts', async () => {
@@ -163,20 +169,20 @@ const setupResponse: SetupResponse = {
 const createSetupContext = () => {
     // The session context is only used for its `http` call, which stubs the setup
     // endpoint response and every subsequent track/engage call.
-    const http = vi.fn().mockResolvedValueOnce(setupResponse).mockResolvedValueOnce({ data: [] }).mockResolvedValue({});
+    const http = vi.fn().mockResolvedValueOnce(setupResponse).mockResolvedValueOnce(accounts).mockResolvedValue({});
     const setupContext = new SetupContext({ http } as never);
 
     return { http, setupContext };
 };
 
-describe('SetupContext endpoint base URLs', () => {
+describe('SetupContext endpoint calls', () => {
     afterEach(() => vi.unstubAllGlobals());
 
     const initialize = async (endpoints: Partial<SetupResponse['endpoints']>) => {
         const fetch = vi
             .fn<typeof globalThis.fetch>()
             .mockResolvedValueOnce(Response.json({ endpoints: { getAccounts: { method: 'GET', url: 'accounts' }, ...endpoints } }));
-        fetch.mockImplementation(async input => Response.json(String(input).endsWith('/accounts') ? { data: [] } : {}));
+        fetch.mockImplementation(async input => Response.json(String(input).endsWith('/accounts') ? accounts : {}));
         vi.stubGlobal('fetch', fetch);
 
         const session = new SessionContext<SessionObject, [HttpOptions]>({
@@ -192,6 +198,32 @@ describe('SetupContext endpoint base URLs', () => {
         await setup.refresh(signal);
         return { fetch, setup, signal };
     };
+
+    it.each([
+        { name: 'request parameters are missing', requestParams: undefined },
+        { name: 'path parameters are missing', requestParams: {} },
+        { name: 'accountKey is missing', requestParams: { path: { transactionId: 'transaction-id' } } },
+        { name: 'accountKey is undefined', requestParams: { path: { accountKey: undefined } } },
+        { name: 'accountKey is null', requestParams: { path: { accountKey: null } } },
+        { name: 'accountKey is empty', requestParams: { path: { accountKey: '' } } },
+        { name: 'accountKey is blank', requestParams: { path: { accountKey: '   ' } } },
+    ])('rejects an account-dependent endpoint without making a request when $name', async ({ requestParams }) => {
+        const { fetch, setup } = await initialize({
+            getTransaction: { method: 'GET', url: '/{accountKey}/transactions/{transactionId}' },
+        });
+        const getTransaction = setup.endpoints.getTransaction!;
+
+        await expect(getTransaction({}, requestParams as Parameters<typeof getTransaction>[1])).rejects.toThrow(
+            'Missing required path parameter: accountKey'
+        );
+        expect(fetch).toHaveBeenCalledTimes(2);
+
+        await getTransaction({}, { path: { accountKey: 'account-key', transactionId: 'transaction-id' } });
+        expect(fetch).toHaveBeenCalledTimes(3);
+        expect(String(fetch.mock.calls[2]?.[0])).toBe(
+            'https://platform-components-external-test.adyen.com/platform-components-external/api/v2/account-key/transactions/transaction-id'
+        );
+    });
 
     it.each([
         {
@@ -338,7 +370,7 @@ describe('SetupContext.sendAnalyticsEvent', () => {
         const http = vi
             .fn()
             .mockReturnValueOnce(setup.promise)
-            .mockResolvedValueOnce({ data: [] })
+            .mockResolvedValueOnce(accounts)
             .mockReturnValueOnce(profile.promise)
             .mockResolvedValue({});
         const setupContext = new SetupContext({ http } as never);
@@ -411,7 +443,7 @@ describe('SetupContext.sendAnalyticsEvent', () => {
         const http = vi
             .fn()
             .mockResolvedValueOnce(setupResponse)
-            .mockResolvedValueOnce({ data: [] })
+            .mockResolvedValueOnce(accounts)
             .mockResolvedValueOnce({})
             .mockRejectedValue(new Error('network down'));
         const setupContext = new SetupContext({ http } as never);
