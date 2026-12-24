@@ -181,6 +181,7 @@ pnpm run translations:grammar && pnpm run translations:keys && pnpm run translat
 - **Sessions and token refresh**: [auth-session.md](docs/architecture/auth-session.md)
 - **SDK engineering principles**: [sdk-engineering-principles.md](docs/architecture/sdk-engineering-principles.md)
 - **CDN lazy loading and chunk integrity**: [cdn-lazy-loading-and-chunk-integrity.md](docs/architecture/cdn-lazy-loading-and-chunk-integrity.md)
+- **Translations, from source to screen**: [translations.md](docs/architecture/translations.md)
 - **CDN translations, datasets and configuration**: [cdn-translations-datasets-and-domain-configuration.md](docs/architecture/cdn-translations-datasets-and-domain-configuration.md)
 - **Releases and distributions**: [release-process-and-distributions.md](docs/architecture/release-process-and-distributions.md)
 - **Versioning and support**: [versioning-and-support.md](docs/architecture/versioning-and-support.md)

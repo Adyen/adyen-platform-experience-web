@@ -6,7 +6,7 @@ For the full provider stack, see [Core](../../docs/architecture/core.md#from-mou
 
 ## Availability gate
 
-`UIElementProvider` wraps every component in `ComponentAvailabilityGate` (`packages/shared/core/src/vue/componentAvailability/`), so elements do not wire it up themselves.
+`UIElementProvider` wraps every component in `ComponentAvailabilityGate` (`packages/shared/core/src/vue/componentAvailability/ComponentAvailabilityGate.ts`), so elements do not wire it up themselves.
 The gate keeps the component unmounted until it is known to be available, and renders the shared `ComponentShell` in the meantime:
 
 | Config context state   | Gate renders                                                                |
@@ -23,7 +23,7 @@ Only the mounted element passes through the gate. A subcomponent rendered inside
 
 ## ComponentShell
 
-`ComponentShell` (`packages/shared/core/src/vue/componentShell/`) renders exactly one of the `loading`, `error` or `ready` states, so a change to any of them is made once for every flow.
+`ComponentShell` (`packages/shared/core/src/vue/componentShell/ComponentShell.ts`) renders exactly one of the `loading`, `error` or `ready` states, so a change to any of them is made once for every flow.
 Import it from `@integration-components/composables-vue`, which also exports `ErrorMessageDisplay`.
 
 ```vue
