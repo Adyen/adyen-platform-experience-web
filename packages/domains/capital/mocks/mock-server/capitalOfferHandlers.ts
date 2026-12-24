@@ -94,7 +94,7 @@ export const capitalOfferHandlers = {
         http.get(
             CAPITAL_ENDPOINTS.dynamicOffer,
             withDelay(({ request }) => {
-                return getDynamicOfferResponse(request, 'Loan', 10);
+                return getDynamicOfferResponse(request, 'Loan', { retriesLimit: 10 });
             })
         ),
         ...defaultHandlersLoan,
@@ -109,7 +109,7 @@ export const capitalOfferHandlers = {
         http.get(
             CAPITAL_ENDPOINTS.dynamicOffer,
             withDelay(({ request }) => {
-                return getDynamicOfferResponse(request, 'Loan', 1);
+                return getDynamicOfferResponse(request, 'Loan', { retriesLimit: 1 });
             })
         ),
         ...defaultHandlersLoan,

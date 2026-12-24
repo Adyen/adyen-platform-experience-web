@@ -39,7 +39,7 @@ Vagrantfile
 *.tsbuildinfo
 
 .demo/
-demo
+/demo/
 
 storybook-static/
 

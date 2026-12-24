@@ -135,8 +135,8 @@ const getInternalServerErrorResponse = () =>
 // What each balance account cashed out since the page loaded, so the eligibility fetched after a cashOut has less available to cash out.
 const cashedOutByBalanceAccount = new Map<string, number>();
 
-const deductCashedOut = (accountKey: string, eligibility: ICashOutEligibility): ICashOutEligibility => {
-    const cashedOut = cashedOutByBalanceAccount.get(accountKey);
+const deductCashedOut = (accountKey: string, eligibility: ICashOutEligibility, withdrawals = cashedOutByBalanceAccount): ICashOutEligibility => {
+    const cashedOut = withdrawals.get(accountKey);
     if (!cashedOut) return eligibility;
 
     const deduct = ({ currency, value }: ICashOutAmount): ICashOutAmount => ({ currency, value: Math.max(0, value - cashedOut) });
@@ -199,7 +199,7 @@ const stateHandler = (state: ICashOutState) =>
     );
 
 // Cashes out what the request tells, its fee being what `feesOf` tells for its amount.
-const instructHandler = (feesOf: FeesOf = calculateFees) =>
+const instructHandler = (feesOf: FeesOf = calculateFees, withdrawals = cashedOutByBalanceAccount) =>
     http.post<{ accountKey: string }, Partial<ICashOutRequest>>(
         ENDPOINTS.instruct,
         withDelay(
@@ -240,7 +240,7 @@ const instructHandler = (feesOf: FeesOf = calculateFees) =>
                     ...(referenceForBeneficiary === undefined ? {} : { referenceForBeneficiary }),
                 };
 
-                cashedOutByBalanceAccount.set(balanceAccountId, (cashedOutByBalanceAccount.get(balanceAccountId) ?? 0) + amount);
+                withdrawals.set(balanceAccountId, (withdrawals.get(balanceAccountId) ?? 0) + amount);
 
                 return HttpResponse.json(response);
             },
@@ -250,7 +250,7 @@ const instructHandler = (feesOf: FeesOf = calculateFees) =>
         )
     );
 
-export const cashOutMocks = [
+export const createCashOutMocks = (withdrawals = new Map<string, number>()) => [
     http.get(
         ENDPOINTS.accounts,
         withDelay(() => HttpResponse.json({ data: [SESSION_ACCOUNT_HOLDER] }))
@@ -258,14 +258,17 @@ export const cashOutMocks = [
     // What each balance account of the account holder can cash out, as its eligibility tells it.
     http.get(
         ENDPOINTS.availableAmounts,
-        withDelay(() => HttpResponse.json(availableAmountsOf(BALANCE_ACCOUNTS, availableNowOf)))
+        withDelay(() => {
+            const available = (id: string) => deductCashedOut(id, eligibilityOf(id), withdrawals).availableForCashOutBalance;
+            return HttpResponse.json(availableAmountsOf(BALANCE_ACCOUNTS, available));
+        })
     ),
     http.get<{ accountKey: string }>(
         ENDPOINTS.eligibility,
         withDelay(({ params }) => {
             const balanceAccountId = getBalanceAccountId(params.accountKey);
             if (!balanceAccountId) return getInvalidAccountKeyResponse();
-            return HttpResponse.json(deductCashedOut(balanceAccountId, eligibilityOf(balanceAccountId)));
+            return HttpResponse.json(deductCashedOut(balanceAccountId, eligibilityOf(balanceAccountId), withdrawals));
         })
     ),
     http.get(
@@ -285,8 +288,10 @@ export const cashOutMocks = [
         })
     ),
     stateHandler(STATE_WITHOUT_RESTRICTIONS),
-    instructHandler(),
+    instructHandler(calculateFees, withdrawals),
 ];
+
+export const cashOutMocks = createCashOutMocks(cashedOutByBalanceAccount);
 
 // The first balance account can cash out `changedTo` once the amounts are loaded again, such as when the list of balance accounts closes,
 // while its eligibility still tells what it told before. At first, it can cash out `initially`, or what its eligibility tells.

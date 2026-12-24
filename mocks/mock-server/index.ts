@@ -4,7 +4,7 @@ import { analyticsMock } from './eventDispatcher';
 import { balanceAccountMock } from './balanceAccounts';
 import { cashOutMocks } from '../../packages/domains/cashOut/mocks/mock-server/cashOut';
 import { disputesMocks } from '../../packages/domains/disputes/mocks/mock-server/disputes';
-import { onboardingMocks } from './onboarding';
+import { onboardingMocks } from '../../packages/domains/capital/mocks/mock-server/onboarding';
 import { payByLinkMocks } from '../../packages/domains/payByLink/mocks/mock-server/payByLink';
 import { payoutsMocks } from '../../packages/domains/payouts/mocks/mock-server/payouts';
 import { reportsMock } from '../../packages/domains/reports/mocks/mock-server/reports';
