@@ -1,3 +1,9 @@
+---
+verified_against:
+    v1: 'fb0515a6d97b5ff4c0459bcd265273ef90eb4d58'
+    v2: 'eca1d12a43082c2e7ff6f5ffdf15e2474afa7090'
+---
+
 # Auth session
 
 Components mounted on the same Core instance share an [AuthSession](../../packages/shared/core/src/session/AuthSession.ts). To create or refresh a session, [AuthSessionSpecification](../../packages/shared/core/src/session/AuthSessionSpecification.ts) calls the host's `onSessionCreate(signal)` callback, validates the result, and attaches the token as a bearer credential to session requests.
@@ -14,7 +20,7 @@ By default, the SDK rejects expired-token responses that would trigger another r
 
 ## Simulate expiry locally
 
-Add these values to `envs/env.local`, restart Storybook, and mount a component that uses a session:
+Add these values to `envs/.env`, restart Storybook, and mount a component that uses a session:
 
 ```dotenv
 SESSION_MAX_AGE_MS=60000

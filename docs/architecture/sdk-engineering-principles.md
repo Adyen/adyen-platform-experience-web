@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: 'eca1d12a43082c2e7ff6f5ffdf15e2474afa7090'
+---
+
 # SDK Engineering Principles
 
 Building an SDK is different from building an application. The biggest difference is who controls the upgrade. Each integrator decides when to install the SDK, where to mount it and how to use it. We cannot find every caller in the repository or update them all in the same PR.

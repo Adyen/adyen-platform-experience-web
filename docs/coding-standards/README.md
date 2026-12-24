@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: 'eca1d12a43082c2e7ff6f5ffdf15e2474afa7090'
+---
+
 # SDK coding standards
 
 Start with the part of the SDK you're changing. Each guide links to working examples and the pull request discussions behind the guidance.
