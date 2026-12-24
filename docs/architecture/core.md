@@ -32,7 +32,7 @@ transactions.mount('#transactions');
 
 1. **Construction.** Core resolves the [environment](../../packages/shared/core/src/utils.ts) into an API base URL (`loadingContext`) and CDN URLs. It creates an `AuthSession`, configures analytics, and creates separate `Localization` instances for SDK and Bento messages. `setOptions()` connects the session callback and applies the locale and translation overrides.
 2. **Theme.** `initialize()` waits for the [theme manager](../../packages/shared/core/src/theme/ThemeManager.ts) to apply `themeMode` and generate any custom CSS. Invalid custom theme colors can reject initialization. The theme applies to registered mount targets, not the entire page.
-3. **Translations.** Core waits for both localization instances in parallel. For SDK messages, [Localization](../../packages/shared/core/src/Localization/Localization.ts) looks up a key in the active locale's custom translations, then its catalog, then the `en-US` defaults. `core.i18n` exposes translation and formatting helpers.
+3. **Translations.** Core waits for both localization instances in parallel. For SDK messages, [Localization](../../packages/shared/core/src/Localization/Localization.ts) looks up a key in the active locale's custom translations, then its catalog, then the `en-US` defaults. `core.i18n` exposes translation and formatting helpers. See [Translations](translations.md).
 
 The [options](../../packages/shared/core/src/types.ts) default to the `test` API environment, `en-US` locale, light theme, and enabled analytics. Core queues initialization events until setup provides a tracking endpoint. Initialization does not call `onSessionCreate` or wait for `/setup`.
 
