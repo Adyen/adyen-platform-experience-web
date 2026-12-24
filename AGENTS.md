@@ -125,7 +125,8 @@ i18n.date(date); // Date
 i18n.fullDate(date); // Date with time
 ```
 
-- Edit the source catalogs in `packages/domains/<domain>/vue/translations/`. The catalogs in `packages/sdk/translations/` (including `bento/`) are generated from them by `pnpm run translations:sync`, which the pre-commit hook also runs.
+- Edit the source catalogs in `packages/domains/<domain>/vue/translations/`. `pnpm run translations:sync`, which the pre-commit hook also runs, generates the SDK catalogs in `packages/sdk/translations/` from them.
+- Edit text for Bento components directly in `packages/sdk/translations/bento/en-US.json`. The sync does not touch `bento/`, which has its own `en-US.instructions.json`.
 - When you add or change English text, add or update its entry in `packages/sdk/translations/en-US.instructions.json`. This file is written by hand, and CI rejects missing entries.
 - Sort a catalog with `pnpm run translations:sort <file>`. Without a file it does nothing.
 
