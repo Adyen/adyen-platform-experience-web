@@ -20,6 +20,7 @@ Shared foundation libraries:
 Business domains:
 
 - `@integration-components/capital`
+- `@integration-components/cashOut`
 - `@integration-components/disputes`
 - `@integration-components/payByLink`
 - `@integration-components/payouts`
