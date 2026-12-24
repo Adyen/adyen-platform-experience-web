@@ -36,6 +36,8 @@ export {
     type PaymentLinkCreationProps,
     type PaymentLinkDetailsProps,
     type PaymentLinkSettingsProps,
+    type PaymentLinkSettingsSaveErrorEvent,
+    type PaymentLinkSettingsSaveEvent,
     type PaymentLinksOverviewProps,
 } from '../../domains/payByLink/publish/src';
 

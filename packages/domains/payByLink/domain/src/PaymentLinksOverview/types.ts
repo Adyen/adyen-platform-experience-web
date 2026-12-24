@@ -1,6 +1,7 @@
 import type { IPaymentLinkStatusGroup, IStore } from '@integration-components/types';
 import type { PaginationProps } from '@integration-components/utils';
 import type { StringWithAutocompleteOptions } from '@integration-components/utils/types';
+import type { PaymentLinkSettingsCallbacks } from '../PaymentLinkSettings/types';
 import type { StoreIds } from '../shared/types';
 import type { PaymentLinkTableCols } from './fields';
 
@@ -21,7 +22,7 @@ export interface PaymentLinksOverviewFilters {
     createdUntil: string;
 }
 
-export interface PaymentLinksOverviewProps extends PaginationProps {
+export interface PaymentLinksOverviewProps extends PaginationProps, PaymentLinkSettingsCallbacks {
     storeIds?: StoreIds;
     onRecordSelection?: (selection: { id: string; showDetails: () => void }) => void;
 }

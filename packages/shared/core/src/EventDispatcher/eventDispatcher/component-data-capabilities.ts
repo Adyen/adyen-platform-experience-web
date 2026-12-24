@@ -31,10 +31,10 @@ export const COMPONENT_DATA_EVENT_CAPABILITIES = {
         callbackProps: ['onContactSupport'],
     },
     paymentLinkSettings: {
-        callbackProps: ['onContactSupport'],
+        callbackProps: ['onContactSupport', 'onSettingsSave', 'onSettingsSaveError'],
     },
     paymentLinksOverview: {
-        callbackProps: ['onContactSupport', 'onRecordSelection'],
+        callbackProps: ['onContactSupport', 'onRecordSelection', 'onSettingsSave', 'onSettingsSaveError'],
         pagination: true,
     },
     payoutDetails: {

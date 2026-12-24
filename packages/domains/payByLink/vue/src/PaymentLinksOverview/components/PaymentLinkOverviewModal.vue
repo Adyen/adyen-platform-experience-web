@@ -12,6 +12,8 @@ const props = defineProps<{
     paymentLinkCreation?: PaymentLinksOverviewComponentProps['paymentLinkCreation'];
     onCreate: (paymentLink: PaymentLinkCreationFormValues) => void;
     onContactSupport?: PaymentLinksOverviewComponentProps['onContactSupport'];
+    onSettingsSave?: PaymentLinksOverviewComponentProps['onSettingsSave'];
+    onSettingsSaveError?: PaymentLinksOverviewComponentProps['onSettingsSaveError'];
     onClose: () => void;
 }>();
 
@@ -59,7 +61,14 @@ const PaymentLinkSettings = defineAsyncComponent({
                     :on-title-change="title => (modalTitleKey = title)"
                     embedded-in-overview
                 />
-                <PaymentLinkSettings v-else :store-ids="props.storeIds" :on-contact-support="props.onContactSupport" embedded-in-overview />
+                <PaymentLinkSettings
+                    v-else
+                    :store-ids="props.storeIds"
+                    :on-contact-support="props.onContactSupport"
+                    :on-settings-save="props.onSettingsSave"
+                    :on-settings-save-error="props.onSettingsSaveError"
+                    embedded-in-overview
+                />
             </ModalContextProvider>
         </template>
     </BentoModal>
