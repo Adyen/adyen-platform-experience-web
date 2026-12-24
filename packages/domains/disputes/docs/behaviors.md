@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: 'eca1d12a43082c2e7ff6f5ffdf15e2474afa7090'
+---
+
 # Implementation behaviors
 
 Implementation behaviors to keep in mind when changing this domain, grouped by component; they reflect current choices and can change with future requirements. Items marked **public contract** would affect the external public API in a non-backwards-compatible way and must stay intact. See [architecture](architecture.md) for the surrounding components and their code locations.
@@ -6,7 +11,7 @@ Implementation behaviors to keep in mind when changing this domain, grouped by c
 
 ### Dates use balance-account time zones
 
-The default range is the last 90 days. Filters and displayed dates (opened, respond-by, and detail dates) use the selected balance account's time zone. Keep filter bounds and displayed dates consistent to avoid off-by-one-day errors.
+The default range is the last 90 days. Filters and table dates (opened and respond-by) use the selected balance account's time zone. Detail dates use the balance account's time zone returned in the dispute's payment data. Keep each view's date handling consistent to avoid off-by-one-day errors.
 
 - With multiple accounts, the selector includes **All accounts**; in that mode, filtering and table formatting fall back to the first available account's time zone, not each row's account.
 - With one account, the selector is omitted and that account is selected automatically.

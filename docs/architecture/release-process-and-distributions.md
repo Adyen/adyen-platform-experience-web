@@ -1,3 +1,9 @@
+---
+verified_against:
+    v1: 'fb0515a6d97b5ff4c0459bcd265273ef90eb4d58'
+    v2: 'eca1d12a43082c2e7ff6f5ffdf15e2474afa7090'
+---
+
 # Release process and distributions
 
 Each Platform Experience Web SDK release produces two distributions from the same commit. Both carry the same version, but integrations load them differently.

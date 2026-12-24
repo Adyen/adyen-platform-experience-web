@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: 'eca1d12a43082c2e7ff6f5ffdf15e2474afa7090'
+---
+
 # How the CDN build splits the SDK and the browser verifies lazy-loaded chunks
 
 The CDN serves the SDK as an ES module. Integrators pin two files with Subresource Integrity (SRI): the JavaScript entry and the stylesheet. The entry contains the expected hashes of the JavaScript chunks that the SDK loads on demand.
