@@ -19,7 +19,10 @@ if [[ ! "$RELEASE_LINE" =~ ^v(1|[2-9][0-9]*)$ ]]; then
 fi
 
 ARCHIVE_NAME="platform-components-${RELEASE_LINE}_cdn.tar.gz"
-BUILD_SCRIPT="build:cdn"
+BUILD_SCRIPT="build:cdn:demo"
+if [[ "$DEPLOY_ENV" == "live" ]]; then
+  BUILD_SCRIPT="build:cdn"
+fi
 ASSETS_DIR="./packages/shared/assets/src"
 SDK_TRANSLATIONS_DIR="./packages/sdk/translations"
 DISPUTES_CONFIG_DIR="./packages/domains/disputes/domain/src/config"
@@ -74,6 +77,7 @@ if [[ "$DEPLOY_ENV" != "live" ]]; then
   echo "export * from './adyen-platform-experience-web.js';" > "$STAGING_DIR/index.js"
   echo "Copying CSS file..."
   cp "$CSS_FILE" "$STAGING_DIR/adyen-platform-experience-web.css"
+  node "$SCRIPT_DIR/stage-demo.mjs" "$CDN_DIR" "$STAGING_DIR"
 else
   echo "Skipping ES module bundle and CSS files copy for LIVE environment."
 fi
@@ -102,4 +106,3 @@ echo "Cleaning up staging directory..."
 
 echo "✅ Archive created successfully!"
 echo "    -> $PROJECT_ROOT/$ARCHIVE_NAME"
-

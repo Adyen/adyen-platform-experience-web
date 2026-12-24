@@ -4,7 +4,7 @@ import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { getBuildEnvDefines } from '../../config/defines/build-env';
 import { cdnModuleIntegrity } from '../../config/vite/cdnModuleIntegrity';
-import { demoTransport, rejectDemoDependencies } from '../../config/vite/demoTransport';
+import { demoTag, demoTransport, kycTags, rejectDemoDependencies } from '../../config/vite/demoTransport';
 import { lazyElementComponents } from '../../config/vite/lazyElementComponents';
 import { rewriteBentoCssVariables } from '../../config/vite/rewriteBentoCssVariables';
 import rootPkgJson from '../../package.json';
@@ -17,7 +17,6 @@ const translationsDir = resolve(rootDir, 'packages/shared/core/src/translations'
 const translationsLocalFile = resolve(translationsDir, 'local.ts');
 
 const externalDependencies = Object.keys(rootPkgJson.dependencies);
-const KYC_CUSTOM_ELEMENT_TAGS = new Set(['adyen-business-financing', 'adyen-terms-of-service-management']);
 
 export const CDN_BUILD_MODE = 'cdn';
 export const CDN_OUT_DIR = resolve(rootDir, 'dist-cdn');
@@ -43,6 +42,7 @@ const getNpmFileName = (format: string, entryName: string) => {
 
 export default defineConfig(({ mode }) => {
     const isDemoBuild = mode === DEMO_BUILD_MODE;
+    const customElements = new Set(isDemoBuild ? kycTags.map(demoTag) : kycTags);
     const isCdnBuild = mode === CDN_BUILD_MODE || isDemoBuild;
     const entryFileName = isDemoBuild ? DEMO_ENTRY_FILE_NAME : CDN_ENTRY_FILE_NAME;
     const cdnEntry = isDemoBuild ? 'src/demo.ts' : CDN_ENTRY;
@@ -162,7 +162,7 @@ export default defineConfig(({ mode }) => {
             vue({
                 template: {
                     compilerOptions: {
-                        isCustomElement: tag => KYC_CUSTOM_ELEMENT_TAGS.has(tag),
+                        isCustomElement: tag => customElements.has(tag),
                     },
                 },
             }),

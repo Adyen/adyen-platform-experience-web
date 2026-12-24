@@ -2,14 +2,40 @@
 
 Use this guide when adding a domain, publishing a component or changing the API responses a preview uses. The domain team decides **what the preview shows**. The SDK team owns **how it runs and ships**. See [ADR 3](../adr/0003-ship-demo-components-in-the-package.md) for the distribution decision.
 
-The [demo entry](../../packages/sdk/src/demo.ts) is separate from npm and production CDN exports. The foundation check uses a private fixture only. Do not package a demo entry until it has real domain registrations.
+The [demo entry](../../packages/sdk/src/demo.ts) is separate from npm and production CDN exports. See the [component matrix](component-demo-parity.md) for the current journeys, verification and limitations.
+
+## Using the local CDN build
+
+Run `pnpm run build:cdn:demo` and serve `dist-cdn/` over HTTP. The following assumes the build is served at the site root. These are archive-relative paths, not a deployed URL.
+
+```html
+<link rel="stylesheet" href="/adyen-platform-experience-web.css" />
+<div id="transactions"></div>
+<div id="payment"></div>
+<script type="module">
+    import { DemoTransactionsOverview, DemoTransactionDetails, updateDemo } from '/demo/adyen-platform-experience-web-demo.js';
+
+    const list = new DemoTransactionsOverview().mount('#transactions');
+    const detail = new DemoTransactionDetails().mount('#payment');
+    await updateDemo({ themeMode: 'dark', locale: 'de-DE' });
+    // When the host removes these previews:
+    window.addEventListener('pagehide', () => {
+        list.unmount();
+        detail.unmount();
+    }, { once: true });
+</script>
+```
+
+Use the production stylesheet from the **same build**. No production JavaScript, API key, session creation, worker or npm `/demo` entry is needed. Each named wrapper takes an optional `{ scenario }`. `mount()` accepts an element or selector, returns the wrapper immediately and renders asynchronously. Call `unmount()` before disposing of a preview. Use synthetic inputs only. Payment method artwork may still use the SDK's image CDN; it is not needed for the interactions.
+
+Within one module, mounted views with the same loader share a local session. A new fetch sees mutations; an already open view does not necessarily refetch until the user changes tabs, refreshes or reopens it. Unmount **all** views of the journey and mount again to reset stateful demos. Theme and locale are shared across journeys and survive this reset. The host owns navigation and scenario controls.
 
 ## Contributor checklist
 
 ### First component in a domain
 
 - [ ] Create `packages/domains/<domain>/demo/index.ts` and `demo/scenarios/default.ts`. Start with `default.ts` even if there is only one scenario. Keep the production `publish/` entry separate.
-- [ ] Include `demo/**/*.ts` in the domain's TypeScript project. Check that Git tracks the files: the current [ignore rules](../../.gitignore) exclude directories named `demo`. Narrow that rule when introducing the layout.
+- [ ] Include `demo/**/*.ts` in the domain's TypeScript project. Check that Git tracks the files; only the root `/demo/` is ignored.
 - [ ] Register the domain explicitly in the SDK demo entry. Do not scan directories or add a demo export to the production SDK. Then follow the component steps below.
 
 ### Every new public component
@@ -17,7 +43,7 @@ The [demo entry](../../packages/sdk/src/demo.ts) is separate from npm and produc
 - [ ] Define a `default` scenario that renders with no consumer options. Reuse the domain's synthetic fixtures and MSW handlers from Storybook and integration tests. Supply any required props, including a valid sample ID for detail views.
 - [ ] Register the component and its scenarios in the domain's `demo/index.ts`. Add one named `Demo<ComponentName>` export to the SDK demo entry using the shared wrapper factory.
 - [ ] Test the scenario in the domain. For a detail view, check that its ID resolves to the expected record. For an overview, check that it renders meaningful rows, not just a shell.
-- [ ] Exercise the built module in Chromium with API connections blocked. Run the [verification steps](#verification) and include the result in the PR.
+- [ ] Add a sample value or form control to the [CDN smoke test](../../packages/sdk/tests/cdn/demo.spec.ts). Keep detailed interactions in the domain's Storybook tests. Run the [verification steps](#verification) and include the result in the PR.
 
 ### Changes to an existing component
 
@@ -41,9 +67,13 @@ The domain demo imports its own public components through `publish/`, not direct
 
 Reuse the same loader function for related views. Its handlers and mutable state are shared until the last view unmounts. `refresh()` remounts the views sharing that loader. Do not call it during initial data retrieval. Static handlers can ignore the argument.
 
+Keep endpoint definitions in the domain's `mocks/mock-server/`. For interactive scenarios, call a handler factory from the loader so each journey gets fresh state. Share the request parsing and validation with Storybook instead of overriding the same routes in `demo/`. See [Capital](../../packages/domains/capital/mocks/mock-server/commonHandlers.ts) and [Payment Links](../../packages/domains/payByLink/mocks/mock-server/payByLink.ts).
+
 The SDK demo entry imports each domain's `demo/index.ts` manually. It owns the wrapper factory, shared Core, theme and locale updates, shadow root registration, cleanup, common handlers and CDN build. It should not select transaction IDs or know which responses represent an empty overview. Changing an existing scenario should only require domain changes.
 
-Keep handler imports lazy: some handlers depend on Core, and loading them during Core initialization creates a cycle. Only the [demo build](../../config/vite/demoTransport.ts) binds the mock transport inside Core's HTTP module. Do not replace `window.fetch`, install a worker on the host page or let an unmatched request fall through to a live API.
+Keep handler imports lazy: some handlers depend on Core, and loading them during Core initialization creates a cycle. Only the [demo build](../../config/vite/demoTransport.ts) binds the mock transport inside Core's and KYC's HTTP modules. Do not replace `window.fetch`, install a worker on the host page or let an unmatched request fall through to a live API.
+
+Capital uses the real embedded terms and business financing components. Their token callback is not a transport hook. The demo build gives the two elements separate tag names so the browser cannot reuse a host's production registration or vice versa. When updating `@adyen/kyc-components`, check the HTTP call and registration sites against the build guards and run the [CDN smoke test](../../packages/sdk/tests/cdn/demo.spec.ts) to verify both forms load. The mock records submissions in memory; the overview waits for Finish before displaying an active grant.
 
 ## Scenario selection and discovery
 
@@ -53,12 +83,12 @@ The current default remains the shortest path:
 new DemoTransactionsOverview().mount('#transactions');
 ```
 
-The optional `scenario` constructor option selects a variant. Unknown IDs throw `RangeError` before mounting. Use the static `.scenarios` list to offer an empty state only when the overview supports it:
+Unknown IDs throw `RangeError` before mounting. Use the static `.scenarios` list to offer only supported options:
 
 ```ts
-const scenarios = DemoTransactionsOverview.scenarios;
-if (scenarios.some(({ id }) => id === 'empty')) {
-    new DemoTransactionsOverview({ scenario: 'empty' }).mount('#empty');
+const scenarios = DemoCapitalOverview.scenarios;
+if (scenarios.some(({ id }) => id === 'halfRepaid')) {
+    new DemoCapitalOverview({ scenario: 'halfRepaid' }).mount('#capital');
 }
 ```
 
@@ -73,11 +103,24 @@ Run from the repository root with dependencies and Playwright Chromium installed
 ```sh
 pnpm run test -- --run
 pnpm run test:cdn:demo:fixture
-pnpm run build:cdn
+pnpm run build:cdn:demo
+pnpm run test:cdn:demo
 pnpm run build
 pnpm run check-publish-contract:built
 ```
 
-The [private browser check](../../scripts/check-demo-fixture.ts) builds into `.demo/fixture/dist/` and verifies that Core serves a known endpoint and returns a local `501` for an unknown one without replacing `window.fetch`. For real previews, check meaningful content, shared theme and locale updates and independent unmounting, both standalone and alongside the production SDK.
+The [private browser check](../../scripts/check-demo-fixture.ts) builds into `.demo/fixture/dist/` and verifies that Core serves a known endpoint and returns a local `501` for an unknown one without replacing `window.fetch`.
+
+The [Playwright CDN suite](../../packages/sdk/tests/cdn/demo.spec.ts) serves the built files on a free local port, without Storybook. It checks all default previews, theme and locale updates, shared state and reset, and the embedded KYC forms. It runs standalone and alongside the production SDK with API connections and workers blocked. To test an extracted archive instead of `dist-cdn/`:
+
+```sh
+export VERSION=$(node -p "require('./package.json').version")
+./scripts/upload-assets/generate-cdn-bundle.sh
+mkdir -p .demo/release/dist
+tar -xzf "platform-components_cdn_$VERSION.tar.gz" -C .demo/release/dist
+CDN_DEMO_DIR=.demo/release/dist pnpm run test:cdn:demo
+```
+
+The versioned archive and non-live `package-assets.sh` archive include `demo/adyen-platform-experience-web-demo.js`, `demo/chunks/` and `demo/integrity.json`. The latter contains SHA-384 values for the entry and root CSS; the entry pins its chunks with SHA-256. Pin the entry and CSS from a trusted release, not a hash downloaded from an untrusted host at runtime. The live assets-only path still omits JavaScript and CSS. See [release questions](../adr/0003-ship-demo-components-in-the-package.md#open-questions) before publishing or documenting a public endpoint.
 
 The production builds reject mock and demo dependencies, including lazy imports. The npm publish contract must not gain demo exports. Domain-specific review assignments and a CI check for missing demos are separate rollout steps.

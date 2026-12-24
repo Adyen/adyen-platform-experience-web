@@ -17,7 +17,7 @@ if [[ -z "$VERSION" ]]; then
 fi
 
 ARCHIVE_NAME="platform-components_cdn_$VERSION.tar.gz"
-BUILD_SCRIPT="build:cdn"
+BUILD_SCRIPT="build:cdn:demo"
 CDN_DIR="./dist-cdn"
 ENTRY_FILE="$CDN_DIR/adyen-platform-experience-web.js"
 CHUNKS_DIR="$CDN_DIR/chunks"
@@ -38,6 +38,7 @@ done
 cp "$ENTRY_FILE" "$STAGING_DIR/adyen-platform-experience-web.js"
 cp -r "$CHUNKS_DIR" "$STAGING_DIR/chunks"
 cp "$CSS_FILE" "$STAGING_DIR/adyen-platform-experience-web.css"
+node "$SCRIPT_DIR/stage-demo.mjs" "$CDN_DIR" "$STAGING_DIR"
 
 echo "Creating archive: $ARCHIVE_NAME"
 

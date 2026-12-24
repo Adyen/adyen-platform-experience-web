@@ -1,7 +1,7 @@
 import { httpGet } from '@integration-components/core';
 import { demoComponent } from '../src/demoRuntime';
 
-export { updateDemo } from '../src/demo';
+export { updateDemo } from '../src/demoRuntime';
 
 // Private entry: exercise the actual Core HTTP binding, including a deliberately unmatched request.
 export const Fixture = demoComponent({
