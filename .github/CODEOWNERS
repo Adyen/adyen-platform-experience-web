@@ -1,1 +1,11 @@
-* @Adyen/pie-team
+# Portal Foundations owns the framework and all paths not matched below.
+*                               @Adyen/portal-foundations
+
+# Domain ownership includes each package's source, tests, stories, and translations.
+/packages/domains/transactions/ @Adyen/pie-team
+/packages/domains/payouts/      @Adyen/pie-team
+/packages/domains/reports/      @Adyen/reports-and-reconciliation
+/packages/domains/disputes/     @Adyen/disputes
+/packages/domains/payByLink/    @Adyen/checkout-web
+/packages/domains/capital/      @Adyen/pie-team
+/packages/domains/cashOut/      @Adyen/pie-team
