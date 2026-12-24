@@ -1,4 +1,4 @@
-import { BALANCE_ACCOUNTS, BALANCES } from '../mock-data';
+import { BALANCE_ACCOUNTS, BALANCES } from '@integration-components/testing/fixtures';
 import { endpoints } from '../../endpoints/endpoints';
 import { http, HttpResponse } from 'msw';
 import { withDelay } from '@integration-components/testing/msw';

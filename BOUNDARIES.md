@@ -59,6 +59,14 @@ Each domain contains:
 - Domain-specific endpoint paths live in `packages/domains/<domain>/mocks/endpoints.ts`.
 - Each domain re-exports its paths as a `*_ENDPOINTS` object built from `MSW_BASE_URL`.
 
+## CDN-only demos
+
+`packages/sdk/src/demo.ts` explicitly aggregates domain `demo/` entries, never their mocks or Vue internals.
+Each domain demo uses its own `publish/` components and lazy synthetic handlers. The shared contract lives
+in `@integration-components/testing/demo`. Only the SDK demo runtime wires Core and the common mock
+transport. Production entry points must not reach any of these modules, even via a lazy import.
+See [Adding a demo](docs/architecture/component-demos.md).
+
 ## Key invariants
 
 1. `packages/sdk/src/index.ts` imports domains only through `@integration-components/<domain>/publish`.
