@@ -191,6 +191,9 @@ export class SetupContext {
 
         // Bypass the endpoint's setup-readiness wait: this request is itself part of setup readiness.
         const response = (await this._session.http(null, httpOptions)) as EndpointSuccessResponse<'getAccounts'>;
+        if (!response.data.length || response.data.some(account => !account.accountKey)) {
+            throw new Error('The accounts response does not contain valid account keys');
+        }
         return Object.freeze(response.data.map(account => Object.freeze({ ...account })));
     }
 
@@ -234,7 +237,7 @@ export class SetupContext {
                         const { baseUrl, method = 'GET', url } = endpoints[endpoint];
                         if (isUndefined(url || undefined)) return;
 
-                        return ((...args: Parameters<EndpointHttpCallables>) => {
+                        return (async (...args: Parameters<EndpointHttpCallables>) => {
                             const baseHttpOptions = this._getHttpOptions(method as HttpMethod, url!, ...args);
                             const httpOptions = {
                                 ...baseHttpOptions,
@@ -258,6 +261,11 @@ export class SetupContext {
         const [request, requestParams] = args;
         const { path: pathParams, query: searchParams } = asPlainObject(requestParams as any);
         const params = searchParams && parseSearchParams(searchParams);
+        const accountKey = isPlainObject(pathParams) ? pathParams.accountKey : undefined;
+
+        if (path.includes('{accountKey}') && (typeof accountKey !== 'string' || !accountKey.trim())) {
+            throw new Error('Missing required path parameter: accountKey');
+        }
 
         if (isPlainObject(pathParams)) {
             for (const pathParamKey of Object.keys(pathParams)) {
