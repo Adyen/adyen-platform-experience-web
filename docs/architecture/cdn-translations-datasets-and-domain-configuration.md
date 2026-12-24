@@ -11,7 +11,7 @@ Both npm and script-tag installations load JSON from the CDN. These files are [s
 | `assets/datasets/languages.json` | Shopper language options in Pay by Link. |
 | `assets/datasets/countries/{locale}.json` | Localized country names in Pay by Link. |
 
-[Core](../../packages/shared/core/src/Localization/Localization.ts) uses bundled `en-US` translations. For other supported locales, it caches CDN catalogs for five minutes and falls back to bundled translations if loading fails.
+[Core](../../packages/shared/core/src/Localization/Localization.ts) uses bundled `en-US` translations. For other supported locales, it caches CDN catalogs for five minutes and falls back to bundled translations if loading fails. See [Translations](translations.md) for how the SDK picks each text and how translations reach the CDN.
 
 ## Domain configuration
 
