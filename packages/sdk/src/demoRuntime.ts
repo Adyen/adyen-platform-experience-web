@@ -78,7 +78,15 @@ export const loadActiveHandlers = () =>
     Promise.all(
         Array.from(active, ([load, session]) => {
             const refresh = () => session.views.forEach(render => render());
-            return (session.handlers ??= load(refresh, session.journey));
+            session.handlers ??= Promise.resolve()
+                .then(() => load(refresh, session.journey))
+                .catch(error => {
+                    // Keep other journeys available and retry this loader on the next request.
+                    session.handlers = undefined;
+                    console.error('[adyen-platform-experience-web] Could not load demo handlers', error);
+                    return [];
+                });
+            return session.handlers;
         })
     );
 
@@ -112,6 +120,11 @@ export function demoComponent(scenarios: DemoScenarios): DemoConstructor {
 
             this.unmount();
             const generation = this.generation;
+            const onMountError = (error: unknown) => {
+                if (generation !== this.generation) return;
+                this.unmount();
+                console.error('[adyen-platform-experience-web] Could not mount demo component', error);
+            };
             pendingUpdate
                 .then(getSharedCore)
                 .then(core => {
@@ -119,7 +132,8 @@ export function demoComponent(scenarios: DemoScenarios): DemoConstructor {
                     const session = active.get(this.scenario.loadHandlers) ?? { journey: {}, views: new Set<() => void>() };
                     const component = this.scenario.create(core, session.journey);
                     const unregister = registerShadowHost(core, element);
-                    const release = registerView(this.scenario.loadHandlers, session, () => component.mount(element));
+                    const render = async () => component.mount(element);
+                    const release = registerView(this.scenario.loadHandlers, session, () => render().catch(onMountError));
                     this.cleanup = () => {
                         try {
                             component.remove();
@@ -128,13 +142,9 @@ export function demoComponent(scenarios: DemoScenarios): DemoConstructor {
                             unregister?.();
                         }
                     };
-                    component.mount(element);
+                    return render();
                 })
-                .catch(error => {
-                    if (generation !== this.generation) return;
-                    this.unmount();
-                    console.error('[adyen-platform-experience-web] Could not mount demo component', error);
-                });
+                .catch(onMountError);
             return this;
         }
 
