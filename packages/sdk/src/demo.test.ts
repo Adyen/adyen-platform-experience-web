@@ -20,6 +20,7 @@ const Fixture = demoComponent({
 
 afterEach(() => {
     document.body.replaceChildren();
+    vi.restoreAllMocks();
     vi.clearAllMocks();
     vi.unstubAllGlobals();
 });
@@ -111,4 +112,52 @@ it('serves common handlers, loads only mounted scenarios on demand and never fal
     expect(loadHandlers).toHaveBeenCalledTimes(2);
     a.unmount();
     expect(network).not.toHaveBeenCalled();
+});
+
+it('keeps healthy demos working and retries only the failed loader without remounting', async () => {
+    const error = new Error('Handler chunk unavailable');
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const retry = vi.fn(async () => [http.get(`${api}/other`, () => HttpResponse.json({ recovered: true }))]).mockRejectedValueOnce(error);
+    const Other = demoComponent({ default: { create, loadHandlers: retry } });
+    const healthy = new Fixture().mount(document.body);
+    const other = new Other().mount(document.body);
+    try {
+        await vi.waitFor(() => expect(mount).toHaveBeenCalledTimes(2));
+        expect(await (await demoFetch(`${api}/sample`)).json()).toEqual({ sample: true });
+        expect(log).toHaveBeenCalledWith(expect.any(String), error);
+        expect(await (await demoFetch(`${api}/other`)).json()).toEqual({ recovered: true });
+        expect(retry).toHaveBeenCalledTimes(2);
+        expect(loadHandlers).toHaveBeenCalledOnce();
+    } finally {
+        healthy.unmount();
+        other.unmount();
+    }
+});
+
+it.each(['initial mount', 'refresh'])('releases a demo when its async %s rejects', async phase => {
+    const error = new Error('Mount failed');
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const AsyncDemo = demoComponent({
+        default: {
+            create,
+            loadHandlers: async refresh => [
+                http.post(`${api}/refresh`, () => {
+                    refresh();
+                    return HttpResponse.json({});
+                }),
+            ],
+        },
+    });
+    if (phase === 'refresh') mount.mockResolvedValueOnce(undefined);
+    mount.mockRejectedValueOnce(error);
+    const demo = new AsyncDemo().mount(document.body);
+    try {
+        await vi.waitFor(() => expect(create).toHaveBeenCalledOnce());
+        if (phase === 'refresh') expect((await demoFetch(`${api}/refresh`, { method: 'POST' })).ok).toBe(true);
+        await vi.waitFor(() => expect(remove).toHaveBeenCalledOnce());
+        expect(log).toHaveBeenCalledWith(expect.any(String), error);
+        expect((await demoFetch(`${api}/refresh`, { method: 'POST' })).status).toBe(501);
+    } finally {
+        demo.unmount();
+    }
 });
