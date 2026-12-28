@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, symlinkSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { makeProject, makeSkillsRoot, PACKAGE, runCli, SKILL, writeFile } from './__testing__';
+import { makeProject, makeSkillsRoot, makeTempDir, PACKAGE, runCli, SKILL, writeFile } from './__testing__';
 
 const installedFiles = (dir: string) => [
     ...readdirSync(dir).filter(name => name !== 'references'),
@@ -249,5 +249,145 @@ describe('skills add, interactive', () => {
         expect(code).toBe(0);
         expect(stdout).toContain('Nothing installed');
         expect(existsSync(join(project, '.agents'))).toBe(false);
+    });
+});
+
+describe('assistant folders that are symlinks', () => {
+    const ADD = ['skills', 'add', '--components', 'capital-offer', '--yes', '--agent'];
+
+    const link = (path: string, target: string) => {
+        mkdirSync(dirname(path), { recursive: true });
+        symlinkSync(target, path, 'dir');
+    };
+
+    const makeExternalCopy = () => {
+        const external = makeTempDir();
+        const skillFile = readFileSync(join(makeSkillsRoot('1.0.0'), SKILL, 'SKILL.md'), 'utf8');
+        writeFile(join(external, 'skills', SKILL, 'SKILL.md'), skillFile);
+        writeFile(join(external, 'skills', SKILL, 'notes.md'), 'Not ours to delete\n');
+        const expectUntouched = () => {
+            expect(readdirSync(external, { recursive: true }).sort()).toEqual(
+                ['skills', join('skills', SKILL), join('skills', SKILL, 'SKILL.md'), join('skills', SKILL, 'notes.md')].sort()
+            );
+            expect(readFileSync(join(external, 'skills', SKILL, 'SKILL.md'), 'utf8')).toBe(skillFile);
+        };
+        return { external, expectUntouched };
+    };
+
+    const ESCAPING_LINKS = [
+        ['the assistant folder', '.claude', '.'],
+        ['its skills folder', '.claude/skills', 'skills'],
+        ['the skill folder', `.claude/skills/${SKILL}`, `skills/${SKILL}`],
+    ] as const;
+
+    const DANGLING_LINKS = [
+        ['the assistant folder, dangling,', '.claude', 'missing'],
+        ['its skills folder, dangling,', '.claude/skills', 'missing'],
+        ['the skill folder, dangling,', `.claude/skills/${SKILL}`, 'missing'],
+    ] as const;
+
+    test.each([...ESCAPING_LINKS, ...DANGLING_LINKS])('add installs nowhere when %s links outside the project', async (_, path, target) => {
+        const project = makeProject();
+        const { external, expectUntouched } = makeExternalCopy();
+        link(join(project, path), join(external, target));
+
+        const { code, stdout, stderr } = await runCli([...ADD, 'codex,claude-code'], { cwd: project });
+
+        expect(code).toBe(1);
+        expect(stdout).toBe('');
+        expect(stderr).toContain(`.claude/skills/${SKILL}/`);
+        expect(stderr).not.toContain('.agents');
+        expect(stderr).toContain('Nothing was installed');
+        expect(existsSync(join(project, '.agents'))).toBe(false);
+        expect(lstatSync(join(project, path)).isSymbolicLink()).toBe(true);
+        expectUntouched();
+    });
+
+    test('add refuses before asking for confirmation', async () => {
+        const project = makeProject();
+        const { external, expectUntouched } = makeExternalCopy();
+        link(join(project, '.claude'), external);
+
+        const { code, stdout } = await runCli(['skills', 'add', '--components', 'capital-offer', '--agent', 'claude-code'], {
+            cwd: project,
+            isTTY: true,
+            input: 'y\n',
+        });
+
+        expect(code).toBe(1);
+        expect(stdout).not.toContain('Install the skill');
+        expectUntouched();
+    });
+
+    test('add refuses a link to a sibling whose name starts with the root name', async () => {
+        const project = makeProject();
+        mkdirSync(join(project, 'app-other'));
+        link(join(project, 'app', '.agents'), join(project, 'app-other'));
+
+        const { code } = await runCli([...ADD, 'codex', '--dir', 'app'], { cwd: project });
+
+        expect(code).toBe(1);
+        expect(readdirSync(join(project, 'app-other'))).toEqual([]);
+    });
+
+    test.each(ESCAPING_LINKS)('remove, sync and list skip the copy when %s links outside the project', async (_, path, target) => {
+        const project = makeProject();
+        const { external, expectUntouched } = makeExternalCopy();
+        await runCli([...ADD, 'codex'], { cwd: project });
+        link(join(project, path), join(external, target));
+
+        const list = await runCli(['skills', 'list', '--json'], { cwd: project });
+        const sync = await runCli(['skills', 'sync'], { cwd: project });
+        const remove = await runCli(['skills', 'remove'], { cwd: project });
+
+        expect(JSON.parse(list.stdout)[0].installed.map(({ folder }: { folder: string }) => folder)).toEqual(['.agents/skills']);
+        expect(sync).toEqual({ code: 0, stdout: `Synced ${SKILL} in .agents/skills/ (2.0.0 → 2.0.0)\n`, stderr: '' });
+        expect(remove).toEqual({ code: 0, stdout: `Removed ${SKILL} from .agents/skills/\n`, stderr: '' });
+        expect(lstatSync(join(project, path)).isSymbolicLink()).toBe(true);
+        expectUntouched();
+    });
+
+    test('add, sync and remove follow a link that stays inside the project', async () => {
+        const project = makeProject();
+        mkdirSync(join(project, '.agents', 'skills'), { recursive: true });
+        link(join(project, '.claude', 'skills'), join('..', '.agents', 'skills'));
+        const installed = join(project, '.agents', 'skills', SKILL);
+
+        const add = await runCli([...ADD, 'claude-code'], { cwd: project });
+        expect(add).toMatchObject({ code: 0, stderr: '' });
+        expect(installedFiles(installed)).toContain('references/capital-offer.md');
+
+        const sync = await runCli(['skills', 'sync'], { cwd: project });
+        expect(sync).toMatchObject({ code: 0, stderr: '' });
+        expect(sync.stdout).toContain(`Synced ${SKILL} in .claude/skills/`);
+
+        const remove = await runCli(['skills', 'remove'], { cwd: project });
+        expect(remove).toMatchObject({ code: 0, stderr: '' });
+        expect(existsSync(installed)).toBe(false);
+    });
+
+    test('add, list and remove work in a root that is reached through a link', async () => {
+        const project = makeProject();
+        const root = join(makeTempDir(), 'linked');
+        link(root, project);
+
+        const add = await runCli([...ADD, 'codex'], { cwd: root });
+        const list = await runCli(['skills', 'list'], { cwd: root });
+        const remove = await runCli(['skills', 'remove'], { cwd: root });
+
+        expect(add).toMatchObject({ code: 0, stderr: '' });
+        expect(list.stdout).toContain('Installed in .agents/skills/');
+        expect(remove).toMatchObject({ code: 0, stderr: '' });
+        expect(existsSync(join(project, '.agents', 'skills', SKILL))).toBe(false);
+    });
+
+    test('add creates a --dir that does not exist yet', async () => {
+        const project = makeProject();
+
+        const { code, stderr } = await runCli([...ADD, 'codex', '--dir', 'apps/new'], { cwd: project });
+
+        expect(stderr).toBe('');
+        expect(code).toBe(0);
+        expect(existsSync(join(project, 'apps', 'new', '.agents', 'skills', SKILL, 'SKILL.md'))).toBe(true);
     });
 });
