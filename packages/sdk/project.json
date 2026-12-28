@@ -18,6 +18,15 @@
             "outputs": ["{workspaceRoot}/dist-cdn"],
             "cache": true
         },
+        "build:cdn:demo": {
+            "executor": "nx:run-commands",
+            "dependsOn": ["build:cdn"],
+            "options": {
+                "command": "vite build --mode cdn-demo",
+                "cwd": "{projectRoot}"
+            },
+            "outputs": ["{workspaceRoot}/dist-cdn/demo"]
+        },
         "build:cdn:test": {
             "executor": "nx:run-commands",
             "options": {

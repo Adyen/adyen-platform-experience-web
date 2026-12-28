@@ -1,5 +1,11 @@
-import { Core, type CoreOptions } from '@integration-components/core';
+import { Core, type CdnFetcher, type CoreOptions } from '@integration-components/core';
 import type { DemoScenario, DemoScenarios } from '@integration-components/testing/demo';
+
+const datasets = import.meta.glob('../../shared/assets/src/datasets/**/*.json', { import: 'default' });
+const loadDataset: CdnFetcher = async <T>({ name, subFolder, fallback }: Parameters<CdnFetcher>[0]) => {
+    const load = datasets[`../../shared/assets/src/datasets/${subFolder ? `${subFolder}/` : ''}${name}.json`];
+    return (load ? await load() : fallback) as T;
+};
 
 function createDemoCore() {
     const core = new Core({
@@ -7,6 +13,9 @@ function createDemoCore() {
         environment: 'test',
         onSessionCreate: async () => ({ id: 'demo-session', token: 'demo-token' }),
     });
+    // Components ship config defaults and a local dataset fallback. No CDN service is needed in a preview.
+    core.getCdnConfig = async ({ fallback }) => fallback!;
+    core.getCdnDataset = loadDataset;
     return core.initialize();
 }
 
