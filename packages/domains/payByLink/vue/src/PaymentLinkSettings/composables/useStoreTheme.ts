@@ -13,19 +13,27 @@ export function useStoreTheme(selectedStore: Ref<string | undefined>, enabled: R
     const isFetching = ref(false);
     const error = ref<AdyenPlatformExperienceError | undefined>(undefined);
 
+    let latestRequestId = 0;
+
     async function run() {
+        const requestId = ++latestRequestId;
         const fn = getPayByLinkTheme.value;
         const store = selectedStore.value;
-        if (!isFunction(fn) || !enabled.value || !store) return;
+        if (!isFunction(fn) || !enabled.value || !store) {
+            isFetching.value = false;
+            return;
+        }
 
         isFetching.value = true;
         error.value = undefined;
+        data.value = undefined;
         try {
-            data.value = await fn(EMPTY_OBJECT, { path: { storeId: store } });
+            const response = await fn(EMPTY_OBJECT, { path: { storeId: store } });
+            if (requestId === latestRequestId) data.value = response;
         } catch (e) {
-            error.value = e as AdyenPlatformExperienceError;
+            if (requestId === latestRequestId) error.value = e as AdyenPlatformExperienceError;
         } finally {
-            isFetching.value = false;
+            if (requestId === latestRequestId) isFetching.value = false;
         }
     }
 
