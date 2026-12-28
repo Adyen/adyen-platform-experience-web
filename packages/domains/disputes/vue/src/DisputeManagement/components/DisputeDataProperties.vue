@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { BentoAlert, BentoButton, BentoStructuredList, BentoStructuredListItem, BentoTag, BentoTypography } from '@adyen/bento-vue3';
 import DownloadIcon from '@adyen/ui-assets-icons-16/vue/download';
 import { useConfigContext, useCoreContext } from '@integration-components/core/vue';
-import { CopyText, CustomDetailValue } from '@integration-components/composables-vue';
+import { CopyText, CustomDetailValue, useSessionAccountKey } from '@integration-components/composables-vue';
 import useTimezoneAwareDateFormatting from '@integration-components/composables-vue/useTimezoneAwareDateFormatting';
 import {
     DISPUTE_DETAILS_FIELDS_REMAPS,
@@ -43,6 +43,7 @@ const props = defineProps<{
 
 const { i18n } = useCoreContext();
 const config = useConfigContext();
+const sessionAccountKey = useSessionAccountKey();
 const { defenseDocumentConfig } = useDisputeFlow();
 const { dateFormat } = useTimezoneAwareDateFormatting(() => props.dispute.payment.balanceAccount?.timeZone);
 const downloadErrors = ref<Set<string>>(new Set());
@@ -94,13 +95,14 @@ function getCopyAriaLabelKey(itemId: string) {
 
 async function downloadEvidence(documentType: string) {
     const downloadDefenseDocument = config.endpoints?.downloadDefenseDocument;
-    if (!isFunction(downloadDefenseDocument)) return;
+    const accountKey = sessionAccountKey.value;
+    if (!isFunction(downloadDefenseDocument) || !accountKey) return;
 
     try {
         const response = await downloadDefenseDocument(
             {},
             {
-                path: { disputePspReference: props.dispute.dispute.pspReference },
+                path: { accountKey, disputePspReference: props.dispute.dispute.pspReference },
                 query: { documentType },
             }
         );
