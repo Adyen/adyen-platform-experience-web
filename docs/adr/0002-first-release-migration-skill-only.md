@@ -1,6 +1,6 @@
 # 2. First release: the CLI and the migration skill only
 
-**Status:** Proposed
+**Status:** Accepted
 **Builds on:** [ADR 1](0001-ship-ai-skills-in-the-package.md)
 
 ## Context
