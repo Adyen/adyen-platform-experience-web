@@ -29,9 +29,10 @@ export function createPaymentLinkState() {
         createLink(storeCode: string, body: IPaymentLinkCreateRequest) {
             const { amount, reference, description, linkType, shopperEmail, shopperReference, telephoneNumber, countryCode } = body;
             const { durationUnit = 'day', quantity = 7 } = body.linkValidity ?? {};
+            const minutesPerUnit = Object.hasOwn(minutes, durationUnit) ? minutes[durationUnit] : minutes.day;
             const now = new Date();
             const creationDate = now.toISOString();
-            const expirationDate = new Date(now.getTime() + minutes[durationUnit] * quantity * 60000).toISOString();
+            const expirationDate = new Date(now.getTime() + minutesPerUnit * quantity * 60000).toISOString();
             const paymentLinkId = `PLDEMO${links.length + 1}`;
             const url = linkUrl(paymentLinkId);
             links.unshift({

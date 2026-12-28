@@ -47,7 +47,10 @@ it.each([
     { linkValidity: undefined, hours: 7 * 24 },
     { linkValidity: { quantity: 5 }, hours: 5 * 24 },
     { linkValidity: { durationUnit: 'hour' }, hours: 7 },
-])('defaults only missing validity fields for $linkValidity', async ({ linkValidity, hours }) => {
+    { linkValidity: { durationUnit: 'month', quantity: 3 }, hours: 3 * 24 },
+    { linkValidity: { durationUnit: null, quantity: 2 }, hours: 2 * 24 },
+    { linkValidity: { durationUnit: '', quantity: 4 }, hours: 4 * 24 },
+])('defaults missing validity fields and unknown units for $linkValidity', async ({ linkValidity, hours }) => {
     const request = await session();
     const { updatedAt, expiresAt } = await request(
         'paymentLinks/STORE_NY_001',
