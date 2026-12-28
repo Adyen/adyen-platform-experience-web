@@ -6,6 +6,8 @@
 
 Write user-facing text, including accessible labels, in the [domain's source catalogue](../../packages/domains/reports/vue/translations/en-US.json) under `vue/translations/`. Use `pnpm run translations:sort` and `pnpm run translations:sync` rather than editing the [SDK delivery catalogues](../../packages/sdk/translations/) by hand.
 
+See [how translations work](../architecture/translations.md) for the path from these files to the screen.
+
 ## Can this be translated as a whole?
 
 Use the agreed product term consistently. Reuse a translation when the meaning and context match. Translate a complete sentence and pass values through `i18n.get` so translators can control word order and punctuation.

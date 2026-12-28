@@ -55,7 +55,7 @@ GitHub runs the definitions on the release branch, which can differ from `develo
 ## Translations and scheduled work
 
 The two Smartling workflows are **separate manual runs**. Select `develop` for V2 or `version/v1.x` for V1.
-See [CDN runtime data](architecture/cdn-translations-datasets-and-domain-configuration.md#translations-and-datasets) for how the SDK loads the translated catalogs.
+See [Translations](architecture/translations.md#getting-text-translated) for when to run them and how the results reach the SDK.
 
 | Workflow | What it does |
 | --- | --- |
