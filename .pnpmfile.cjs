@@ -4,7 +4,6 @@ module.exports = {
       const pnpmLock = structuredClone(lockfile);
       Object.values(pnpmLock.packages).forEach(pkg => {
         if (pkg.resolution) {
-          delete pkg.resolution.integrity;
           delete pkg.resolution.tarball;
         }
       });
