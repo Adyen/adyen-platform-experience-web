@@ -11,8 +11,7 @@ import {
     SINGLE_ACTION_CASH_ADVANCE,
     SINGLE_ACTION_LOAN,
 } from '../../mock-data';
-import { ICreateOfferRequest, IContractType } from '@integration-components/types';
-import { uuid } from '@integration-components/utils';
+import type { ICreateOfferRequest, IContractType, IOffer } from '@integration-components/types';
 import { AdyenPlatformExperienceError, ErrorTypes } from '@integration-components/core';
 
 type EndpointState = {
@@ -91,20 +90,27 @@ export const getAsyncGrantsCashAdvanceResponse = (url: string) =>
         ASYNC_ACTION_DELAY_MS
     );
 
-export const getDynamicOfferResponse = (request: StrictRequest<DefaultBodyType>, contractType: IContractType, retriesLimit?: number) => {
+export const getDynamicOfferResponse = (
+    request: StrictRequest<DefaultBodyType>,
+    contractType: IContractType,
+    { retriesLimit, maxAmount = DYNAMIC_OFFER_CONFIG_LOAN.maxAmount.value }: { retriesLimit?: number; maxAmount?: number } = {}
+) => {
     const url = new URL(request.url);
     const { amount, currency } = { amount: url.searchParams.get('amount'), currency: url.searchParams.get('currency') };
     const numberAmount = Number(amount);
 
     if (!numberAmount || !currency) return;
 
+    const response = HttpResponse.json(calculateOffers(contractType, numberAmount, currency, maxAmount));
+    if (!retriesLimit) return response;
     const error = new AdyenPlatformExperienceError(ErrorTypes.ERROR, 'ServerError', 'Message', '500');
-    const response = calculateOffers(contractType, numberAmount, currency, DYNAMIC_OFFER_CONFIG_LOAN.maxAmount.value);
-    return getResponseAfterRetriesLimit(request.url, getErrorResponse(error, 500), HttpResponse.json(response), retriesLimit);
+    return getResponseAfterRetriesLimit(request.url, getErrorResponse(error, 500), response, retriesLimit);
 };
 
-export const getCreateOfferResponse = async (request: StrictRequest<DefaultBodyType>, contractType: IContractType) => {
+export const getCreateOfferResponse = async (request: StrictRequest<DefaultBodyType>, contractType: IContractType, offers?: Map<string, IOffer>) => {
     const { amount, currency, selectedEstimatedRepaymentTermDays } = (await request.json()) as ICreateOfferRequest;
     const offer = calculateSelectedOffer(contractType, amount, currency, selectedEstimatedRepaymentTermDays);
-    return HttpResponse.json({ ...offer, id: uuid() });
+    if (!offer) return new HttpResponse(null, { status: 404 });
+    offers?.set(offer.id, offer);
+    return HttpResponse.json(offer);
 };

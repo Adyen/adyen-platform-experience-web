@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw';
+import type { IMissingActionType } from '@integration-components/types';
 import {
     ANALYTICS,
     LEGAL_ENTITY,
@@ -17,9 +18,8 @@ import { withDelay } from '@integration-components/testing/msw';
 
 const baseUrl = 'https://test.adyen.com/onboardingcomponents/api/v1';
 
-let areTermsOfServiceSigned = false;
-
-export const onboardingMocks = [
+export const createOnboardingMocks = (complete?: (type: IMissingActionType) => void, state = { signed: false, entity: LEGAL_ENTITY }) => [
+    http.get(`${baseUrl}/legalEntities/:id/flags`, () => HttpResponse.json({ features: {}, experiments: {} })),
     http.post(
         `${baseUrl}/analytics/ui`,
         withDelay(() => {
@@ -44,10 +44,19 @@ export const onboardingMocks = [
             return HttpResponse.json(NACE_CODES);
         })
     ),
-    http.all(
+    http.get(
         `${baseUrl}/legalEntities/:id`,
-        withDelay(() => {
-            return HttpResponse.json(LEGAL_ENTITY);
+        withDelay(() => HttpResponse.json(state.entity))
+    ),
+    http.post(
+        `${baseUrl}/legalEntities/:id`,
+        withDelay(async ({ request }) => {
+            const { organization } = (await request.json()) as Partial<typeof LEGAL_ENTITY>;
+            if (organization && complete) {
+                state.entity = { ...state.entity, organization: { ...state.entity.organization, ...organization } };
+                complete('AnaCredit');
+            }
+            return HttpResponse.json(state.entity);
         })
     ),
     http.get(
@@ -117,26 +126,29 @@ export const onboardingMocks = [
     http.post(
         `${baseUrl}/legalEntities/:id/termsOfService/accept`,
         withDelay(() => {
-            areTermsOfServiceSigned = true;
+            state.signed = true;
+            complete?.('signToS');
             return HttpResponse.json(TERMS_OF_SERVICE_ACCEPTANCE);
         })
     ),
     http.get(
         `${baseUrl}/legalEntities/:id/termsOfService/acceptedTermsOfServiceDocument/:id`,
         withDelay(() => {
-            return HttpResponse.json(TERMS_OF_SERVICE_DOCUMENT_ACCEPTED);
+            return HttpResponse.json({ ...TERMS_OF_SERVICE, ...TERMS_OF_SERVICE_DOCUMENT_ACCEPTED });
         })
     ),
     http.get(
         `${baseUrl}/legalEntities/:id/termsOfService/termsOfServiceStatus`,
         withDelay(() => {
-            return HttpResponse.json(areTermsOfServiceSigned ? TERMS_OF_SERVICE_STATUS_EMPTY : TERMS_OF_SERVICE_STATUS);
+            return HttpResponse.json(state.signed ? TERMS_OF_SERVICE_STATUS_EMPTY : TERMS_OF_SERVICE_STATUS);
         })
     ),
     http.get(
         `${baseUrl}/legalEntities/:id/termsOfService/termsOfServiceAcceptanceInfos`,
         withDelay(() => {
-            return HttpResponse.json(areTermsOfServiceSigned ? TERMS_OF_SERVICE_ACCEPTANCE_INFOS : TERMS_OF_SERVICE_ACCEPTANCE_INFOS_EMPTY);
+            return HttpResponse.json(state.signed ? TERMS_OF_SERVICE_ACCEPTANCE_INFOS : TERMS_OF_SERVICE_ACCEPTANCE_INFOS_EMPTY);
         })
     ),
 ];
+
+export const onboardingMocks = createOnboardingMocks();

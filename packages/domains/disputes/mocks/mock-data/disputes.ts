@@ -915,15 +915,19 @@ const RFI_LIST = [
 
 export const DISPUTES = [...CHARGEBACKS, ...ALL_DISPUTES, ...FRAUD_ALERTS, ...RFI_LIST] as Readonly<IDisputeListItem[]>;
 
-export const getDisputesByStatusGroup = (status: IDisputeStatusGroup) => {
+export const getDisputesByStatusGroup = (
+    status: IDisputeStatusGroup,
+    chargebacks: IDisputeListItem[] = CHARGEBACKS,
+    closed: IDisputeListItem[] = ALL_DISPUTES
+) => {
     switch (status) {
         case 'CHARGEBACKS':
-            return CHARGEBACKS;
+            return chargebacks;
         case 'FRAUD_ALERTS':
             return FRAUD_ALERTS;
         case 'ONGOING_AND_CLOSED':
         default:
-            return ALL_DISPUTES;
+            return closed;
     }
 };
 
