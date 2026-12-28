@@ -1,5 +1,5 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, relative, sep } from 'node:path';
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 
 export const PACKAGE_NAME = '@adyen/adyen-platform-experience-web';
 export const SKILL_PREFIX = 'adyen-platform-experience-';
@@ -65,6 +65,20 @@ export const findGitRoot = (cwd: string) => {
     for (let dir = cwd; ; dir = dirname(dir)) {
         if (existsSync(join(dir, '.git'))) return dir;
         if (dirname(dir) === dir) return undefined;
+    }
+};
+
+// lstat sees a dangling symlink as an existing entry, so realpath throws on it instead of the walk skipping over it.
+const resolveExisting = (path: string): string =>
+    dirname(path) === path || lstatSync(path, { throwIfNoEntry: false }) ? realpathSync(path) : join(resolveExisting(dirname(path)), basename(path));
+
+export const resolvesInside = (root: string, path: string) => {
+    try {
+        const fromRoot = relative(resolveExisting(root), resolveExisting(path));
+        return fromRoot !== '..' && !fromRoot.startsWith(`..${sep}`) && !isAbsolute(fromRoot);
+    } catch (thrown) {
+        if ((thrown as NodeJS.ErrnoException).code === 'ENOENT') return false;
+        throw thrown;
     }
 };
 
