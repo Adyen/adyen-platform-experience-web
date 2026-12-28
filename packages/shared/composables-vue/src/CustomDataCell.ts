@@ -1,6 +1,7 @@
 import { defineComponent, h, type PropType } from 'vue';
 import { BentoButton, BentoLink } from '@adyen/bento-vue3';
 import { useCondensedDataGrid } from '@integration-components/core/vue';
+import { isAllowedLinkUrl } from './isAllowedLinkUrl';
 import { isCustomDataObject } from './useCustomDataCells';
 import { CUSTOM_FIELD_ATTRIBUTE } from './useCustomColumnWidths';
 import styles from './CustomDataCell.module.scss';
@@ -31,7 +32,12 @@ export const CustomDataCell = defineComponent({
                     data.value != null && String(data.value).trim() ? h('span', { class: styles.iconLabel }, String(data.value)) : null,
                 ]);
             }
-            if (data.type === 'text') {
+            if (data.type === 'link' && isAllowedLinkUrl(data.config?.href)) {
+                return h(BentoLink, { ...fieldAttrs, to: data.config.href, external: true, class: [styles.link, data.config.className] }, () =>
+                    String(data.value ?? '')
+                );
+            }
+            if (data.type === 'text' || data.type === 'link') {
                 return h('span', { ...fieldAttrs, class: [styles.text, data.config?.className] }, String(data.value ?? ''));
             }
             if (data.type === 'button' && data.config) {
@@ -48,11 +54,6 @@ export const CustomDataCell = defineComponent({
                         },
                     },
                     () => String(data.value)
-                );
-            }
-            if (data.type === 'link' && data.config) {
-                return h(BentoLink, { ...fieldAttrs, to: data.config.href, external: true, class: [styles.link, data.config.className] }, () =>
-                    String(data.value ?? '')
                 );
             }
             return h('span', { ...fieldAttrs, class: styles.text }, String(data.value ?? ''));

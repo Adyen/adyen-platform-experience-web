@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { BentoLink, BentoTypography } from '@adyen/bento-vue3';
+import { isAllowedLinkUrl } from './isAllowedLinkUrl';
 import { isCustomDataObject, isIconType, isLinkType } from './useCustomDataCells';
 import styles from './CustomDetailValue.module.scss';
 
@@ -11,7 +12,7 @@ const props = defineProps<{
 const customData = computed(() => (isCustomDataObject(props.value) ? props.value : undefined));
 const displayValue = computed(() => (customData.value ? customData.value.value : props.value));
 const hasDisplayValue = computed(() => displayValue.value != null && String(displayValue.value).trim() !== '');
-const link = computed(() => (isLinkType(customData.value) && customData.value.config?.href ? customData.value.config : undefined));
+const link = computed(() => (isLinkType(customData.value) && isAllowedLinkUrl(customData.value.config?.href) ? customData.value.config : undefined));
 const icon = computed(() => (isIconType(customData.value) && customData.value.config?.src ? customData.value.config : undefined));
 </script>
 

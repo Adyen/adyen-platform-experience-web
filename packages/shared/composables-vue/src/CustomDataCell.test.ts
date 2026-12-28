@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import type { VNode } from 'vue';
+import { BentoLink } from '@adyen/bento-vue3';
 import { CustomDataCell } from './CustomDataCell';
 import styles from './CustomDataCell.module.scss';
 import { CUSTOM_FIELD_ATTRIBUTE } from './useCustomColumnWidths';
@@ -100,6 +101,56 @@ describe('CustomDataCell', () => {
         expect(view.props).toMatchObject({ to: 'https://example.com', external: true, class: `${styles.link} custom` });
         expect((view.children as { default: () => string }).default()).toBe('Details');
         expect(renderValue({ type: 'unknown', value: 'Fallback' }).children).toBe('Fallback');
+    });
+
+    test.each([
+        'https://example.com',
+        'http://example.com',
+        'mailto:a@example.com',
+        'tel:+31201234567',
+        '/a',
+        './a',
+        '?a',
+        '#a',
+        ' HTTPS://example.com',
+    ])('passes the allowed link URL %j through unchanged', href => {
+        const view = renderValue({ type: 'link', value: 'Details', config: { href, className: 'custom' } }, 'reference');
+
+        expect(view.type).toBe(BentoLink);
+        expect(view.props).toEqual({
+            [CUSTOM_FIELD_ATTRIBUTE]: 'reference',
+            to: href,
+            external: true,
+            class: `${styles.link} custom`,
+        });
+    });
+
+    test.each([
+        ['a javascript: URL', 'javascript:alert(1)'],
+        ['a mixed-case javascript: URL', 'JaVaScRiPt:alert(1)'],
+        ['a javascript: URL after control characters', '\u0001 javascript:alert(1)'],
+        ['a javascript: URL with an embedded tab', 'java\tscript:alert(1)'],
+        ['a javascript: URL with an embedded newline', 'java\nscript:alert(1)'],
+        ['a data: URL', 'data:text/html,<script>alert(1)</script>'],
+        ['a vbscript: URL', 'vbscript:msgbox(1)'],
+        ['a missing URL', undefined],
+        ['a null URL', null],
+        ['a numeric URL', 42],
+        ['an object that converts to a javascript: URL', { toString: () => 'javascript:alert(1)' }],
+    ])('renders a link with %s as text that keeps its custom field and class name', (_, href) => {
+        const view = renderValue({ type: 'link', value: 'Details', config: { href, target: '_self', className: 'custom' } }, 'reference');
+
+        expect(view.type).toBe('span');
+        expect(view.children).toBe('Details');
+        expect(view.props).toEqual({ [CUSTOM_FIELD_ATTRIBUTE]: 'reference', class: `${styles.text} custom` });
+    });
+
+    test('renders a link without configuration as text', () => {
+        const view = renderValue({ type: 'link', value: 'Details' }, 'reference');
+
+        expect(view.type).toBe('span');
+        expect(view.children).toBe('Details');
+        expect(view.props).toEqual({ [CUSTOM_FIELD_ATTRIBUTE]: 'reference', class: styles.text });
     });
 
     test('exposes custom-cell type guards', () => {
