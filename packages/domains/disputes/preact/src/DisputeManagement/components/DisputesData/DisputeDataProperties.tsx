@@ -1,6 +1,6 @@
 import cx from 'classnames';
 import { useMemo } from 'preact/hooks';
-import { DATE_FORMAT_DISPUTE_DETAILS, normalizeCustomFields } from '@integration-components/utils';
+import { DATE_FORMAT_DISPUTE_DETAILS, isAllowedLinkUrl, normalizeCustomFields } from '@integration-components/utils';
 import { useTimezoneAwareDateFormatting } from '@integration-components/hooks-preact';
 import { TranslationKey } from '@integration-components/core';
 import { IDisputeDetail, IDisputeStatus } from '@integration-components/types/api/models/disputes';
@@ -260,7 +260,7 @@ const DisputeDataProperties = ({ dispute, dataCustomization, defenseReasonConfig
                 align="start"
                 renderLabel={label => <div className={DISPUTE_DATA_LABEL}>{label}</div>}
                 renderValue={(val, key, type, config) => {
-                    if (type === 'link' && config) {
+                    if (type === 'link' && isAllowedLinkUrl(config?.href)) {
                         return (
                             <Link classNames={[cx(config?.className)]} href={config.href} target={config.target || '_blank'}>
                                 {val}

@@ -3,7 +3,7 @@ import { useMemo } from 'preact/hooks';
 import { useCoreContext } from '@integration-components/core/preact';
 import type { TranslationFactoryFunction, TranslationKey } from '@integration-components/core';
 import type { IPayoutDetails } from '@integration-components/types';
-import { DATE_FORMAT_PAYOUT_DETAILS, EMPTY_OBJECT } from '@integration-components/utils';
+import { DATE_FORMAT_PAYOUT_DETAILS, EMPTY_OBJECT, isAllowedLinkUrl } from '@integration-components/utils';
 import { useTimezoneAwareDateFormatting } from '@integration-components/hooks-preact';
 import { getPayoutAdjustmentType, getPayoutFundsCapturedType, type PayoutDetailsCustomization } from '@integration-components/payouts/domain';
 import Accordion from '@integration-components/ui-components-preact/Accordion/Accordion';
@@ -193,7 +193,7 @@ export const PayoutData = ({
                                 layout="4-8"
                                 renderLabel={label => <div className={PD_EXTRA_DETAILS_LABEL}>{label}</div>}
                                 renderValue={(val, key, type, config) => {
-                                    if (type === 'link' && config) {
+                                    if (type === 'link' && isAllowedLinkUrl(config?.href)) {
                                         return (
                                             <Link classNames={[cx(config?.className)]} href={config.href} target={config.target || '_blank'}>
                                                 {val}

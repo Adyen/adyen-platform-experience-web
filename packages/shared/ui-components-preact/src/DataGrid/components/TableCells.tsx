@@ -4,6 +4,7 @@ import { DataGridColumn } from '../types';
 import { CustomCell } from '../DataGrid';
 import Icon from './Icon';
 import { CustomButtonObject, CustomDataObject, CustomIconObject, CustomLinkObject } from '@integration-components/types';
+import { isAllowedLinkUrl } from '@integration-components/utils';
 import Button from '../../Button';
 import Link from '../../Link/Link';
 import { ButtonVariant } from '../../Button/types';
@@ -73,6 +74,7 @@ export const TableCells = <
                           data?.config?.action();
                       }
                     : undefined;
+                const link = _isLinkType(data) && isAllowedLinkUrl(data.config?.href) ? data.config : undefined;
 
                 return (
                     <DataGridCell aria-labelledby={String(key)} key={key} column={key} position={position}>
@@ -83,18 +85,14 @@ export const TableCells = <
                                     {value.trim() && <span>{value}</span>}
                                 </div>
                             )}
-                            {type === 'text' && <span className={cx(data?.config?.className)}>{value}</span>}
+                            {(type === 'text' || (type === 'link' && !link)) && <span className={cx(data?.config?.className)}>{value}</span>}
                             {type === 'button' && data.config && buttonCallback && (
                                 <Button className={cx(data.config?.className)} onClick={buttonCallback} variant={ButtonVariant.SECONDARY}>
                                     {value}
                                 </Button>
                             )}
-                            {_isLinkType(data) && data.config && (
-                                <Link
-                                    classNames={data.config.className ? [data.config.className] : []}
-                                    href={data.config.href}
-                                    target={data.config.target}
-                                >
+                            {link && (
+                                <Link classNames={link.className ? [link.className] : []} href={link.href} target={link.target}>
                                     {value}
                                 </Link>
                             )}

@@ -7,7 +7,7 @@ import { getTransactionRefundReason } from '@integration-components/transactions
 import { isCustomDataObject } from '@integration-components/ui-components-preact/DataGrid/components/TableCells';
 import { TypographyElement, TypographyVariant } from '@integration-components/ui-components-preact/Typography/types';
 import { TX_DATA_LABEL, TX_DATA_LIST, TX_DETAILS_FIELDS_REMAPS, sharedTransactionDetailsEventProperties } from '../../constants';
-import { normalizeCustomFields } from '@integration-components/utils';
+import { isAllowedLinkUrl, normalizeCustomFields } from '@integration-components/utils';
 import { useCoreContext, useEventDispatcherContext } from '@integration-components/core/preact';
 import StructuredList from '@integration-components/ui-components-preact/StructuredList';
 import Typography from '@integration-components/ui-components-preact/Typography/Typography';
@@ -162,6 +162,7 @@ const PaymentDetailsProperties = ({ dataCustomization, extraFields, transaction 
                         </div>
                     );
                 case 'link':
+                    if (!isAllowedLinkUrl(config.href)) break;
                     return (
                         <Link classNames={[cx(config.className)]} href={config.href} target={config.target || '_blank'}>
                             {val}
