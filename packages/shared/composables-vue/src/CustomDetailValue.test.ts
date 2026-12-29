@@ -102,6 +102,46 @@ describe('CustomDetailValue', () => {
             expect(view.tagName).toBe('P');
             expect(view.textContent?.trim()).toBe('See summary');
         });
+
+        test.each([
+            'https://example.com',
+            'http://example.com',
+            'mailto:a@example.com',
+            'tel:+31201234567',
+            '/a',
+            './a',
+            '?a',
+            '#a',
+            ' HTTPS://example.com',
+        ])('should pass the allowed link URL %j through unchanged', href => {
+            const view = mount({ type: 'link', value: 'See summary', config: { href, target: '_self', className: 'custom' } });
+
+            expect(view.tagName).toBe('A');
+            expect(view.getAttribute('to')).toBe(href);
+            expect(view.getAttribute('target')).toBe('_self');
+            expect(view.getAttribute('rel')).toBe('noopener noreferrer');
+            expect(view.className).toBe('custom');
+        });
+
+        test.each([
+            ['a javascript: URL', 'javascript:alert(1)'],
+            ['a mixed-case javascript: URL', 'JaVaScRiPt:alert(1)'],
+            ['a javascript: URL after control characters', '\u0001 javascript:alert(1)'],
+            ['a javascript: URL with an embedded tab', 'java\tscript:alert(1)'],
+            ['a javascript: URL with an embedded newline', 'java\nscript:alert(1)'],
+            ['a data: URL', 'data:text/html,<script>alert(1)</script>'],
+            ['a vbscript: URL', 'vbscript:msgbox(1)'],
+            ['a null URL', null],
+            ['a numeric URL', 42],
+            ['an object that converts to a javascript: URL', { toString: () => 'javascript:alert(1)' }],
+        ])('should render a link with %s as text that keeps its class name', (_, href) => {
+            const view = mount({ type: 'link', value: 'See summary', config: { href, target: '_self', className: 'custom' } });
+
+            expect(view.tagName).toBe('P');
+            expect(view.textContent?.trim()).toBe('See summary');
+            expect(view.className).toBe('custom');
+            expect(view.hasAttribute('to')).toBe(false);
+        });
     });
 
     describe('Text', () => {
