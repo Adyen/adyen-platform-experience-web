@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: 'eca1d12a43082c2e7ff6f5ffdf15e2474afa7090'
+---
+
 # Architecture
 
 ## Code navigation

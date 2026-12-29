@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: 'eca1d12a43082c2e7ff6f5ffdf15e2474afa7090'
+---
+
 # Implementation behaviors
 
 Implementation behaviors to keep in mind when changing this domain, grouped by component; they reflect current choices and can change with future requirements. Items marked **public contract** would affect the external public API in a non-backwards-compatible way and must stay intact. See [architecture](architecture.md) for the surrounding components and their code locations.

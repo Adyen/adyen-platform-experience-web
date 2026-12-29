@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: 'eca1d12a43082c2e7ff6f5ffdf15e2474afa7090'
+---
+
 # Translations
 
 Each domain owns its text. The SDK merges the domain catalogs into one catalog per locale, ships them with the package and publishes them to the CDN. At runtime, [`Localization`](../../packages/shared/core/src/Localization/Localization.ts) picks the text for each key.

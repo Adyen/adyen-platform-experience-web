@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: 'eca1d12a43082c2e7ff6f5ffdf15e2474afa7090'
+---
+
 # CDN runtime data
 
 Both npm and script-tag installations load JSON from the CDN. These files are [shared across each SDK major version](../../packages/shared/core/src/constants.ts) and can change independently of the pinned JavaScript bundle. Its integrity manifest does not cover them.

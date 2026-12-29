@@ -1,3 +1,9 @@
+---
+verified_against:
+    v1: 'fb0515a6d97b5ff4c0459bcd265273ef90eb4d58'
+    v2: 'eca1d12a43082c2e7ff6f5ffdf15e2474afa7090'
+---
+
 # GitHub Actions
 
 Start with [PR checks](#pull-request-checks), [releases](#releases), or [translations and scheduled work](#translations-and-scheduled-work).
@@ -12,7 +18,7 @@ changes to a PR. Branch filters match the **target** branch. Review events can s
 | Workflow | When | What it does |
 | --- | --- | --- |
 | [Pull Request workflow](../.github/workflows/pull-request.yml) | PR or approval targeting `develop`, `main`, `group/*` or `version/v1.x` | Checks translation catalogs, keys and instructions, reports key changes, checks commit messages and builds the SDK. Lint and type checks run for `develop` and `group/*`; the built SDK contract check runs for `develop` and `main`. See the V1 differences below. |
-| [Unit Test Coverage](../.github/workflows/test-coverage.yml) | PR or approval targeting `develop`, `main` or `group/*` | Runs unit tests. Only same-repository PR events targeting `develop` or `group/*` produce LCOV and a changed-code coverage comment. The changed-lines result is advisory, not the unit tests themselves. |
+| [Unit Test Coverage](../.github/workflows/test-coverage.yml) | PR or approval targeting `develop`, `main` or `group/*` | Runs unit tests. Only same-repository PR events targeting `develop` or `group/*` produce LCOV and a changed-code coverage comment. The changed-code check fails if a changed file is missing from the coverage report, or if coverage is below 80% once at least 20 changed lines need covering. |
 | [SonarCloud](../.github/workflows/sonarcloud.yml) | Called by `test-coverage.yml` for eligible `develop` PRs; independently on pushes to `develop` | Downloads the PR's unit coverage artifact or regenerates coverage on push, verifies source paths and runs analysis. Skips Dependabot. |
 | [Integration Tests](../.github/workflows/integration-tests.yml) | PR or submitted review targeting `develop`, `main`, `group/*` or `pre-release/*` | Checks for approval of the current head commit, builds Vue Storybook once, then runs two Playwright shards against mocked APIs. Uploads reports on failure. |
 | [Compressed Size](../.github/workflows/compressed-size.yml) | PR targeting `develop`, `main`, `group/*` or `version/v1.x` | Compares compressed JavaScript sizes under `dist/es` and reports the difference on the PR. |

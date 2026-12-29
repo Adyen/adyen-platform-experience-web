@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: 'eca1d12a43082c2e7ff6f5ffdf15e2474afa7090'
+---
+
 # Nx tag taxonomy and boundary rules
 
 ## Project tags
@@ -20,6 +25,7 @@ Shared foundation libraries:
 Business domains:
 
 - `@integration-components/capital`
+- `@integration-components/cashOut`
 - `@integration-components/disputes`
 - `@integration-components/payByLink`
 - `@integration-components/payouts`

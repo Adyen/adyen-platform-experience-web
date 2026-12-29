@@ -50,8 +50,8 @@ Keep prop composition consistent across domains:
 ## Security & Secrets
 
 - **Never** commit API keys, tokens, or credentials
-- Copy `envs/env.default` → `envs/env.local` (gitignored) for local dev
-- `API_KEY` and `SESSION_ACCOUNT_HOLDER` go in `envs/env.local`
+- Copy `envs/env.default` → `envs/.env` (gitignored) for local dev
+- `API_KEY` and `SESSION_ACCOUNT_HOLDER` go in `envs/.env`
 - Session auth is handled internally by `src/core/ConfigContext/session/`
 
 ## Architecture Overview
@@ -92,6 +92,37 @@ i18n.fullDate(date)                      // Date with time
 
 - Translation source catalogs live under `packages/domains/<domain>/vue/translations/`; the SDK catalogs under `packages/sdk/translations/` (including `bento/`) are the committed delivery artifacts kept in sync by the pre-commit hook (`pnpm run translations:sync`)
 - Keep translation JSON sorted: `pnpm run translations:sort`
+
+### Documentation freshness
+
+Shared and domain-specific documents can record the exact source snapshots their claims were verified against:
+
+```yaml
+---
+verified_against:
+    v1: '<full V1 commit SHA>'
+    v2: '<full V2 commit SHA>'
+---
+```
+
+- Include only versions actually verified. An omitted version means unverified, not necessarily incompatible.
+- Record full commit SHAs, never branch names or other moving refs. Do not add source-file lists or path mappings to the metadata; the document's claims provide the comparison scope.
+- These are verification baselines, not expiry dates or guarantees about later commits.
+
+When asked to check documentation for staleness:
+
+1. Read the current document and its `verified_against` entries. Establish the target source commit for each requested major version; resolve any supplied ref to its full SHA. Do not compare V1 claims against V2 source.
+2. Inspect the source at the recorded baseline and target commits using `git show` and a direct `git diff <baseline-sha> <target-sha>`. Follow the document's claims and links to relevant implementations, types, tests, configuration, and shared dependencies, including renamed or moved code. Do not rely only on changes within the domain directory or on the document's own Git history.
+3. Verify whether the source changes affect the claims. Changed code is a review signal, not proof of stale documentation. Distinguish outdated descriptions from intentional requirements or historical decisions; do not rewrite guidance merely to match a code violation.
+4. Report each stale claim with its document location, version, baseline and target SHAs, source evidence, and proposed correction. State which claims remain accurate and which could not be verified. A review-only request must not change prose or metadata.
+
+When documentation updates are requested:
+
+- Correct verified stale claims while preserving domain-specific details that shared guides do not cover. Preserve unrelated content and metadata.
+- Advance only the reviewed version's SHA, and only after checking all claims applicable to that version against the target snapshot. A completed review can advance the SHA even when no prose changes are needed; a partial review must leave it unchanged.
+- Do not invent a baseline for missing metadata, an unavailable commit, or an unreviewed version. Report the gap; add an entry only after verifying the applicable claims against an available source snapshot.
+- Do not stamp a commit SHA as verified for claims that depend on uncommitted source changes. Wait for a committed snapshot and verify it before advancing the entry.
+- Check changed examples and links, then summarize the corrections, verification SHAs, and any remaining uncertainty. Never advance SHAs automatically just because the document was edited.
 
 ### Bug fixes
 

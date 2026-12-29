@@ -1,3 +1,9 @@
+---
+verified_against:
+    v1: 'fb0515a6d97b5ff4c0459bcd265273ef90eb4d58'
+    v2: 'eca1d12a43082c2e7ff6f5ffdf15e2474afa7090'
+---
+
 # Reports
 
 The reports domain lets platform users find and download generated payout reports for financial reconciliation. It provides one component, `ReportsOverview`, with balance-account and date-range filters, cursor pagination, CSV downloads, and configurable table columns.
