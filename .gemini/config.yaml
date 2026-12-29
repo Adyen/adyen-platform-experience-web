@@ -1,0 +1,8 @@
+code_review:
+    comment_severity_threshold: MEDIUM
+    max_review_comments: 10
+
+ignore_patterns:
+    - 'pnpm-lock.yaml'
+    - 'packages/shared/types/src/api/resources/**'
+    - 'packages/sdk/translations/**'

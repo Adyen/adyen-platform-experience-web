@@ -10,6 +10,7 @@ import {
     listFiles,
     listSkills,
     readField,
+    resolvesInside,
     type RunOptions,
     setField,
     shortName,
@@ -125,13 +126,20 @@ export const add = async (flags: Flags, options: RunOptions) => {
 
         const selected = selection.components!;
         const dirs = folderSet(selection.agents!);
+        const skills = listSkills(options.skillsRoot);
+        const escaping = dirs.flatMap(dir => skills.map(skill => join(dir, skill))).filter(target => !resolvesInside(root, join(root, target)));
+        if (escaping.length) {
+            const targets = escaping.map(target => displayPath(options.cwd, root, target)).join(', ');
+            options.stderr.write(`Can't install into ${targets}: a symlink in the path is broken or leads outside ${root}. Nothing was installed.\n`);
+            return 1;
+        }
         const count = `${selected.length} component${selected.length === 1 ? '' : 's'}`;
         const where = dirs.map(dir => displayPath(options.cwd, root, dir)).join(', ');
         if (prompter && !selection.yes && !(await prompter.confirm(`Install the skill for ${count} into ${where}?`))) {
             options.stdout.write('Nothing installed.\n');
             return 0;
         }
-        for (const skill of listSkills(options.skillsRoot)) {
+        for (const skill of skills) {
             for (const dir of dirs) {
                 const target = join(root, dir, skill);
                 const verb = existsSync(target) ? 'Replaced' : 'Installed';
@@ -152,7 +160,7 @@ export const findInstalled = (root: string, skillsRoot: string) =>
     FOLDERS.flatMap(folder =>
         listSkills(skillsRoot)
             .map(skill => ({ folder: `${folder}/skills`, skill, dir: join(root, folder, 'skills', skill) }))
-            .filter(({ dir }) => existsSync(join(dir, 'SKILL.md')))
+            .filter(({ dir }) => existsSync(join(dir, 'SKILL.md')) && resolvesInside(root, dir))
     );
 
 export const installRoot = ({ dir }: Flags, cwd: string) => (dir ? resolve(cwd, dir) : (findGitRoot(cwd) ?? cwd));

@@ -1,6 +1,6 @@
 # 1. Ship AI assistant skills in the library package
 
-**Status:** Proposed
+**Status:** Accepted
 
 ## Context
 
