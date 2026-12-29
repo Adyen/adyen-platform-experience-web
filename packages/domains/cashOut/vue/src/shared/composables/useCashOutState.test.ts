@@ -1,6 +1,6 @@
 import { effectScope, ref } from 'vue';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import type { ICashOutEligibility, ICashOutResponse } from '@integration-components/types';
+import type { ICashOutEligibility, ICashOutResponse, ISessionAccount } from '@integration-components/types';
 import { useCashOutState } from './useCashOutState';
 
 const endpoints: {
@@ -9,6 +9,7 @@ const endpoints: {
     getCashOutAvailableAmounts?: ReturnType<typeof vi.fn>;
     getCashOutEligibility?: ReturnType<typeof vi.fn>;
 } = {};
+let sessionAccounts: ISessionAccount[];
 
 // The texts show their key and values, and the amounts their value and currency, so the tests can tell what is shown.
 const core = {
@@ -20,7 +21,7 @@ const core = {
 };
 
 vi.mock('@integration-components/core/vue', () => ({
-    useConfigContext: () => ({ endpoints }),
+    useConfigContext: () => ({ endpoints, accounts: sessionAccounts }),
     useCoreContext: () => core,
 }));
 
@@ -58,6 +59,7 @@ const requestedBalanceAccountIds = () =>
 describe('useCashOutState', () => {
     beforeEach(() => {
         core.externalErrorHandler = vi.fn();
+        sessionAccounts = [{ accountKey: 'BalanceAccountHolder.AH1', accountType: 'BalanceAccountHolder' }];
         ELIGIBILITY_BY_BALANCE_ACCOUNT = { BA1: eligibilityOf(100), BA2: eligibilityOf(200) };
         // A new endpoint for every test, because the balance accounts are cached per endpoint.
         endpoints.getBalanceAccounts = vi.fn().mockResolvedValue({
@@ -66,9 +68,7 @@ describe('useCashOutState', () => {
                 { id: 'BA2', accountKey: ACCOUNT_KEYS.BA2 },
             ],
         });
-        endpoints.getAccounts = vi
-            .fn()
-            .mockResolvedValue({ data: [{ accountKey: 'BalanceAccountHolder.AH1', accountType: 'BalanceAccountHolder' }] });
+        endpoints.getAccounts = vi.fn().mockResolvedValue({ data: sessionAccounts });
         // A new response for every request, like the API's.
         endpoints.getCashOutAvailableAmounts = vi.fn(async () => ({
             balanceAccounts: [
@@ -229,7 +229,8 @@ describe('useCashOutState', () => {
 
         // A session for a balance account has only that one, so nothing to pick from.
         test('should not request the available amounts for a session for a balance account', async () => {
-            endpoints.getAccounts = vi.fn().mockResolvedValue({ data: [{ accountKey: ACCOUNT_KEYS.BA1, accountType: 'BalanceAccount' }] });
+            sessionAccounts = [{ accountKey: ACCOUNT_KEYS.BA1!, accountType: 'BalanceAccount' }];
+            endpoints.getAccounts = vi.fn().mockResolvedValue({ data: sessionAccounts });
             endpoints.getBalanceAccounts = vi.fn().mockResolvedValue({ data: [{ id: 'BA1', accountKey: ACCOUNT_KEYS.BA1 }] });
             const { state, stop } = renderCashOutState();
 

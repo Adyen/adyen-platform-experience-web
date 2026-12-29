@@ -1,4 +1,5 @@
 import { test, expect, type Request } from '@playwright/test';
+import { SESSION_ACCOUNT_HOLDER } from '@integration-components/testing/fixtures/accounts';
 import { getComponentRoot, goToStory } from '@integration-components/testing/playwright/utils';
 import { expectToldState, recordRequests } from '../shared/utils';
 
@@ -17,7 +18,7 @@ test.describe('CashOut Overview - State - Without restrictions', () => {
 
         await expect
             .poll(() => stateRequests.map(request => new URL(request.url())).map(({ host, pathname }) => `${host}${pathname}`))
-            .toEqual(['cashout-ui-test.adyen.com/cashout-ui/api/v1/BalanceAccountHolder.AH32272223222B5CTDQPM6W2H/cashout/state']);
+            .toEqual([`cashout-ui-test.adyen.com/cashout-ui/api/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/cashout/state`]);
     });
 
     test('should tell the component is available without restrictions, so the platform shows it', async ({ page }) => {
