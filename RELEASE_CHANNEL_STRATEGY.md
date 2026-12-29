@@ -19,7 +19,7 @@ For each transition, `N` is the previous supported major and `N+1` is the curren
 | Previous major N  | `version/vN.x` | `vN-latest`    | `vN-alpha`, `vN-beta`, `vN-rc`, `vN-next` |
 | Current major N+1 | `main`         | `latest`       | `alpha`, `beta`, `rc`, `next`             |
 
-A maintenance release must not change `latest`.
+A maintenance release must not move `latest` back from the current major. During the V1-to-V2 transition, stable V1 publication can advance `latest` if it is absent or behind the new V1 version. See [Release lines](docs/architecture/versioning-and-support.md#release-lines).
 
 Replace `N` with the actual major number. For example, use `version/v2.x` and `v2-latest`.
 

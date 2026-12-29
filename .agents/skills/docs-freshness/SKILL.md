@@ -23,7 +23,7 @@ verified_against:
 ---
 ```
 
-- The block is the first thing in the file, followed by one blank line.
+- The block belongs in the YAML frontmatter at the top of the file. Other frontmatter fields can come before or after it; the checker ignores them.
 - Keys are major versions (`v1`, `v2`). Values are full 40-character commit SHAs in single quotes, indented four spaces. This is Prettier's YAML style; the pre-commit hook rewrites other styles under `packages/`.
 - Include only versions that were verified. An omitted version means unverified, not incompatible.
 - Never record a branch, tag or other moving ref. Never add file lists or path mappings; the document's claims define what to compare.
@@ -125,7 +125,7 @@ node .agents/skills/docs-freshness/scripts/check-verified-against.mjs
 
 It checks every tracked Markdown file with `verified_against`: the block format, that keys are `vN` with full SHAs, that each `vN` SHA is on that major's branch and not on an older major's branch, and that relative links in the document point to existing files. Fix every reported error.
 
-The branch for each major is set in `VERSION_BRANCHES` at the top of the script. When a new major starts, update that map. If a commit or branch is missing locally (for example in a shallow clone), the checker warns that it could not check that SHA instead of failing; fetch and rerun before relying on the result.
+The branch for each major is set in `VERSION_BRANCHES` at the top of the script. When a new major starts, update that map. The checker requires each SHA to be reachable from a matching remote-tracking branch; local branches never qualify. Missing commits, missing remote-tracking branches (including those needed to exclude older majors), and unconfigured majors fail validation rather than skipping the check. Fetch the required branches and history before running it, especially in shallow or stale clones. The checker uses fetched refs, not a live remote query; it cannot detect a remote history rewrite until those refs are updated.
 
 Also:
 
