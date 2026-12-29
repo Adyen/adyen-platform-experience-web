@@ -83,11 +83,11 @@ export function useTransaction(id: () => string) {
     });
 
     watch(
-        [transactionId, getTransaction, sessionAccountKey],
-        async ([newId, endpoint, accountKey], [, previousEndpoint, previousAccountKey]) => {
+        [transactionId, sessionAccountKey],
+        async ([newId, accountKey], [, previousAccountKey]) => {
             abortController?.abort();
-            if (endpoint !== previousEndpoint || accountKey !== previousAccountKey) transaction.value = undefined;
-            if (!endpoint || !accountKey) {
+            if (accountKey !== previousAccountKey) transaction.value = undefined;
+            if (!accountKey) {
                 fetchingTransaction.value = false;
                 return;
             }

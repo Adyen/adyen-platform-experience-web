@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createApp, reactive, ref } from 'vue';
+import { createApp, nextTick, reactive, ref, watch } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 import { useConfigContext } from '@integration-components/core/vue';
 import { createDeferred } from '@integration-components/utils';
@@ -77,6 +77,48 @@ describe('useTransaction account keys', () => {
             await vi.waitFor(() => expect(getTransaction).toHaveBeenCalledOnce());
             expect(getTransaction.mock.lastCall?.[1]).toEqual({ path: { accountKey: 'session-balance-key', transactionId: 'transaction-id' } });
             expect(getAccounts).not.toHaveBeenCalled();
+        } finally {
+            app.unmount();
+        }
+    });
+
+    it('does not refetch when a token refresh replaces the endpoint but keeps the accounts', async () => {
+        const firstEndpoint = vi.fn().mockResolvedValue({ id: 'transaction-id', category: 'Payment' });
+        const refreshedEndpoint = vi.fn().mockResolvedValue({ id: 'transaction-id', category: 'Refund' });
+        const config = reactive({
+            accounts: [{ accountType: 'BalanceAccountHolder', accountKey: 'holder-key' }],
+            endpoints: { getTransaction: firstEndpoint },
+        });
+        vi.mocked(useConfigContext).mockReturnValue(config as unknown as ReturnType<typeof useConfigContext>);
+        let result!: ReturnType<typeof useTransaction>;
+        const fetchingStates: boolean[] = [];
+        const app = createApp({
+            setup() {
+                result = useTransaction(() => 'transaction-id');
+                watch(result.fetchingTransaction, value => fetchingStates.push(value), { flush: 'sync' });
+                return () => null;
+            },
+        });
+        app.mount(document.createElement('div'));
+        try {
+            await vi.waitFor(() => expect(result.transaction.value?.category).toBe('Payment'));
+            const loadedTransaction = result.transaction.value;
+            fetchingStates.length = 0;
+
+            // Any refetch flips fetchingTransaction, which unmounts the refund result view.
+            config.endpoints.getTransaction = refreshedEndpoint;
+            await nextTick();
+            await new Promise(resolve => setTimeout(resolve));
+            expect(refreshedEndpoint).not.toHaveBeenCalled();
+            expect(fetchingStates).toEqual([]);
+            expect(result.transaction.value).toBe(loadedTransaction);
+
+            result.refreshTransaction();
+            await vi.waitFor(() => expect(result.transaction.value?.category).toBe('Refund'));
+            expect(refreshedEndpoint).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+                path: { accountKey: 'holder-key', transactionId: 'transaction-id' },
+            });
+            expect(firstEndpoint).toHaveBeenCalledOnce();
         } finally {
             app.unmount();
         }
