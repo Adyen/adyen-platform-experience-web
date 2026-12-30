@@ -28,7 +28,9 @@ The same form is also opened from the [Overview](../overview/integration.md) in 
 
 ## 1. Initialize Core
 
-Create one Core instance as described in the [Overview guide](../overview/integration.md#1-initialize-core). The session needs the **Pay By Link Component: Manage Links** role (see the [README](../../README.md#roles-decide-what-each-component-can-do)).
+Create one Core instance as described in the shared [Core initialization guide](../../../../../docs/architecture/core.md#initialize-core).
+
+The session needs the **Pay By Link Component: Manage Links** role (see the [README](../../README.md#roles-decide-what-each-component-can-do)).
 
 ## 2. Mount the component
 

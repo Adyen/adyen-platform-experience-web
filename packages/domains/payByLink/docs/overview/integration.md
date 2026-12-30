@@ -26,25 +26,7 @@ The [domain publish barrel](../../publish/src/index.ts) selects these exports, w
 
 ## 1. Initialize Core
 
-Core owns the session and shared runtime for all components. Initialize it once:
-
-```typescript
-import { AdyenPlatformExperience } from '@adyen/adyen-platform-experience-web';
-import type { SessionObject } from '@adyen/adyen-platform-experience-web';
-
-async function createSession(signal: AbortSignal): Promise<SessionObject> {
-    const response = await fetch('{YOUR_SESSION_ENDPOINT}', { signal });
-    if (!response.ok) throw new Error('Unable to create session');
-    return response.json();
-}
-
-const core = await AdyenPlatformExperience({
-    onSessionCreate: createSession,
-    environment: 'test',
-});
-```
-
-`{YOUR_SESSION_ENDPOINT}` is an endpoint that you must implement in your own backend. It must authenticate and authorize the current user, create an Adyen session, and return the session object (`id` and `token`). Core can call `onSessionCreate` again to refresh the session.
+Create one Core instance as described in the shared [Core initialization guide](../../../../../docs/architecture/core.md#initialize-core).
 
 > **Note:** Never put an Adyen API key in frontend code.
 

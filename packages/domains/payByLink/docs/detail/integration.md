@@ -26,7 +26,9 @@ The same component is rendered by the [Overview](../overview/integration.md) in 
 
 ## 1. Initialize Core
 
-Create one Core instance as described in the [Overview guide](../overview/integration.md#1-initialize-core). Reading a link needs the **Pay By Link Component: View** role. The **Expire now** action also needs `expirePayByLinkPaymentLink`, which comes with **Manage Links** (see the [README](../../README.md#roles-decide-what-each-component-can-do)).
+Create one Core instance as described in the shared [Core initialization guide](../../../../../docs/architecture/core.md#initialize-core).
+
+Reading a link needs the **Pay By Link Component: View** role. The **Expire now** action also needs `expirePayByLinkPaymentLink`, which comes with **Manage Links** (see the [README](../../README.md#roles-decide-what-each-component-can-do)).
 
 ## 2. Mount the component
 

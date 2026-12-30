@@ -43,17 +43,34 @@ Component guides live in [docs](docs), one folder per component. Each folder has
 
 ## Shared setup
 
-All four components share one Core instance (session and runtime). Initialize it once and pass it to every component. The [Overview guide](docs/overview/integration.md#1-initialize-core) has the full snippet.
+All four components share one Core instance (session and runtime). Initialize it once and pass it to every component. See the shared [Core initialization guide](../../../docs/architecture/core.md#initialize-core) for setup.
 
 ### Roles decide what each component can do
 
-Components do not check roles by name. They check whether the session exposes the endpoint they need, and hide or disable the matching UI when it does not. The session therefore needs the roles below, which the mock mapping in [rolesToEndpointsMapping.ts](../../shared/testing/src/msw/rolesToEndpointsMapping.ts) mirrors.
+Components do not check roles by name. They check session endpoints both to determine component availability and to enable individual actions. The session therefore needs the roles below, which the mock mapping in [rolesToEndpointsMapping.ts](../../shared/testing/src/msw/rolesToEndpointsMapping.ts) mirrors.
 
 | Role                                     | Endpoints it exposes                                                                                                                                          |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Pay By Link Component: View`            | `getPaymentLinks`, `getPayByLinkStores`, `payByLinkFilters`, `getPayByLinkPaymentLinkById`                                                                    |
 | `Pay By Link Component: Manage Links`    | Everything in View, plus `createPBLPaymentLink`, `getPayByLinkConfiguration`, `countries`, `currencies`, `expirePayByLinkPaymentLink`, `getPayByLinkSettings` |
 | `Pay By Link Component: Manage Settings` | `getPayByLinkStores`, `getPayByLinkSettings`, `savePayByLinkSettings`, `getPayByLinkTheme`, `updatePayByLinkTheme`                                            |
+
+### Component availability and action permissions
+
+The [component availability registry](../../shared/core/src/session/utils/sessionAwareComponentAvailability/helpers/componentAvailabilityRegistry.ts) defines the endpoint required to make each component available. If that endpoint is missing from the session, the component shows an availability error instead of mounting its content.
+
+| Component              | Availability endpoint         |
+| ---------------------- | ----------------------------- |
+| `PaymentLinksOverview` | `getPaymentLinks`             |
+| `PaymentLinkCreation`  | `getPayByLinkConfiguration`   |
+| `PaymentLinkDetails`   | `getPayByLinkPaymentLinkById` |
+| `PaymentLinkSettings`  | `savePayByLinkSettings`       |
+
+Availability does not guarantee that every action or supporting endpoint is available. Individual controls have their own endpoint checks:
+
+- Overview shows the **Create** button when `createPBLPaymentLink` is available, independently of Creation's availability check for `getPayByLinkConfiguration`.
+- Overview shows the **Settings** button when `savePayByLinkSettings` is available.
+- Details shows **Expire now** only when `expirePayByLinkPaymentLink` is available and the link is neither expired nor completed.
 
 ## Source layout
 
@@ -100,8 +117,11 @@ flowchart TD
 
 ## Cross-cutting behaviors
 
-- **Capability by endpoint:** a missing endpoint hides the control that needs it (for example, no `createPBLPaymentLink` means no Create button in the Overview).
-- **Store scoping:** every component accepts `storeIds` (`string` or `string[]`) to restrict the stores it shows. A value that matches no configured store produces a `WRONG_STORE_IDS` error; an account with no stores produces `ACCOUNT_MISCONFIGURATION`.
+- **Capability by endpoint:** missing endpoints can block an entire component or hide individual controls. See [component availability and action permissions](#component-availability-and-action-permissions).
+- **Store scoping:** `PaymentLinksOverview`, `PaymentLinkCreation`, and `PaymentLinkSettings` accept `storeIds` (`string` or `string[]`) to restrict the stores they show.
+    - Overview and Settings show `WRONG_STORE_IDS` when no configured store matches, and `ACCOUNT_MISCONFIGURATION` when the account has no stores.
+    - Creation filters the available stores but does not raise `WRONG_STORE_IDS` when none match. It shows an account-misconfiguration alert when the account has no stores.
+    - Details retrieves a specific payment link by `id` and does not accept `storeIds`.
 - **Redacted data:** the backend marks redacted values with `***REDACTED***`; the UI shows `********`. See [constants.ts](domain/src/constants.ts).
 - **Remote config with local fallback:** the invalid-field mapping (`invalidFieldsConfig`) and the terms requirements (`termsRequirementsConfig`) are requested from the CDN under `payByLink`, and fall back to the [local JSON](domain/src/config/) when unavailable. The country dataset is requested from the CDN by locale and falls back to an empty list.
 - **Analytics:** landed-page events use category `Payment link component`, with subcategories `Payment links overview`, `Payment link creation`, `Payment link details`, and `Payment link settings`. Treat the names as a **public contract** for analytics consumers. See [analyticsConstants.ts](domain/src/PaymentLinksOverview/analyticsConstants.ts).
@@ -109,27 +129,16 @@ flowchart TD
 
 ## Internal guides
 
-Internal guidance starts with the repository [AGENTS.md](../../../AGENTS.md); the guides below cover the patterns this domain builds on.
+The shared developer guides cover the architecture and conventions this domain builds on.
 
-| Guide                                                                                                                                                                                                 | Contents                                          |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| [Source layout](../../../.agents/patterns/source-overview.md) and [boundary rules](../../../BOUNDARIES.md)                                                                                            | Package ownership and dependencies.               |
-| [Component architecture](../../../.agents/patterns/component-architecture.md), [Core runtime](../../../.agents/patterns/core-runtime.md), and [composables](../../../.agents/patterns/composables.md) | Lifecycle, providers, sessions, and shared state. |
-| [i18n](../../../.agents/patterns/i18n.md) and [design tokens](../../../.agents/patterns/design-tokens.md)                                                                                             | Translation and styling conventions.              |
-| [Storybook](../../../.agents/patterns/storybook.md), [mock data](../../../.agents/patterns/mock-data.md), and [integration testing](../../../.agents/testing/integration.md)                          | Development scenarios and test infrastructure.    |
-| [Unit test guidelines](../../../.agents/testing/unit-tests/general_testing_guidelines.md)                                                                                                             | Unit-test conventions.                            |
-
-Some internal guides still show legacy `src/...` paths. Use this mapping for the current locations, and verify examples against the Vue implementation.
-
-| Legacy path in the guides                                                  | Current location                                                                                                                                                                                                                                                                                             |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/core/ConfigContext/session/`                                          | [packages/shared/core/src/session/](../../shared/core/src/session/), with config types in [ConfigContext.types.ts](../../shared/core/src/ConfigContext.types.ts)                                                                                                                                             |
-| `src/vue` (framework-specific Core code)                                   | [packages/shared/core/src/vue/](../../shared/core/src/vue/)                                                                                                                                                                                                                                                  |
-| `src/types/api/resources/`                                                 | [packages/shared/types/src/api/resources/](../../shared/types/src/api/resources/)                                                                                                                                                                                                                            |
-| `src/components/types.ts` (`ExternalComponentType`)                        | [packages/shared/types/src/components.ts](../../shared/types/src/components.ts)                                                                                                                                                                                                                              |
-| `src/components/external/index.ts`                                         | The public exports: [SDK entry point](../../sdk/src/index.ts) and the [Pay by Link publish barrel](publish/src/index.ts)                                                                                                                                                                                     |
-| `src/components/internal/` (shared UI primitives)                          | Shared Vue pieces live in [packages/shared/composables-vue/src/](../../shared/composables-vue/src/) (for example `DataOverviewError`, `EmptyState`) and [ComponentShell](../../shared/core/src/vue/componentShell/ComponentShell.ts). Buttons, modals, alerts, and data grids come from `@adyen/bento-vue3`. |
-| `src/style/` (`index.scss`, `breakpoints.scss`, `variable-generator.scss`) | [packages/shared/style/](../../shared/style/)                                                                                                                                                                                                                                                                |
+| Guide                                                                                                                             | Contents                                            |
+| --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| [SDK Engineering Principles](../../../docs/architecture/sdk-engineering-principles.md)                                            | Shared SDK engineering principles.                  |
+| [Domains and subcomponents](../../../docs/architecture/domains-and-subcomponents.md) and [boundary rules](../../../BOUNDARIES.md) | Package ownership and component architecture.       |
+| [Core](../../../docs/architecture/core.md) and [Auth session](../../../docs/architecture/auth-session.md)                         | Shared runtime, providers, sessions, and state.     |
+| [Coding standards](../../../docs/coding-standards/README.md)                                                                      | Components, composables, translations, and styling. |
+| [Stories and tests](../../../docs/coding-standards/testing.md)                                                                    | Storybook scenarios and test conventions.           |
+| [Root README — Development](../../../README.md#development)                                                                       | Local development setup and commands.               |
 
 ## Public documentation
 
