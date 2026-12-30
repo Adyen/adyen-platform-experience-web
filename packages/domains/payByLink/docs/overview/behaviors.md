@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: '859d89adf76432db28c49b888f6c910e8e3b15f4'
+---
+
 # Payment links overview: implementation behaviors
 
 Behaviors to keep in mind when changing this component, with the surrounding code and flows in [architecture](architecture.md); they reflect current choices and can change with future requirements. Items marked **public contract** would affect the external public API in a non-backwards-compatible way and must stay intact.
@@ -48,12 +53,12 @@ The filter bar renders the filters in this order. A filter that cannot be shown 
 
 The filter filters by the date the link was **created**.
 
-| Setting       | Value                                                                                                                                                                         |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Default       | **Last 30 days**: 29 days before today, from 00:00, through today up to the current time (30 calendar days including today).                                                  |
-| Earliest date | **90 days before today, from 00:00** ([`EARLIEST_PAYMENT_LINK_DATE_DAYS`](../../domain/src/PaymentLinksOverview/constants.ts#L4)). Earlier days are disabled in the calendar. |
-| Latest date   | **Today.** Future days are disabled.                                                                                                                                          |
-| Calendar      | One month visible; any start and end day between the earliest and latest date can be picked as a custom range.                                                                |
+| Setting       | Value                                                                                                                                                                      |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Default       | **Last 30 days**: 29 days before today, from 00:00, through today up to the current time (30 calendar days including today).                                               |
+| Earliest date | **90 days before today, from 00:00** ([`EARLIEST_PAYMENT_LINK_DATE_DAYS`](../../domain/src/PaymentLinksOverview/constants.ts)). Earlier days are disabled in the calendar. |
+| Latest date   | **Today.** Future days are disabled.                                                                                                                                       |
+| Calendar      | One month visible; any start and end day between the earliest and latest date can be picked as a custom range.                                                             |
 
 Quick-select options, in the order shown:
 
@@ -72,7 +77,7 @@ Quick-select options, in the order shown:
 - An empty or invalid range falls back to the default (last 30 days).
 - When a range that ends today is active and the list is refreshed after creating or expiring a link, `createdUntil` moves to the current time so new links are included (see [modal refresh rules](#modal-refresh-rules)).
 - The calendar's latest date is calculated when the component mounts. A page that stays open past midnight keeps the old latest date until the component is mounted again.
-- To change the earliest date or the default, edit [`EARLIEST_PAYMENT_LINK_DATE_DAYS`](../../domain/src/PaymentLinksOverview/constants.ts#L4) and `defaultValue` in [PaymentLinksFilters.vue](../../vue/src/PaymentLinksOverview/components/PaymentLinksFilters.vue), and check that the backend still serves links that old.
+- To change the earliest date or the default, edit [`EARLIEST_PAYMENT_LINK_DATE_DAYS`](../../domain/src/PaymentLinksOverview/constants.ts) and `defaultValue` in [PaymentLinksFilters.vue](../../vue/src/PaymentLinksOverview/components/PaymentLinksFilters.vue), and check that the backend still serves links that old.
 
 ### Type and Status filters
 

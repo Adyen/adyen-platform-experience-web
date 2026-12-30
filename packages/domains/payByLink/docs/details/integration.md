@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: '859d89adf76432db28c49b888f6c910e8e3b15f4'
+---
+
 # Payment link details: integration guide
 
 `PaymentLinkDetails` shows one payment link: its summary, link and shopper information, activity history, and the **Expire now** action. See the [README](../../README.md) for the other components.
@@ -15,6 +20,8 @@ The same component is rendered by the [Overview](../overview/integration.md) in 
 
 ## Props
 
+The public `PaymentLinkDetailsProps` combines [Vue external props](../../vue/src/PaymentLinkDetails/types.ts), [domain props](../../domain/src/PaymentLinkDetails/types.ts), and shared [UIElementProps](../../../../shared/core/src/vue/types.ts). Only `core` and `id` are required; all other props are optional.
+
 | Prop               | Type              | Purpose                                                |
 | ------------------ | ----------------- | ------------------------------------------------------ |
 | `core`             | Core instance     | Required. Owns the session and shared runtime.         |
@@ -22,11 +29,9 @@ The same component is rendered by the [Overview](../overview/integration.md) in 
 | `onContactSupport` | `() => void`      | Adds a contact-support action to non-retryable errors. |
 | `appearance`       | Global appearance | Hide titles and similar shared settings.               |
 
-> **Note:** `onTitleChange` and `onUpdate` exist only on the internal component props. The Overview and Creation use them to update the modal title and to learn that a link was expired.
-
 ## 1. Initialize Core
 
-Create one Core instance as described in the shared [Core initialization guide](../../../../../docs/architecture/core.md#initialize-core).
+Create one Core instance as described in the shared [Core initialization guide](../../../../../docs/architecture/core.md#initialize-core). See [Auth session](../../../../../docs/architecture/auth-session.md) for session creation and refresh.
 
 Reading a link needs the **Pay By Link Component: View** role. The **Expire now** action also needs `expirePayByLinkPaymentLink`, which comes with **Manage Links** (see the [README](../../README.md#roles-decide-what-each-component-can-do)).
 

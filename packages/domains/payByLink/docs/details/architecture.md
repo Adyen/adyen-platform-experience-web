@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: '859d89adf76432db28c49b888f6c910e8e3b15f4'
+---
+
 # Payment link details: architecture
 
 The flows below rely on the rules in [behaviors](behaviors.md); props and setup are in [integration](integration.md).
@@ -38,12 +43,19 @@ Framework-free logic lives in [domain/src/PaymentLinkDetails](../../domain/src/P
 
 ## Where to make a change
 
+Follow the shared [Stories and tests guide](../../../../../docs/coding-standards/testing.md) when adding coverage.
+
 | Change              | Start here                                                                                                                                                                                                                                | Cover                                                                               |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | Detail rows or copy | [utils.ts](../../domain/src/PaymentLinkDetails/utils.ts), [utils.test.ts](../../domain/src/PaymentLinkDetails/utils.test.ts)                                                                                                              | Redacted addresses, empty values, distinct copy labels for shipping and billing     |
 | Status or activity  | [constants.ts](../../domain/src/PaymentLinkDetails/constants.ts), [utils.ts](../../domain/src/PaymentLinkDetails/utils.ts)                                                                                                                | Active, completed, expired, payment pending                                         |
 | Expiration          | [PaymentLinkDetails.vue](../../vue/src/PaymentLinkDetails/components/PaymentLinkDetails/PaymentLinkDetails.vue), [PaymentLinkExpiration.vue](../../vue/src/PaymentLinkDetails/components/PaymentLinkExpiration/PaymentLinkExpiration.vue) | Cancel, failure retry, success, refetch, `onUpdate` for the Overview                |
 | Public API          | [Publish barrel](../../publish/src/index.ts), [Vue publish barrel](../../vue/publish/src/index.ts)                                                                                                                                        | Update prop types and barrels together, including `pnpm run check-publish-contract` |
+| Translations        | [Source catalogs](../../vue/translations/), [where copy lives](../../../../../docs/coding-standards/translations.md#where-does-the-copy-live)                                                                                             | Update source copy and English instructions; run the translation checks             |
+
+## Internal parent callbacks
+
+`onTitleChange` and `onUpdate` exist only on `PaymentLinkDetailsComponentProps` in [Vue types](../../vue/src/PaymentLinkDetails/types.ts). Parents use them to update modal titles and learn that a link was expired; neither is a public constructor option.
 
 ## Screens
 

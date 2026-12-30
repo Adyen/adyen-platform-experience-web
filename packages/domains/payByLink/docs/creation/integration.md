@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: '859d89adf76432db28c49b888f6c910e8e3b15f4'
+---
+
 # Payment link creation: integration guide
 
 `PaymentLinkCreation` is a step-by-step form (store, payment, customer, summary) that creates one payment link for one store. See the [README](../../README.md) for the other components.
@@ -15,6 +20,8 @@ The same form is also opened from the [Overview](../overview/integration.md) in 
 
 ## Props
 
+The public `PaymentLinkCreationProps` combines [Vue external props](../../vue/src/PaymentLinkCreation/types.ts), [domain props](../../domain/src/PaymentLinkCreation/types.ts), and shared [UIElementProps](../../../../shared/core/src/vue/types.ts). Only `core` is required; all other props are optional.
+
 | Prop               | Type                                                   | Purpose                                                                                                 |
 | ------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
 | `core`             | Core instance                                          | Required. Owns the session and shared runtime.                                                          |
@@ -24,11 +31,11 @@ The same form is also opened from the [Overview](../overview/integration.md) in 
 | `onContactSupport` | `() => void`                                           | Adds a contact-support action to submit errors and the misconfiguration alert.                          |
 | `appearance`       | Global appearance                                      | Hide titles and similar shared settings.                                                                |
 
-> **Note:** At runtime the object passed to `onCreate` is the submitted form values plus a `paymentLink` property holding the backend response (`PaymentLinkCreatedData` in [types.ts](../../domain/src/PaymentLinkCreation/types.ts)). The public type only declares the form values. The `paymentLink` property is the only place the host receives the generated link URL and ID, so keep it intact.
+> **Note:** The public callback type declares only the form values, although the runtime payload also includes the created link. See the [callback payload mismatch](architecture.md#callback-payload-mismatch) before accessing that extra data.
 
 ## 1. Initialize Core
 
-Create one Core instance as described in the shared [Core initialization guide](../../../../../docs/architecture/core.md#initialize-core).
+Create one Core instance as described in the shared [Core initialization guide](../../../../../docs/architecture/core.md#initialize-core). See [Auth session](../../../../../docs/architecture/auth-session.md) for session creation and refresh.
 
 The session needs the **Pay By Link Component: Manage Links** role (see the [README](../../README.md#roles-decide-what-each-component-can-do)).
 
