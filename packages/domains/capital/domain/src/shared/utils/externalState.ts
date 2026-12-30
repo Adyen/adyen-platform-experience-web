@@ -1,5 +1,6 @@
 import { AuthSession, CdnFetcher } from '@integration-components/core';
 import { EMPTY_OBJECT } from '@integration-components/utils';
+import resolveSessionAccountKey from '@integration-components/core/session/utils/resolveSessionAccountKey';
 import sessionReady from '@integration-components/core/session/utils/sessionReady';
 import { getSupportedRegions } from './regions';
 import { getEnhancedCapitalState } from './state';
@@ -25,7 +26,7 @@ export type ExternalCapitalState =
 export const getExternalCapitalState = async (session: AuthSession, getCdnConfig?: CdnFetcher): Promise<ExternalCapitalState> => {
     await sessionReady(session);
     const { accounts, endpoints } = session.context;
-    const accountKey = accounts?.find(account => account.accountType === 'BalanceAccountHolder')?.accountKey ?? accounts?.[0]?.accountKey;
+    const accountKey = resolveSessionAccountKey(accounts);
     if (!accountKey) return { isAvailable: false };
     const { getCapitalState } = endpoints;
     const [capitalStateResponse, supportedRegions] = await Promise.all([

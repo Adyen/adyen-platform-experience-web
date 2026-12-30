@@ -23,7 +23,7 @@ export const useEnhancedCapitalState = (isEnabled: MaybeRefOrGetter<boolean>, re
 
     watch(
         [() => toValue(isEnabled), getCapitalState, sessionAccountKey],
-        ([isEnabledValue, getCapitalStateRequest, accountKey], [, , previousAccountKey]) => {
+        ([isEnabledValue, getCapitalStateRequest, accountKey], [, , previousAccountKey]: [unknown?, unknown?, string?] = []) => {
             request.abort();
             if (accountKey !== previousAccountKey) request.reset();
 

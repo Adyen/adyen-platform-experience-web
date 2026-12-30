@@ -18,7 +18,7 @@ export const useAdjustedGrants = (capitalState: MaybeRefOrGetter<EnhancedCapital
 
     watch(
         [isEnabled, getGrants, sessionAccountKey],
-        ([enabled, endpoint, accountKey], [, , previousAccountKey]) => {
+        ([enabled, endpoint, accountKey], [, , previousAccountKey]: [unknown?, unknown?, string?] = []) => {
             request.abort();
             if (accountKey !== previousAccountKey) request.reset();
 

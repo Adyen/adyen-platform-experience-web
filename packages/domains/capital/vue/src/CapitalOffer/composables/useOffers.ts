@@ -61,7 +61,7 @@ export function useOffers(dynamicOfferConfig: MaybeRefOrGetter<IDynamicOffersCon
 
     watch(
         [() => toValue(dynamicOfferConfig), () => toValue(amount), sessionAccountKey],
-        ([config, selectedAmount, accountKey], [, , previousAccountKey]) => {
+        ([config, selectedAmount, accountKey], [, , previousAccountKey]: [unknown?, unknown?, string?] = []) => {
             if (accountKey !== previousAccountKey) {
                 cancelRequest();
                 requestState.reset();

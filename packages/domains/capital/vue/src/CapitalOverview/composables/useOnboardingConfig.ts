@@ -12,7 +12,7 @@ export const useOnboardingConfig = (isEnabled: MaybeRefOrGetter<boolean>, onErro
 
     watch(
         [() => toValue(isEnabled), getOnboardingConfiguration, sessionAccountKey],
-        ([enabled, endpoint, accountKey], [, , previousAccountKey]) => {
+        ([enabled, endpoint, accountKey], [, , previousAccountKey]: [unknown?, unknown?, string?] = []) => {
             request.abort();
             if (accountKey !== previousAccountKey) request.reset();
 
