@@ -12,7 +12,8 @@ vi.mock('@integration-components/core/vue', () => ({ useConfigContext: vi.fn() }
 
 vi.mock('@integration-components/composables-vue', async () => {
     const { ref } = await import('vue');
-    return { containerQueries: { down: {} }, useResponsiveContainer: () => ref(false) };
+    const { useAbortController } = await import('@integration-components/composables-vue/useAbortController');
+    return { useAbortController, containerQueries: { down: {} }, useResponsiveContainer: () => ref(false) };
 });
 
 const STORE_A = 'STORE_A';
@@ -196,5 +197,51 @@ describe('providePaymentLinkSettings saving', () => {
         }
 
         expect(navigateBack).not.toHaveBeenCalled();
+    });
+
+    describe('navigating back after a terms and conditions save', () => {
+        const navigateBack = vi.fn();
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        const saveTermsAndConditions = async (outcome: 'resolve' | 'reject' = 'resolve') => {
+            await mount(menuItem.termsAndConditions, navigateBack);
+            context.setPayload({ termsOfServiceUrl: 'A edited' });
+            vi.useFakeTimers();
+            context.onSave();
+            saves[0]![outcome]({ termsOfServiceUrl: 'A edited' });
+            await vi.advanceTimersByTimeAsync(200);
+        };
+
+        test('should navigate back once when nothing is switched', async () => {
+            await saveTermsAndConditions();
+            await vi.advanceTimersByTimeAsync(299);
+            expect(navigateBack).not.toHaveBeenCalled();
+
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(navigateBack).toHaveBeenCalledOnce();
+        });
+
+        test.each([
+            { change: 'switching stores', act: () => context.setSelectedStore(STORE_B) },
+            { change: 'switching settings items', act: () => context.setSelectedMenuItem(menuItem.theme) },
+            { change: 'unmounting', act: () => app?.unmount() },
+        ])('should not navigate back after $change', async ({ act }) => {
+            await saveTermsAndConditions();
+            act();
+            await vi.advanceTimersByTimeAsync(1000);
+
+            expect(navigateBack).not.toHaveBeenCalled();
+        });
+
+        test('should not navigate back after a failed save', async () => {
+            await saveTermsAndConditions('reject');
+            await vi.advanceTimersByTimeAsync(1000);
+
+            expect(navigateBack).not.toHaveBeenCalled();
+            expect(context.isSaveError.value).toBe(true);
+        });
     });
 });

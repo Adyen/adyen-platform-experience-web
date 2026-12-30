@@ -1,5 +1,5 @@
 import { onUnmounted, ref, watch, type Ref } from 'vue';
-import { useAbortController } from '@integration-components/composables-vue/useAbortController';
+import { useAbortController } from '@integration-components/composables-vue';
 import { useConfigContext } from '@integration-components/core/vue';
 import { isFunction, isUndefined } from '@integration-components/utils';
 import type { EndpointHttpCallables } from '@integration-components/core';
@@ -43,7 +43,10 @@ export function useSaveAction({
     const navigationTimeout = ref<ReturnType<typeof setTimeout>>();
 
     // Ignore the reply of a save once its form is no longer shown. The signal is not sent, so the save itself still completes.
-    watch([activeMenuItem, selectedStore], abort);
+    watch([activeMenuItem, selectedStore], () => {
+        abort();
+        clearTimeout(navigationTimeout.value);
+    });
 
     onUnmounted(() => {
         if (navigationTimeout.value) clearTimeout(navigationTimeout.value);
