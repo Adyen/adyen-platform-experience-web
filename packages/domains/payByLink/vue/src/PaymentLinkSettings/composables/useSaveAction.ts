@@ -1,5 +1,6 @@
 import { onUnmounted, ref, type Ref } from 'vue';
 import { useConfigContext } from '@integration-components/core/vue';
+import { useSessionAccountKey } from '@integration-components/composables-vue/useSessionAccountKey';
 import { isFunction, isUndefined } from '@integration-components/utils';
 import type { EndpointHttpCallables } from '@integration-components/core';
 import { menuItem } from '../constants';
@@ -38,6 +39,7 @@ export function useSaveAction({
     navigateBack,
 }: UseSaveActionParams) {
     const { updatePayByLinkTheme, savePayByLinkSettings } = useConfigContext().endpoints;
+    const sessionAccountKey = useSessionAccountKey();
     const navigationTimeout = ref<ReturnType<typeof setTimeout>>();
 
     onUnmounted(() => {
@@ -53,16 +55,17 @@ export function useSaveAction({
     };
 
     async function onSaveTheme() {
+        const accountKey = sessionAccountKey.value;
         const store = selectedStore.value;
         const currentPayload = payload.value;
-        if (!store || isUndefined(currentPayload) || !getIsValid() || !isThemePayload(currentPayload)) return;
+        if (!accountKey || !store || isUndefined(currentPayload) || !getIsValid() || !isThemePayload(currentPayload)) return;
         if (!isFunction(updatePayByLinkTheme)) return;
 
         setIsSaving(true);
         try {
             const data = await updatePayByLinkTheme(
                 { contentType: 'multipart/form-data', body: currentPayload as unknown as UpdatePayByLinkThemeRequest['body'] },
-                { path: { storeId: store } }
+                { path: { accountKey, storeId: store } }
             );
             const themeData = { brandName: data?.brandName, logo: data?.logoUrl, fullWidthLogo: data?.fullWidthLogoUrl };
             setSavedData(themeData);
@@ -78,16 +81,17 @@ export function useSaveAction({
     }
 
     async function onSaveTermsAndConditions() {
+        const accountKey = sessionAccountKey.value;
         const store = selectedStore.value;
         const currentPayload = payload.value;
-        if (!store || isUndefined(currentPayload) || !getIsValid() || isThemePayload(currentPayload)) return;
+        if (!accountKey || !store || isUndefined(currentPayload) || !getIsValid() || isThemePayload(currentPayload)) return;
         if (!isFunction(savePayByLinkSettings)) return;
 
         setIsSaving(true);
         try {
             const data = await savePayByLinkSettings(
                 { contentType: 'application/json', body: currentPayload as unknown as SavePayByLinkSettingsRequest['body'] },
-                { path: { storeId: store } }
+                { path: { accountKey, storeId: store } }
             );
             const savedData = !data || !data.termsOfServiceUrl ? { termsOfServiceUrl: '' } : data;
             setSavedData(savedData);

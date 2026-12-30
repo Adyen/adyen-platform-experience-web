@@ -1,14 +1,24 @@
 import { test, expect } from '@integration-components/testing/fixtures/eventDispatcher/events';
+import { SESSION_ACCOUNT_HOLDER } from '@integration-components/testing/fixtures';
 import { expectAnalyticsEvents, getComponentRoot, goToStory, setTime } from '@integration-components/testing/playwright/utils';
 import { paymentLinkDetailsAnalyticsEventProperties } from '../../../../fixtures/constants/analytics';
 
 const STORY_ID = 'mocked-pay-by-link-payment-link-details--default';
 
 test.describe('Default', () => {
+    let requestPaths: string[];
     test.beforeEach(async ({ page, analyticsEvents }) => {
+        requestPaths = [];
+        page.on('request', request => requestPaths.push(new URL(request.url()).pathname));
         await setTime(page);
         await goToStory(page, { id: STORY_ID });
         await expectAnalyticsEvents(analyticsEvents, [['Landed on page', paymentLinkDetailsAnalyticsEventProperties]]);
+    });
+
+    test('should fetch details for the session account and payment link', async () => {
+        await expect
+            .poll(() => requestPaths.some(path => path.endsWith(`/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/paybylink/paymentLinks/PLTEST001`)))
+            .toBe(true);
     });
 
     test('should render details screen', async ({ page }) => {
@@ -96,7 +106,11 @@ test.describe('Default', () => {
 
     test('should render expiration confirmation screen when expiration confirmation button is clicked', async ({ page }) => {
         await page.getByRole('button', { name: 'Expire now' }).click();
+        const expireRequest = page.waitForRequest(request => request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/expire'));
         await page.getByRole('button', { name: 'Expire link' }).click();
+        expect(new URL((await expireRequest).url()).pathname).toContain(
+            `/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/paybylink/paymentLinks/PLTEST001/expire`
+        );
         await expect(page.getByText('Link has been deactivated')).toBeVisible();
         await expect(page.getByText('The payment link is now expired and cannot be used by the shopper.')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Show details' })).toBeVisible();

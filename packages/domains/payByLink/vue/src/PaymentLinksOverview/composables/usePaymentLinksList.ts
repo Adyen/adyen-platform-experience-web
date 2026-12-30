@@ -1,5 +1,6 @@
 import { computed } from 'vue';
 import { useConfigContext } from '@integration-components/core/vue';
+import { useSessionAccountKey } from '@integration-components/composables-vue/useSessionAccountKey';
 import { useCursorPaginatedRecords } from '@integration-components/composables-vue/useCursorPaginatedRecords';
 import { usePageLimit } from '@integration-components/composables-vue/usePageLimit';
 import { DEFAULT_PAGE_LIMITS, isFunction, listFrom } from '@integration-components/utils';
@@ -35,8 +36,9 @@ const getEffectiveStoreIds = (filterStoreIds: string[], propStoreIds?: StoreIds)
 
 export function usePaymentLinksList(props: () => UsePaymentLinksListProps) {
     const config = useConfigContext();
+    const sessionAccountKey = useSessionAccountKey();
     const getPaymentLinks = computed(() => config.endpoints.getPaymentLinks);
-    const canFetch = computed(() => isFunction(getPaymentLinks.value) && props().fetchEnabled);
+    const canFetch = computed(() => isFunction(getPaymentLinks.value) && props().fetchEnabled && !!sessionAccountKey.value);
 
     const pageLimit = usePageLimit({
         options: DEFAULT_PAGE_LIMITS,
@@ -61,6 +63,7 @@ export function usePaymentLinksList(props: () => UsePaymentLinksListProps) {
             } = props();
 
             return JSON.stringify({
+                accountKey: sessionAccountKey.value,
                 statusGroup,
                 statuses: [...statuses].sort(compareStrings),
                 linkTypes: [...linkTypes].sort(compareStrings),
@@ -74,7 +77,8 @@ export function usePaymentLinksList(props: () => UsePaymentLinksListProps) {
         },
         fetchPage: async ({ cursor, limit, signal }) => {
             const fn = getPaymentLinks.value;
-            if (!isFunction(fn)) return { records: undefined };
+            const accountKey = sessionAccountKey.value;
+            if (!isFunction(fn) || !accountKey) return { records: undefined };
 
             const { statusGroup, statuses, linkTypes, filterStoreIds, propStoreIds, merchantReference, paymentLinkId, createdSince, createdUntil } =
                 props();
@@ -87,14 +91,14 @@ export function usePaymentLinksList(props: () => UsePaymentLinksListProps) {
                 createdUntil,
             };
 
-            if (statuses.length) (query as any).statuses = statuses;
-            if (linkTypes.length) (query as any).linkTypes = linkTypes;
-            if (effectiveStoreIds?.length) (query as any).storeIds = effectiveStoreIds;
+            if (statuses.length) query.statuses = statuses;
+            if (linkTypes.length) query.linkTypes = linkTypes;
+            if (effectiveStoreIds?.length) query.storeIds = effectiveStoreIds;
             if (merchantReference) query.merchantReference = merchantReference;
             if (paymentLinkId) query.paymentLinkId = paymentLinkId;
             if (cursor) query.cursor = cursor;
 
-            const json = await fn({ signal }, { query });
+            const json = await fn({ signal }, { path: { accountKey }, query });
 
             return {
                 records: json?.data,

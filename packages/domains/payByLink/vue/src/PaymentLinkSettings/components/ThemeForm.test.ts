@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createApp, h, nextTick, ref, type App } from 'vue';
 import { useConfigContext, useCoreContext } from '@integration-components/core/vue';
+import { SESSION_ACCOUNT_HOLDER } from '@integration-components/testing/fixtures';
 import { usePaymentLinkSettingsContext } from '../composables/context';
 import { useSaveAction } from '../composables/useSaveAction';
 import { logoLabel } from '../constants';
@@ -57,6 +58,7 @@ describe('ThemeForm image submission', () => {
             i18n: { get: (key: string) => key },
         } as unknown as ReturnType<typeof useCoreContext>);
         vi.mocked(useConfigContext).mockReturnValue({
+            accounts: [SESSION_ACCOUNT_HOLDER],
             endpoints: { updatePayByLinkTheme },
         } as unknown as ReturnType<typeof useConfigContext>);
 
@@ -143,7 +145,9 @@ describe('ThemeForm image submission', () => {
         expect(body.get('logo')).toMatchObject({ name: logo.name, type: logo.type, size: logo.size });
         expect(body.get('fullWidthLogo')).toBeInstanceOf(File);
         expect(body.get('fullWidthLogo')).toMatchObject({ name: fullWidthLogo.name, type: fullWidthLogo.type, size: fullWidthLogo.size });
-        expect(updatePayByLinkTheme).toHaveBeenCalledWith(expect.anything(), { path: { storeId: 'store-1' } });
+        expect(updatePayByLinkTheme).toHaveBeenCalledWith(expect.anything(), {
+            path: { accountKey: SESSION_ACCOUNT_HOLDER.accountKey, storeId: 'store-1' },
+        });
     });
 
     test('does not submit a removed logo', async () => {

@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    '/v1/paybylink/countries': {
+    '/v1/{accountKey}/paybylink/countries': {
         parameters: {
             query?: never;
             header?: never;
@@ -21,24 +21,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    '/v1/paybylink/paymentLinks/{storeId}': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Add @Operation annotation to provide a description */
-        post: operations['createPBLPaymentLink'];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/v1/paybylink/currencies': {
+    '/v1/{accountKey}/paybylink/currencies': {
         parameters: {
             query?: never;
             header?: never;
@@ -55,24 +38,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    '/v1/paybylink/paymentLinks/{paymentLinkId}/expire': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Add @Operation annotation to provide a description */
-        post: operations['expirePayByLinkPaymentLink'];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/v1/paybylink/paymentLinks/{storeId}/configuration': {
+    '/v1/{accountKey}/paybylink/filters': {
         parameters: {
             query?: never;
             header?: never;
@@ -80,7 +46,7 @@ export interface paths {
             cookie?: never;
         };
         /** @description Add @Operation annotation to provide a description */
-        get: operations['getPayByLinkConfiguration'];
+        get: operations['payByLinkFilters'];
         put?: never;
         post?: never;
         delete?: never;
@@ -89,7 +55,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    '/v1/paybylink/paymentLinks/{paymentLinkId}': {
+    '/v1/{accountKey}/paybylink/paymentLinks': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Add @Operation annotation to provide a description */
+        get: operations['getPaymentLinks'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/v1/{accountKey}/paybylink/paymentLinks/{paymentLinkId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -106,7 +89,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    '/v1/paybylink/settings/{storeId}': {
+    '/v1/{accountKey}/paybylink/paymentLinks/{paymentLinkId}/expire': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add @Operation annotation to provide a description */
+        post: operations['expirePayByLinkPaymentLink'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/v1/{accountKey}/paybylink/paymentLinks/{storeId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add @Operation annotation to provide a description */
+        post: operations['createPBLPaymentLink'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/v1/{accountKey}/paybylink/paymentLinks/{storeId}/configuration': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Add @Operation annotation to provide a description */
+        get: operations['getPayByLinkConfiguration'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/v1/{accountKey}/paybylink/settings/{storeId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -124,7 +158,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    '/v1/paybylink/stores': {
+    '/v1/{accountKey}/paybylink/stores': {
         parameters: {
             query?: never;
             header?: never;
@@ -144,7 +178,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    '/v1/paybylink/themes/{storeId}': {
+    '/v1/{accountKey}/paybylink/themes/{storeId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -162,44 +196,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    '/v1/paybylink/paymentLinks': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Add @Operation annotation to provide a description */
-        get: operations['getPaymentLinks'];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/v1/paybylink/filters': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Add @Operation annotation to provide a description */
-        get: operations['payByLinkFilters'];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Amount: {
+            /** @description The three-character [ISO currency code](https://docs.adyen.com/development-resources/currency-codes#currency-codes) of the amount. */
+            currency: string;
+            /**
+             * Format: int64
+             * @description The numeric value of the amount, in [minor units](https://docs.adyen.com/development-resources/currency-codes#minor-units).
+             */
+            value: number;
+        };
+        ConfigurationResponse: {
+            amountValue: components['schemas']['FieldRequirementVoid'];
+            billingAddress?: components['schemas']['FieldRequirementVoid'];
+            countryCode: components['schemas']['FieldRequirementString'];
+            currency: components['schemas']['FieldRequirementString'];
+            deliveryAddress?: components['schemas']['FieldRequirementVoid'];
+            deliveryDate?: components['schemas']['FieldRequirementVoid'];
+            description?: components['schemas']['FieldRequirementVoid'];
+            emailAddress?: components['schemas']['FieldRequirementVoid'];
+            linkType?: components['schemas']['FieldRequirementLinkType'];
+            linkValidity?: components['schemas']['FieldRequirementLinkValidity'];
+            merchantReference?: components['schemas']['FieldRequirementVoid'];
+            phoneNumber?: components['schemas']['FieldRequirementVoid'];
+            sendLinkToShopper?: components['schemas']['FieldRequirementVoid'];
+            sendSuccessEmailToShopper?: components['schemas']['FieldRequirementVoid'];
+            shopperLocale?: components['schemas']['FieldRequirementString'];
+            shopperName?: components['schemas']['FieldRequirementVoid'];
+            shopperReference?: components['schemas']['FieldRequirementVoid'];
+        };
         CountriesResponseDTO: {
             /** @description List of countries */
             data: components['schemas']['CountryDTO'][];
@@ -209,151 +237,6 @@ export interface components {
             countryCode: string;
             /** @description Country Name */
             countryName: string;
-        };
-        BodyPart: {
-            contentDisposition?: components['schemas']['ContentDisposition'];
-            entity?: Record<string, never>;
-            headers?: {
-                empty?: boolean;
-            } & {
-                [key: string]: string[];
-            };
-            mediaType?: components['schemas']['MediaType'];
-            messageBodyWorkers?: components['schemas']['MessageBodyWorkers'];
-            parameterizedHeaders?: {
-                empty?: boolean;
-            } & {
-                [key: string]: components['schemas']['ParameterizedHeader'][];
-            };
-            parent?: components['schemas']['MultiPart'];
-            providers?: components['schemas']['Providers'];
-        };
-        ContentDisposition: {
-            /** Format: date-time */
-            creationDate?: string;
-            fileName?: string;
-            /** Format: date-time */
-            modificationDate?: string;
-            parameters?: {
-                [key: string]: string;
-            };
-            /** Format: date-time */
-            readDate?: string;
-            /** Format: int64 */
-            size?: number;
-            type?: string;
-        };
-        FormDataBodyPart: {
-            contentDisposition?: components['schemas']['ContentDisposition'];
-            entity?: Record<string, never>;
-            formDataContentDisposition?: components['schemas']['FormDataContentDisposition'];
-            headers?: {
-                empty?: boolean;
-            } & {
-                [key: string]: string[];
-            };
-            mediaType?: components['schemas']['MediaType'];
-            messageBodyWorkers?: components['schemas']['MessageBodyWorkers'];
-            name?: string;
-            parameterizedHeaders?: {
-                empty?: boolean;
-            } & {
-                [key: string]: components['schemas']['ParameterizedHeader'][];
-            };
-            parent?: components['schemas']['MultiPart'];
-            providers?: components['schemas']['Providers'];
-            simple?: boolean;
-            value?: string;
-        };
-        FormDataContentDisposition: {
-            /** Format: date-time */
-            creationDate?: string;
-            fileName?: string;
-            /** Format: date-time */
-            modificationDate?: string;
-            name?: string;
-            parameters?: {
-                [key: string]: string;
-            };
-            /** Format: date-time */
-            readDate?: string;
-            /** Format: int64 */
-            size?: number;
-            type?: string;
-        };
-        FormDataMultiPart: {
-            bodyParts?: components['schemas']['BodyPart'][];
-            contentDisposition?: components['schemas']['ContentDisposition'];
-            entity?: Record<string, never>;
-            fields?: {
-                [key: string]: components['schemas']['FormDataBodyPart'][];
-            };
-            headers?: {
-                empty?: boolean;
-            } & {
-                [key: string]: string[];
-            };
-            mediaType?: components['schemas']['MediaType'];
-            messageBodyWorkers?: components['schemas']['MessageBodyWorkers'];
-            parameterizedHeaders?: {
-                empty?: boolean;
-            } & {
-                [key: string]: components['schemas']['ParameterizedHeader'][];
-            };
-            parent?: components['schemas']['MultiPart'];
-            providers?: components['schemas']['Providers'];
-        };
-        MediaType: {
-            parameters?: {
-                [key: string]: string;
-            };
-            subtype?: string;
-            type?: string;
-            wildcardSubtype?: boolean;
-            wildcardType?: boolean;
-        };
-        MessageBodyWorkers: Record<string, never>;
-        MultiPart: {
-            contentDisposition?: components['schemas']['ContentDisposition'];
-            entity?: Record<string, never>;
-            headers?: {
-                empty?: boolean;
-            } & {
-                [key: string]: string[];
-            };
-            mediaType?: components['schemas']['MediaType'];
-            messageBodyWorkers?: components['schemas']['MessageBodyWorkers'];
-            parameterizedHeaders?: {
-                empty?: boolean;
-            } & {
-                [key: string]: components['schemas']['ParameterizedHeader'][];
-            };
-            parent?: components['schemas']['MultiPart'];
-            providers?: components['schemas']['Providers'];
-        };
-        ParameterizedHeader: {
-            parameters?: {
-                [key: string]: string;
-            };
-            value?: string;
-        };
-        Providers: Record<string, never>;
-        StreamingOutput: Record<string, never>;
-        CreatePaymentLinkResponse: {
-            paymentLinkId?: string;
-            status?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            url?: string;
-        };
-        Amount: {
-            /** @description The three-character [ISO currency code](https://docs.adyen.com/development-resources/currency-codes#currency-codes) of the amount. */
-            currency: string;
-            /**
-             * Format: int64
-             * @description The numeric value of the amount, in [minor units](https://docs.adyen.com/development-resources/currency-codes#minor-units).
-             */
-            value: number;
         };
         CreateLinkAddressDTO: {
             city?: string;
@@ -382,42 +265,24 @@ export interface components {
             shopperReference?: string;
             telephoneNumber?: string;
         };
+        CreatePaymentLinkResponse: {
+            paymentLinkId?: string;
+            status?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            url?: string;
+        };
         CreatePaymentLinkValidity: {
             durationUnit: components['schemas']['DurationUnit'];
             /** Format: int32 */
             quantity: number;
         };
-        /** @enum {string} */
-        DurationUnit: 'minute' | 'hour' | 'day' | 'week';
-        /** @enum {string} */
-        PaymentLinkType: 'open' | 'singleUse';
-        ShopperName: {
-            firstName?: string;
-            lastName?: string;
-        };
         CurrenciesResponseDTO: {
             /** @description List of currencies */
             data: string[];
         };
-        ConfigurationResponse: {
-            amountValue: components['schemas']['FieldRequirementVoid'];
-            billingAddress?: components['schemas']['FieldRequirementVoid'];
-            countryCode: components['schemas']['FieldRequirementString'];
-            currency: components['schemas']['FieldRequirementString'];
-            deliveryAddress?: components['schemas']['FieldRequirementVoid'];
-            deliveryDate?: components['schemas']['FieldRequirementVoid'];
-            description?: components['schemas']['FieldRequirementVoid'];
-            emailAddress?: components['schemas']['FieldRequirementVoid'];
-            linkType?: components['schemas']['FieldRequirementLinkType'];
-            linkValidity?: components['schemas']['FieldRequirementLinkValidity'];
-            merchantReference?: components['schemas']['FieldRequirementVoid'];
-            phoneNumber?: components['schemas']['FieldRequirementVoid'];
-            sendLinkToShopper?: components['schemas']['FieldRequirementVoid'];
-            sendSuccessEmailToShopper?: components['schemas']['FieldRequirementVoid'];
-            shopperLocale?: components['schemas']['FieldRequirementString'];
-            shopperName?: components['schemas']['FieldRequirementVoid'];
-            shopperReference?: components['schemas']['FieldRequirementVoid'];
-        };
+        /** @enum {string} */
+        DurationUnit: 'minute' | 'hour' | 'day' | 'week';
         FieldRequirementLinkType: {
             options?: components['schemas']['LinkType'][];
             required: boolean;
@@ -434,16 +299,14 @@ export interface components {
             options?: Record<string, never>[];
             required: boolean;
         };
-        /** @enum {string} */
-        LinkType: 'singleUse' | 'open';
-        LinkValidity: {
-            durationUnit: components['schemas']['DurationUnit'];
-            /** Format: int32 */
-            quantity: number;
-            type: components['schemas']['Type'];
+        FiltersResponseDTO: {
+            linkTypes: components['schemas']['PayByLinkLinkType'][];
+            statuses: components['schemas']['PaymentLinkStatuses'];
         };
-        /** @enum {string} */
-        Type: 'fixed' | 'flexible';
+        Link: {
+            /** @description Cursor for a different page */
+            cursor: string;
+        };
         LinkInformation: {
             amount: components['schemas']['Amount'];
             /** Format: date-time */
@@ -458,6 +321,20 @@ export interface components {
             status: components['schemas']['PaymentLinkStatus'];
             storeCode?: string;
         };
+        /** @enum {string} */
+        LinkType: 'singleUse' | 'open';
+        LinkValidity: {
+            durationUnit: components['schemas']['DurationUnit'];
+            /** Format: int32 */
+            quantity?: number;
+            type: components['schemas']['Type'];
+        };
+        Links: {
+            /** @description Link to a different page */
+            next?: components['schemas']['Link'];
+            /** @description Link to a different page */
+            prev?: components['schemas']['Link'];
+        };
         Name: {
             /** @description The first name. */
             firstName: string;
@@ -467,11 +344,30 @@ export interface components {
              * @enum {unknown}
              */
             gender?: 'MALE' | 'FEMALE' | 'UNKNOWN';
-            /** @description The name's infix, if applicable.
-             *     >A maximum length of twenty (20) characters is imposed. */
+            /**
+             * @description The name's infix, if applicable.
+             *     >A maximum length of twenty (20) characters is imposed.
+             */
             infix?: string;
             /** @description The last name. */
             lastName: string;
+        };
+        /** @enum {string} */
+        PayByLinkLinkType: 'open' | 'singleUse';
+        PayByLinkSettingsResponse: {
+            /** @description Terms of service url */
+            termsOfServiceUrl: string;
+        };
+        /** @enum {string} */
+        PayByLinkStatus: 'completed' | 'expired' | 'active' | 'paymentPending';
+        PayByLinkStoreDTO: {
+            description?: string;
+            storeCode?: string;
+            storeId?: string;
+        };
+        PayByLinkStoresResponseDTO: {
+            data: components['schemas']['PayByLinkStoreDTO'][];
+            links?: components['schemas']['Links'];
         };
         PaymentLinkActivity: {
             /** Format: date-time */
@@ -490,60 +386,12 @@ export interface components {
         PaymentLinkExpirationReason: 'maximumAttemptsReached' | 'manuallyExpired' | 'expirationDateReached';
         /** @enum {string} */
         PaymentLinkStatus: 'active' | 'paymentPending' | 'expired' | 'completed';
-        ShopperInformation: {
-            billingAddress?: components['schemas']['address'];
-            shippingAddress?: components['schemas']['address'];
-            shopperCountry?: string;
-            shopperEmail?: string;
-            shopperName?: components['schemas']['Name'];
-            shopperReference?: string;
-            telephoneNumber?: string;
+        PaymentLinkStatuses: {
+            active?: components['schemas']['PayByLinkStatus'][];
+            inactive?: components['schemas']['PayByLinkStatus'][];
         };
-        address: {
-            /** @description The name of the city. Maximum length: 3000 characters. */
-            city: string;
-            /** @description The two-character ISO-3166-1 alpha-2 country code. For example, **US**.
-             *     > If you don't know the country or are not collecting the country from the shopper, provide `country` as `ZZ`. */
-            country: string;
-            /** @description The number or name of the house. Maximum length: 3000 characters. */
-            houseNumberOrName: string;
-            /** @description A maximum of five digits for an address in the US, or a maximum of ten characters for an address in all other countries. */
-            postalCode: string;
-            /** @description The two-character ISO 3166-2 state or province code. For example, **CA** in the US or **ON** in Canada.
-             *     > Required for the US and Canada. */
-            stateOrProvince?: string;
-            /** @description The name of the street. Maximum length: 3000 characters.
-             *     > The house number should not be included in this field; it should be separately provided via `houseNumberOrName`. */
-            street: string;
-        };
-        PayByLinkSettingsResponse: {
-            /** @description Terms of service url */
-            termsOfServiceUrl: string;
-        };
-        Link: {
-            /** @description Cursor for a different page */
-            cursor: string;
-        };
-        Links: {
-            /** @description Link to a different page */
-            next?: components['schemas']['Link'];
-            /** @description Link to a different page */
-            prev?: components['schemas']['Link'];
-        };
-        PayByLinkStoreDTO: {
-            description?: string;
-            storeCode?: string;
-            storeId?: string;
-        };
-        PayByLinkStoresResponseDTO: {
-            data: components['schemas']['PayByLinkStoreDTO'][];
-            links?: components['schemas']['Links'];
-        };
-        ThemeDTO: {
-            brandName?: string;
-            fullWidthLogoUrl?: string;
-            logoUrl?: string;
-        };
+        /** @enum {string} */
+        PaymentLinkType: 'open' | 'singleUse';
         PaymentLinksItem: {
             /** @description Amount */
             amount: components['schemas']['Amount'];
@@ -576,20 +424,51 @@ export interface components {
             /** @description Payment links made within the filters provided */
             data: components['schemas']['PaymentLinksItem'][];
         };
-        FiltersResponseDTO: {
-            linkTypes: components['schemas']['PayByLinkLinkType'][];
-            statuses: components['schemas']['PaymentLinkStatuses'];
-        };
-        /** @enum {string} */
-        PayByLinkLinkType: 'singleUse' | 'open';
-        /** @enum {string} */
-        PayByLinkStatus: 'completed' | 'expired' | 'active' | 'paymentPending';
-        PaymentLinkStatuses: {
-            active?: components['schemas']['PayByLinkStatus'][];
-            inactive?: components['schemas']['PayByLinkStatus'][];
-        };
         SavePayByLinkSettingsRequest: {
             termsOfServiceUrl: string;
+        };
+        ShopperInformation: {
+            billingAddress?: components['schemas']['address'];
+            shippingAddress?: components['schemas']['address'];
+            shopperCountry?: string;
+            shopperEmail?: string;
+            shopperName?: components['schemas']['Name'];
+            shopperReference?: string;
+            telephoneNumber?: string;
+        };
+        ShopperName: {
+            firstName?: string;
+            lastName?: string;
+        };
+        ThemeDTO: {
+            brandName?: string;
+            fullWidthLogoUrl?: string;
+            logoUrl?: string;
+        };
+        /** @enum {string} */
+        Type: 'fixed' | 'flexible';
+        address: {
+            /** @description The name of the city. Maximum length: 3000 characters. */
+            city: string;
+            /**
+             * @description The two-character ISO-3166-1 alpha-2 country code. For example, **US**.
+             *     > If you don't know the country or are not collecting the country from the shopper, provide `country` as `ZZ`.
+             */
+            country: string;
+            /** @description The number or name of the house. Maximum length: 3000 characters. */
+            houseNumberOrName: string;
+            /** @description A maximum of five digits for an address in the US, or a maximum of ten characters for an address in all other countries. */
+            postalCode: string;
+            /**
+             * @description The two-character ISO 3166-2 state or province code. For example, **CA** in the US or **ON** in Canada.
+             *     > Required for the US and Canada.
+             */
+            stateOrProvince?: string;
+            /**
+             * @description The name of the street. Maximum length: 3000 characters.
+             *     > The house number should not be included in this field; it should be separately provided via `houseNumberOrName`.
+             */
+            street: string;
         };
     };
     responses: never;
@@ -604,7 +483,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                accountKey: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -620,11 +501,137 @@ export interface operations {
             };
         };
     };
+    currencies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK - the request has succeeded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CurrenciesResponseDTO'];
+                };
+            };
+        };
+    };
+    payByLinkFilters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK - the request has succeeded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['FiltersResponseDTO'];
+                };
+            };
+        };
+    };
+    getPaymentLinks: {
+        parameters: {
+            query?: {
+                paymentLinkId?: string;
+                cursor?: string;
+                limit?: number;
+                createdSince?: string;
+                createdUntil?: string;
+                statuses?: string[];
+                statusGroup?: string;
+                currency?: string;
+                amount?: number;
+                linkTypes?: string[];
+                storeIds?: string[];
+                merchantReference?: string;
+            };
+            header?: never;
+            path: {
+                accountKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK - the request has succeeded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PaymentLinksResponse'];
+                };
+            };
+        };
+    };
+    getPayByLinkPaymentLinkById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountKey: string;
+                paymentLinkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK - the request has succeeded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PaymentLinkDetails'];
+                };
+            };
+        };
+    };
+    expirePayByLinkPaymentLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountKey: string;
+                paymentLinkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content - the request has been successfully processed, but there is no additional content. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': unknown;
+                };
+            };
+        };
+    };
     createPBLPaymentLink: {
         parameters: {
             query?: never;
             header?: never;
             path: {
+                accountKey: string;
                 storeId: string;
             };
             cookie?: never;
@@ -646,53 +653,12 @@ export interface operations {
             };
         };
     };
-    currencies: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK - the request has succeeded. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['CurrenciesResponseDTO'];
-                };
-            };
-        };
-    };
-    expirePayByLinkPaymentLink: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                paymentLinkId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content - the request has been successfully processed, but there is no additional content. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': unknown;
-                };
-            };
-        };
-    };
     getPayByLinkConfiguration: {
         parameters: {
             query?: never;
             header?: never;
             path: {
+                accountKey: string;
                 storeId: string;
             };
             cookie?: never;
@@ -710,33 +676,12 @@ export interface operations {
             };
         };
     };
-    getPayByLinkPaymentLinkById: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                paymentLinkId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK - the request has succeeded. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['PaymentLinkDetails'];
-                };
-            };
-        };
-    };
     getPayByLinkSettings: {
         parameters: {
             query?: never;
             header?: never;
             path: {
+                accountKey: string;
                 storeId: string;
             };
             cookie?: never;
@@ -759,6 +704,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                accountKey: string;
                 storeId: string;
             };
             cookie?: never;
@@ -787,7 +733,9 @@ export interface operations {
                 cursor?: string;
             };
             header?: never;
-            path?: never;
+            path: {
+                accountKey: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -808,6 +756,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                accountKey: string;
                 storeId: string;
             };
             cookie?: never;
@@ -830,13 +779,20 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                accountKey: string;
                 storeId: string;
             };
             cookie?: never;
         };
         requestBody?: {
             content: {
-                'multipart/form-data': components['schemas']['FormDataMultiPart'];
+                'multipart/form-data': {
+                    brandName: string;
+                    /** Format: binary */
+                    fullWidthLogo?: string;
+                    /** Format: binary */
+                    logo?: string;
+                };
             };
         };
         responses: {
@@ -847,59 +803,6 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['ThemeDTO'];
-                };
-            };
-        };
-    };
-    getPaymentLinks: {
-        parameters: {
-            query?: {
-                paymentLinkId?: string;
-                cursor?: string;
-                limit?: number;
-                createdSince?: string;
-                createdUntil?: string;
-                statuses?: string[];
-                statusGroup?: string;
-                currency?: string;
-                amount?: number;
-                linkTypes?: string[];
-                storeIds?: string[];
-                merchantReference?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK - the request has succeeded. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['PaymentLinksResponse'];
-                };
-            };
-        };
-    };
-    payByLinkFilters: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK - the request has succeeded. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['FiltersResponseDTO'];
                 };
             };
         };
