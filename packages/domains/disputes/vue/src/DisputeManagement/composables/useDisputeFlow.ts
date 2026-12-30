@@ -114,6 +114,8 @@ export function provideDisputeFlow(dispute: Ref<IDisputeDetail | undefined>) {
 
     const moveFieldInDefendPayload = (fromField: string, toField: string) => {
         if (!defendDisputePayload.value?.has(fromField)) return;
+        // Each field holds one file, so moving onto a field in use would drop the file stored there
+        if (defendDisputePayload.value.has(toField)) return;
         const fromFieldValue = defendDisputePayload.value.get(fromField);
         if (!fromFieldValue) return;
 
