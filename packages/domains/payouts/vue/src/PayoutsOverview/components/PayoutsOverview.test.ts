@@ -10,10 +10,14 @@ import PayoutsOverview from './PayoutsOverview.vue';
 
 const getPayout = vi.fn();
 const getPayouts = vi.fn();
+let getBalanceAccounts = vi.fn();
 
 vi.mock('@integration-components/core/vue', () => ({
     useCoreContext: () => ({ i18n: { get: (key: string) => key } }),
-    useConfigContext: () => ({ endpoints: { getPayout, getPayouts } }),
+    useConfigContext: () => ({
+        endpoints: { getBalanceAccounts, getPayout, getPayouts },
+        accounts: [{ accountKey: 'holder-key', accountType: 'BalanceAccountHolder' }],
+    }),
     ModalContextProvider: defineComponent({
         setup:
             (_, { slots }) =>
@@ -113,12 +117,13 @@ describe('PayoutsOverview currency forwarding', () => {
     async function mountOverview(onRecordSelection?: PayoutsOverviewComponentProps['onRecordSelection']) {
         target = document.createElement('div');
         app = createApp(PayoutsOverview, {
-            balanceAccounts: [{ id: 'BA123', description: 'Test balance account' }],
+            balanceAccounts: [{ id: 'BA123', accountKey: 'BalanceAccount.BA123', description: 'Test balance account' }],
             isLoadingBalanceAccount: false,
             onRecordSelection,
         });
         app.mount(target);
         await vi.waitFor(() => expect(target.querySelectorAll('button')).toHaveLength(2));
+        expect(getPayouts.mock.lastCall?.[1]?.path).toEqual({ accountKey: 'BalanceAccount.BA123' });
     }
 
     function clickPayout(currency: string) {
@@ -128,6 +133,7 @@ describe('PayoutsOverview currency forwarding', () => {
     }
 
     beforeEach(() => {
+        getBalanceAccounts = vi.fn().mockResolvedValue({ data: [{ id: 'BA123', accountKey: 'BalanceAccount.BA123' }] });
         getPayout.mockReset().mockResolvedValue({});
         getPayouts.mockReset().mockResolvedValue({ data: payouts, _links: {} });
     });
@@ -145,7 +151,7 @@ describe('PayoutsOverview currency forwarding', () => {
         await vi.waitFor(() =>
             expect(getPayout).toHaveBeenCalledExactlyOnceWith(
                 { signal: expect.any(AbortSignal) },
-                { query: { balanceAccountId: 'BA123', createdAt, currencyCode } }
+                { path: { accountKey: 'BalanceAccount.BA123' }, query: { createdAt, currencyCode } }
             )
         );
         expect(target.querySelector('[role="dialog"]')).not.toBeNull();
@@ -172,7 +178,7 @@ describe('PayoutsOverview currency forwarding', () => {
         await vi.waitFor(() =>
             expect(getPayout).toHaveBeenCalledExactlyOnceWith(
                 { signal: expect.any(AbortSignal) },
-                { query: { balanceAccountId: 'BA123', createdAt, currencyCode } }
+                { path: { accountKey: 'BalanceAccount.BA123' }, query: { createdAt, currencyCode } }
             )
         );
     });

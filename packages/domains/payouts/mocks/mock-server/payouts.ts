@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import type { IPayout, IPayoutDetails } from '@integration-components/types';
-import { withDelay, compareDates, getPaginationLinks } from '@integration-components/testing/msw';
+import { withDelay, compareDates, getPaginationLinks, getBalanceAccountId } from '@integration-components/testing/msw';
 import { BALANCE_ACCOUNTS_SINGLE } from '@integration-components/testing/fixtures';
 import { PAYOUTS_WITH_DETAILS } from '../mock-data/payouts';
 import { PAYOUTS_ENDPOINTS } from '../endpoints';
@@ -20,13 +20,13 @@ const getPayouts = (balanceAccountId: string) => {
 export const payoutsMocks = [
     http.get(
         mockEndpoints.payouts,
-        withDelay(({ request }) => {
+        withDelay(({ request, params }) => {
             if (networkError) {
                 return HttpResponse.error();
             }
             const url = new URL(request.url);
 
-            const balanceAccountId = url.searchParams.get('balanceAccountId');
+            const balanceAccountId = getBalanceAccountId(params);
             const createdSince = url.searchParams.get('createdSince');
             const createdUntil = url.searchParams.get('createdUntil');
             const sortDirection = url.searchParams.get('sortDirection') ?? DEFAULT_SORT_DIRECTION;
@@ -55,19 +55,18 @@ export const payoutsMocks = [
 
     http.get(
         mockEndpoints.payout,
-        withDelay(({ request }) => {
+        withDelay(({ request, params }) => {
             if (networkError) {
                 return HttpResponse.error();
             }
             const url = new URL(request.url);
+            const balanceAccountId = getBalanceAccountId(params);
             const matchingMock = PAYOUTS_WITH_DETAILS.find(
-                mock =>
-                    mock.balanceAccountId === url.searchParams.get('balanceAccountId') && mock.payout?.createdAt === url.searchParams.get('createdAt')
+                mock => mock.balanceAccountId === balanceAccountId && mock.payout?.createdAt === url.searchParams.get('createdAt')
             );
 
             if (!matchingMock) {
-                HttpResponse.text('Cannot find matching Payout', { status: 404 });
-                return;
+                return HttpResponse.text('Cannot find matching Payout', { status: 404 });
             }
 
             return HttpResponse.json(matchingMock);

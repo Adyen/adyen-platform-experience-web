@@ -24,8 +24,6 @@ export function useTransactionsTotals(props: () => UseTransactionsTotalsProps) {
     let abortController: AbortController | null = null;
 
     const getTransactionTotals = computed(() => config.endpoints.getTransactionTotals);
-    const endpointRevision = ref(0);
-    watch(getTransactionTotals, () => endpointRevision.value++, { flush: 'sync' });
     const canFetch = computed(() => isFunction(getTransactionTotals.value) && props().fetchEnabled && !!props().accountKey);
 
     async function fetchTotals() {
@@ -83,7 +81,6 @@ export function useTransactionsTotals(props: () => UseTransactionsTotalsProps) {
         const key: Record<string, any> = {
             balanceAccountId: filters.balanceAccountId,
             accountKey: props().accountKey,
-            endpointRevision: endpointRevision.value,
             createdSince: filters.createdSince,
             createdUntil: filters.createdUntil,
         };

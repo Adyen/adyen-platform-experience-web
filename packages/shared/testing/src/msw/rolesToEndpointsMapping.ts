@@ -63,38 +63,48 @@ export const transactionsOverviewComponentManageRefunds = {
 };
 
 export const reportsOverviewComponentView = {
+    getAccounts: {
+        method: 'GET' as HttpMethod,
+        url: 'accounts',
+        versions: [1],
+    },
     downloadReport: {
         method: 'GET' as HttpMethod,
-        url: 'reports/download',
+        url: '{accountKey}/reports/download',
         versions: [1],
     },
     getBalanceAccounts: {
         method: 'GET' as HttpMethod,
-        url: 'balanceAccounts',
+        url: '{accountKey}/balanceAccounts',
         versions: [1],
     },
     getReports: {
         method: 'GET' as HttpMethod,
-        url: 'reports',
+        url: '{accountKey}/reports',
         versions: [1],
     },
     ...analyticsEndpoints,
 };
 
 export const payoutsOverviewComponentView = {
+    getAccounts: {
+        method: 'GET' as HttpMethod,
+        url: 'accounts',
+        versions: [1],
+    },
     getBalanceAccounts: {
         method: 'GET' as HttpMethod,
-        url: 'balanceAccounts',
+        url: '{accountKey}/balanceAccounts',
         versions: [1],
     },
     getPayout: {
         method: 'GET' as HttpMethod,
-        url: 'payouts/breakdown',
+        url: '{accountKey}/payouts/breakdown',
         versions: [1],
     },
     getPayouts: {
         method: 'GET' as HttpMethod,
-        url: 'payouts',
+        url: '{accountKey}/payouts',
         versions: [1],
     },
     ...analyticsEndpoints,

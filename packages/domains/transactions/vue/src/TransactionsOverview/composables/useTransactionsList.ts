@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { useConfigContext } from '@integration-components/core/vue';
 import { useCursorPaginatedRecords } from '@integration-components/composables-vue/useCursorPaginatedRecords';
 import { usePageLimit } from '@integration-components/composables-vue/usePageLimit';
@@ -20,8 +20,6 @@ interface UseTransactionsListProps {
 export function useTransactionsList(props: () => UseTransactionsListProps) {
     const config = useConfigContext();
     const getTransactions = computed(() => config.endpoints.getTransactions);
-    const endpointRevision = ref(0);
-    watch(getTransactions, () => endpointRevision.value++, { flush: 'sync' });
     const canFetch = computed(() => isFunction(getTransactions.value) && props().fetchEnabled && !!props().accountKey);
     const normalizedFields = computed(() => normalizeCustomFields(props().dataCustomization?.dataGrid?.fields, TRANSACTION_FIELDS_REMAPS));
     const hasCustomColumn = computed(() => hasCustomField(normalizedFields.value, TRANSACTION_FIELDS));
@@ -35,7 +33,6 @@ export function useTransactionsList(props: () => UseTransactionsListProps) {
         return JSON.stringify({
             balanceAccountId: filters.balanceAccountId,
             accountKey: props().accountKey,
-            endpointRevision: endpointRevision.value,
             createdSince: filters.createdSince,
             createdUntil: filters.createdUntil,
             categories: [...filters.categories].sort().join(','),

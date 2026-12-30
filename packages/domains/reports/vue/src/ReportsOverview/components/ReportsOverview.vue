@@ -57,8 +57,8 @@ const activeBalanceAccount = computed(() => {
 });
 
 const reportsListResult = useReportsList(() => ({
-    fetchEnabled: !!filterParams.value.balanceAccountId,
-    balanceAccountId: filterParams.value.balanceAccountId,
+    fetchEnabled: !!activeBalanceAccount.value?.accountKey,
+    accountKey: activeBalanceAccount.value?.accountKey,
     createdSince: filterParams.value.createdSince,
     createdUntil: filterParams.value.createdUntil,
     pagination: props.pagination,

@@ -10,15 +10,15 @@ dotenv.config({ path: './envs/.env' });
 const environment = process.env.NODE_ENV as 'live' | 'test';
 const ENV = ENVS[environment] || ENVS.test;
 
-sessionAwareTest('/reports endpoint should return consistent data', async ({ requestContext, headers }) => {
+sessionAwareTest('/{accountKey}/reports endpoint should return consistent data', async ({ requestContext, headers }) => {
     const reportsList = await requestContext.get(
         getRequestURL({
             version: 1,
             method: 'get',
-            endpoint: '/reports',
+            endpoint: '/{accountKey}/reports',
             params: {
+                path: { accountKey: ENV.balanceAccountId },
                 query: {
-                    balanceAccountId: ENV.balanceAccountId,
                     createdSince: ENV.createdSince,
                     createdUntil: ENV.createdUntil,
                     type: ENV.reportType,
@@ -35,14 +35,15 @@ sessionAwareTest('/reports endpoint should return consistent data', async ({ req
     expect(responseData.data[0]).toStrictEqual(ENV.reports_list_response![0]);
 });
 
-sessionAwareTest('/reports/download endpoint should return consistent data', async ({ requestContext, headers }) => {
+sessionAwareTest('/{accountKey}/reports/download endpoint should return consistent data', async ({ requestContext, headers }) => {
     const reportDownload = await requestContext.get(
         getRequestURL({
             version: 1,
             method: 'get',
-            endpoint: '/reports/download',
+            endpoint: '/{accountKey}/reports/download',
             params: {
-                query: { balanceAccountId: ENV.balanceAccountId, createdAt: ENV.reportCreationDate, type: ENV.reportType },
+                path: { accountKey: ENV.balanceAccountId },
+                query: { createdAt: ENV.reportCreationDate, type: ENV.reportType },
             },
         }),
         { headers }

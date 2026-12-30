@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { BalanceAccountFilter, DateRangeFilter } from '@integration-components/testing/playwright/utils/filters';
+import { BALANCE_ACCOUNTS } from '@integration-components/testing/fixtures';
 
 type FilterVariant = keyof (typeof BalanceAccountFilter | typeof DateRangeFilter);
 
@@ -44,9 +45,10 @@ export const testBalanceAccountFilter = (options: { variant: FilterVariant; getR
             await filter.expand('clickButton');
 
             const reportsRequest = page.waitForRequest(request => {
-                const url = request.url();
+                const url = new URL(request.url());
                 const id = 'BA32272223222B5CTDQPM6W2G'; // Secondary balance account
-                return url.includes('/reports') && url.includes(`balanceAccountId=${id}`);
+                const accountKey = BALANCE_ACCOUNTS.find(account => account.id === id)?.accountKey;
+                return url.pathname.endsWith(`/${accountKey}/reports`) && !url.searchParams.has('balanceAccountId');
             });
 
             // Select secondary balance account
