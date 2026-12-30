@@ -6,6 +6,15 @@ import { GRANT_ACTION_CONFIGS, sharedCapitalOverviewAnalyticsEventProperties } f
 
 const getTopWindowHref = () => window.top?.location.href || window.location.href;
 
+const getAbsoluteHttpsUrl = (url: string) => {
+    try {
+        const { href, protocol } = new URL(url);
+        return protocol === 'https:' ? href : undefined;
+    } catch {
+        return undefined;
+    }
+};
+
 const redirectTopWindow = (url: string) => {
     if (window.top) {
         window.top.location.href = url;
@@ -38,7 +47,9 @@ export const useHostedAction = (contractType: MaybeRefOrGetter<IContractType>) =
             });
 
             if (response.url) {
-                redirectTopWindow(response.url);
+                const hostedUrl = getAbsoluteHttpsUrl(response.url);
+                if (!hostedUrl) throw new Error('The hosted action URL is not an absolute HTTPS URL');
+                redirectTopWindow(hostedUrl);
             } else {
                 loadingAction.value = undefined;
             }
