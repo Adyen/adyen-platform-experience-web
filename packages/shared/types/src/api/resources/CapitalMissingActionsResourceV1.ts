@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    '/v1/capital/grants/missingActions/anaCredit': {
+    '/v1/{accountKey}/capital/grants/missingActions/anaCredit': {
         parameters: {
             query?: never;
             header?: never;
@@ -24,7 +24,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    '/v1/capital/grants/missingActions/signToS': {
+    '/v1/{accountKey}/capital/grants/missingActions/signToS': {
         parameters: {
             query?: never;
             header?: never;
@@ -70,7 +70,9 @@ export interface operations {
                 locale: string;
             };
             header?: never;
-            path?: never;
+            path: {
+                accountKey: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -93,7 +95,9 @@ export interface operations {
                 locale: string;
             };
             header?: never;
-            path?: never;
+            path: {
+                accountKey: string;
+            };
             cookie?: never;
         };
         requestBody?: never;

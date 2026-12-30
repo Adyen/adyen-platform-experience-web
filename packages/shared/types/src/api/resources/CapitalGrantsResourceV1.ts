@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    '/v1/capital/grants': {
+    '/v1/{accountKey}/capital/grants': {
         parameters: {
             query?: never;
             header?: never;
@@ -24,7 +24,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    '/v1/capital/grants/{grantOfferId}': {
+    '/v1/{accountKey}/capital/grants/{grantOfferId}': {
         parameters: {
             query?: never;
             header?: never;
@@ -172,7 +172,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                accountKey: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -193,6 +195,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                accountKey: string;
                 grantOfferId: string;
             };
             cookie?: never;

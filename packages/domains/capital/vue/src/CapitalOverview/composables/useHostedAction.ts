@@ -1,5 +1,6 @@
 import { ref, type MaybeRefOrGetter, toValue } from 'vue';
 import { useConfigContext, useCoreContext, useEventDispatcherContext } from '@integration-components/core/vue';
+import { useSessionAccountKey } from '@integration-components/composables-vue/useSessionAccountKey';
 import type { IContractType, IMissingActionType } from '@integration-components/types';
 import { EMPTY_OBJECT } from '@integration-components/utils';
 import { GRANT_ACTION_CONFIGS, sharedCapitalOverviewAnalyticsEventProperties } from '../../../../domain/src/CapitalOverview/constants';
@@ -17,14 +18,16 @@ const redirectTopWindow = (url: string) => {
 export const useHostedAction = (contractType: MaybeRefOrGetter<IContractType>) => {
     const { i18n } = useCoreContext();
     const config = useConfigContext();
+    const sessionAccountKey = useSessionAccountKey();
     const userEvents = useEventDispatcherContext();
     const loadingAction = ref<IMissingActionType>();
     const error = ref<Error>();
 
     const redirectToHostedAction = async (actionType: IMissingActionType) => {
         const endpoint = actionType === 'AnaCredit' ? config.endpoints.anaCreditActionDetails : config.endpoints.signToSActionDetails;
+        const accountKey = sessionAccountKey.value;
 
-        if (!endpoint) {
+        if (!endpoint || !accountKey) {
             loadingAction.value = undefined;
             return;
         }
@@ -34,10 +37,11 @@ export const useHostedAction = (contractType: MaybeRefOrGetter<IContractType>) =
 
         try {
             const response = await endpoint(EMPTY_OBJECT, {
+                path: { accountKey },
                 query: { locale: i18n.locale, redirectUrl: getTopWindowHref() },
             });
 
-            if (response.url) {
+            if (response.url && sessionAccountKey.value === accountKey) {
                 redirectTopWindow(response.url);
             } else {
                 loadingAction.value = undefined;

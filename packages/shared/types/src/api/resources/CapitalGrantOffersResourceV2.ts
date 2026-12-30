@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    '/v2/capital/grantOffers/create': {
+    '/v2/{accountKey}/capital/grantOffers/create': {
         parameters: {
             query?: never;
             header?: never;
@@ -24,7 +24,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    '/v2/capital/grantOffers/dynamic': {
+    '/v2/{accountKey}/capital/grantOffers/dynamic': {
         parameters: {
             query?: never;
             header?: never;
@@ -44,7 +44,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    '/v2/capital/grantOffers/dynamic/configuration': {
+    '/v2/{accountKey}/capital/grantOffers/dynamic/configuration': {
         parameters: {
             query?: never;
             header?: never;
@@ -124,11 +124,11 @@ export type $defs = Record<string, never>;
 export interface operations {
     createGrantOffer: {
         parameters: {
-            query?: {
-                accountHolderId?: string;
-            };
+            query?: never;
             header?: never;
-            path?: never;
+            path: {
+                accountKey: string;
+            };
             cookie?: never;
         };
         requestBody: {
@@ -151,12 +151,13 @@ export interface operations {
     getDynamicGrantOffer: {
         parameters: {
             query: {
-                accountHolderId?: string;
                 amount: number;
                 currency: string;
             };
             header?: never;
-            path?: never;
+            path: {
+                accountKey: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -174,11 +175,11 @@ export interface operations {
     };
     getDynamicGrantOffersConfiguration: {
         parameters: {
-            query?: {
-                accountHolderId?: string;
-            };
+            query?: never;
             header?: never;
-            path?: never;
+            path: {
+                accountKey: string;
+            };
             cookie?: never;
         };
         requestBody?: never;

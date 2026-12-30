@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    '/v1/capital/capitalState': {
+    '/v1/{accountKey}/capital/capitalState': {
         parameters: {
             query?: never;
             header?: never;
@@ -161,11 +161,11 @@ export type $defs = Record<string, never>;
 export interface operations {
     getCapitalState: {
         parameters: {
-            query?: {
-                accountHolderId?: string;
-            };
+            query?: never;
             header?: never;
-            path?: never;
+            path: {
+                accountKey: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
