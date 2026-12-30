@@ -1,3 +1,9 @@
+---
+verified_against:
+    v1: 'fb0515a6d97b5ff4c0459bcd265273ef90eb4d58'
+    v2: 'eca1d12a43082c2e7ff6f5ffdf15e2474afa7090'
+---
+
 # Versioning and support
 
 The SDK ships as one npm package, `@adyen/adyen-platform-experience-web`. A change to one domain can affect the version of the whole SDK. The [workspace packages](../../packages/) are private.
@@ -75,7 +81,9 @@ In pre-release mode (`"mode": "pre"` in `.changeset/pre.json`), Changesets uses 
 | Pre-release npm tags | `alpha`, `beta`, `rc`, `next`      | `v1-alpha`, `v1-beta`, `v1-rc`, `v1-next` |
 | CDN channels         | `v2-cdn-test`, `v2-cdn-live`       | `v1-cdn-test`, `v1-cdn-live`              |
 
-**A v1 release never moves `latest`.** To get the newest stable v1, use `@adyen/adyen-platform-experience-web@v1-latest`. Avoid `v1` or `v2` as tag names: npm interprets them as version ranges.
+**A v1 release does not move `latest` back from v2.** During the V1-to-V2 transition, stable V1 publication can advance `latest` if it is absent or behind the new V1 version. V1 rollback also moves `latest` if it points to the same version as `v1-latest`. See [V1 maintenance releases](release-process-and-distributions.md#releasing-v1-maintenance-patches).
+
+To get the newest stable v1, use `@adyen/adyen-platform-experience-web@v1-latest`. Avoid `v1` or `v2` as tag names: npm interprets them as version ranges.
 
 The [npm release validator](../../scripts/npm-publish/determine-release.mjs) checks the major and tag against the release line. Stable 2.x publishing also requires `v1-latest` to point to a stable 1.x version. Before publishing a new major, follow the [transition checklist](../../RELEASE_CHANNEL_STRATEGY.md#update-for-the-next-major).
 

@@ -1,47 +1,51 @@
-# Design Tokens — Bento
+# Design tokens (Bento)
 
-All visual styling must use `@adyen/bento-design-tokens` via the `style.token()` SCSS function.
-**Never hardcode colors, spacing, borders, font sizes, or border-radii.**
+All visual styling must use `@adyen/bento-design-tokens` through the `style.token()` SCSS function.
+**Never hardcode colors, spacing, borders, font sizes, or border radii.**
+For component styling in general, see the [styling standards](../../docs/coding-standards/styling.md).
 
-## How It Works
+## How it works
 
-Bento tokens are imported and exposed via `src/style/variable-generator.scss`:
+`packages/shared/style/variable-generator.scss` looks up the token in the Bento token maps and returns a CSS variable:
 
 ```scss
-@import '@adyen/bento-design-tokens/dist/scss-map/bento/aliases';
-@import '@adyen/bento-design-tokens/dist/scss-map/bento/definitions';
-
-$adyen-tokens-map: adyen-sdk-generate-css-variables($color, $text, $focus-ring, $spacer, $border);
-
-@function token($token) {
-    @return map-get($adyen-tokens-map, '#{$token}');
-}
+style.token(spacer-040)
+// → var(--adyen-sdk-spacer-040, var(--adyen-pe-bento-spacer-040))
 ```
 
-Each token maps to a CSS custom property (`--adyen-sdk-{token}`) with a Bento fallback value.
-Consumers can override tokens via CSS custom properties.
+- `--adyen-sdk-*` is the public name. The theme sets it, and integrators can override it.
+- `--adyen-pe-bento-*` is Bento's default under a private name, set by [`rewriteBentoCssVariables`](../../config/vite/rewriteBentoCssVariables.ts) during the build. Do not use it directly.
+- An unknown token fails the build with `Unknown Bento design token`.
 
-## Using Tokens in SCSS
+## Using tokens
 
-Every `.scss` file must import the style module to access `style.token()`:
+Import the style package in the component's `*.module.scss` file:
 
 ```scss
-@use '../../../style'; // adjust path to reach src/style/
+@use '@integration-components/style' as style;
 
-.adyen-pe-my-component {
+.card {
     background-color: style.token(color-background-primary);
     border: style.token(border-width-s) solid style.token(color-outline-primary);
     border-radius: style.token(border-radius-m);
     color: style.token(color-label-primary);
     font-size: style.token(text-body-font-size);
-    gap: style.token(spacer-060);
-    padding: style.token(spacer-080) style.token(spacer-060);
+    gap: style.token(spacer-040);
+    padding: style.token(spacer-070) style.token(spacer-060);
 }
 ```
 
-## Available Token Categories
+Prefer `BentoTypography` over setting `text-*` tokens by hand.
 
-Five token maps are loaded: `$color`, `$text`, `$focus-ring`, `$spacer`, `$border`.
+Wrap tokens in `#{}` inside `calc()`:
+
+```scss
+max-width: calc(#{style.token(spacer-120)} * 2);
+```
+
+## Common tokens
+
+These are the tokens used most. The full set is in `node_modules/@adyen/bento-design-tokens/dist/scss-map/bento/` (`aliases.scss`, `definitions.scss` and `components.scss`). `style.token()` accepts the color, text, focus ring, spacer, border, shadow, animation, media query, z-index, popover, toast and tooltip tokens.
 
 ### Colors
 
@@ -50,16 +54,20 @@ Five token maps are loaded: `$color`, `$text`, `$focus-ring`, `$spacer`, `$borde
 | `color-background-primary`         | Default background          |
 | `color-background-primary-hover`   | Hover background            |
 | `color-background-secondary`       | Alternate background        |
-| `color-background-inverse-primary` | Inverted background (dark)  |
+| `color-background-inverse-primary` | Inverted background         |
 | `color-background-disabled`        | Disabled state background   |
 | `color-label-primary`              | Default text color          |
 | `color-label-secondary`            | Subdued text color          |
+| `color-label-critical`             | Error text                  |
+| `color-label-success`              | Success text                |
 | `color-label-inverse-primary`      | Text on inverted background |
 | `color-label-disabled`             | Disabled text               |
 | `color-outline-primary`            | Default border color        |
-| `color-outline-primary-active`     | Active/focused border       |
-| `color-outline-secondary`          | Subdued border              |
-| `color-outline-tertiary`           | Lightest border             |
+| `color-outline-primary-active`     | Active border               |
+| `color-outline-secondary`          | Alternate border            |
+| `color-outline-tertiary`           | Alternate border            |
+
+Components support light and dark themes, so choose a color by purpose, not by its value.
 
 ### Spacing
 
@@ -70,98 +78,64 @@ Five token maps are loaded: `$color`, `$text`, `$focus-ring`, `$spacer`, `$borde
 | `spacer-020` | 4px   |
 | `spacer-030` | 6px   |
 | `spacer-040` | 8px   |
-| `spacer-050` | 12px  |
-| `spacer-060` | 16px  |
-| `spacer-070` | 20px  |
-| `spacer-080` | 24px  |
-| `spacer-090` | 32px  |
-| `spacer-100` | 40px  |
-| `spacer-110` | 48px  |
-| `spacer-120` | 64px  |
+| `spacer-050` | 10px  |
+| `spacer-060` | 12px  |
+| `spacer-070` | 16px  |
+| `spacer-080` | 20px  |
+| `spacer-090` | 24px  |
+| `spacer-100` | 32px  |
+| `spacer-110` | 40px  |
+| `spacer-120` | 48px  |
+| `spacer-130` | 56px  |
+| `spacer-140` | 64px  |
 
 ### Borders
 
-| Token             | Purpose           |
-| ----------------- | ----------------- |
-| `border-width-s`  | Thin border (1px) |
-| `border-radius-s` | Small radius      |
-| `border-radius-m` | Medium radius     |
+| Token              | Value |
+| ------------------ | ----- |
+| `border-width-s`   | 1px   |
+| `border-width-m`   | 2px   |
+| `border-width-l`   | 3px   |
+| `border-radius-xs` | 2px   |
+| `border-radius-s`  | 4px   |
+| `border-radius-m`  | 6px   |
+| `border-radius-l`  | 8px   |
+| `border-radius-xl` | 12px  |
 
 ### Typography
 
-| Token                            | Purpose               |
-| -------------------------------- | --------------------- |
-| `text-body-font-size`            | Body text size        |
-| `text-body-line-height`          | Body text line height |
-| `text-body-stronger-font-weight` | Bold/semi-bold weight |
+| Token                            | Value |
+| -------------------------------- | ----- |
+| `text-body-font-size`            | 14px  |
+| `text-body-line-height`          | 20px  |
+| `text-body-font-weight`          | 400   |
+| `text-body-stronger-font-weight` | 500   |
+| `text-caption-font-size`         | 12px  |
+| `text-caption-line-height`       | 18px  |
 
-## Common Patterns
+## Breakpoints and hidden text
 
-### Calculated values with tokens
-
-```scss
-// Use calc() when combining tokens with arithmetic
-width: calc(#{style.token(spacer-060)} * 3);
-inset: calc(#{style.token(spacer-020)} * -1);
-```
-
-### Conditional states
+Components adapt to the width of their container, not the window. Use the container query mixins:
 
 ```scss
-.adyen-pe-button {
-    background-color: style.token(color-background-primary);
+@use '@integration-components/style/breakpoints' as breakpoints;
 
-    &:hover {
-        background-color: style.token(color-background-primary-hover);
-    }
-
-    &:disabled {
-        background-color: style.token(color-background-disabled);
-        color: style.token(color-label-disabled);
+.summary {
+    @include breakpoints.adyen-pe-screen-md-and-up {
+        flex-direction: row;
     }
 }
 ```
 
-### Focus rings
+Breakpoints are `sm` (480px), `md` (768px) and `lg` (1024px), each with `-and-up` and `-and-down` mixins.
 
-```scss
-&:focus-visible {
-    outline: style.token(focus-ring-outer);
-    outline-offset: style.token(focus-ring-outer-offset);
-}
-```
-
-## Anti-Patterns
-
-```scss
-// ❌ NEVER hardcode values
-color: #333333;
-padding: 16px;
-border-radius: 4px;
-gap: 8px;
-font-size: 14px;
-
-// ✅ ALWAYS use tokens
-color: style.token(color-label-primary);
-padding: style.token(spacer-060);
-border-radius: style.token(border-radius-m);
-gap: style.token(spacer-040);
-font-size: style.token(text-body-font-size);
-```
-
-## Key Files
-
-- **Token generator**: `src/style/variable-generator.scss`
-- **Global style entry**: `src/style/index.scss`
-- **Breakpoints**: `src/style/breakpoints.scss`
-- **Accessibility mixins**: `src/style/accessibility.scss`
-- **Package**: `@adyen/bento-design-tokens` (devDependency in `package.json`)
+For text that only screen readers should read, use the `adyen-pe-visually-hidden` mixin from `@integration-components/style/accessibility`.
 
 ## Checklist
 
-- [ ] All colors use `style.token(color-*)` — no hex, rgb, or named colors
-- [ ] All spacing uses `style.token(spacer-*)` — no px values for margins/padding/gaps
-- [ ] All borders use `style.token(border-*)` — no hardcoded widths or radii
-- [ ] All font sizes use `style.token(text-*)` — no hardcoded px/rem/em
-- [ ] SCSS file imports `@use` path to `src/style` module
-- [ ] `calc()` wraps token with `#{}` interpolation when doing arithmetic
+- [ ] Colors use `style.token(color-*)`: no hex, rgb, or named colors
+- [ ] Margins, padding and gaps use `style.token(spacer-*)`: no px values
+- [ ] Borders and radii use `style.token(border-*)`
+- [ ] Text uses `BentoTypography` or `style.token(text-*)`
+- [ ] `calc()` wraps each token in `#{}`
+- [ ] The component looks right in light and dark themes

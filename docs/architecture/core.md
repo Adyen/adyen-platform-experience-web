@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: 'eca1d12a43082c2e7ff6f5ffdf15e2474afa7090'
+---
+
 # Core
 
 [Core](../../packages/shared/core/src/Core.ts) is the framework-neutral runtime shared by SDK components. Elements created with the same `core` share a session, locale, theme, and configuration. Each element owns its own Vue app and mount target. Core tracks the elements so it can update them together, but it does not render them or fetch domain data.

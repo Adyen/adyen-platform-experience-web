@@ -1,3 +1,9 @@
+---
+verified_against:
+    v1: 'fb0515a6d97b5ff4c0459bcd265273ef90eb4d58'
+    v2: 'eca1d12a43082c2e7ff6f5ffdf15e2474afa7090'
+---
+
 # Release channel strategy
 
 ## What we do
@@ -13,7 +19,7 @@ For each transition, `N` is the previous supported major and `N+1` is the curren
 | Previous major N  | `version/vN.x` | `vN-latest`    | `vN-alpha`, `vN-beta`, `vN-rc`, `vN-next` |
 | Current major N+1 | `main`         | `latest`       | `alpha`, `beta`, `rc`, `next`             |
 
-A maintenance release must not change `latest`.
+A maintenance release must not move `latest` back from the current major. During the V1-to-V2 transition, stable V1 publication can advance `latest` if it is absent or behind the new V1 version. See [Release lines](docs/architecture/versioning-and-support.md#release-lines).
 
 Replace `N` with the actual major number. For example, use `version/v2.x` and `v2-latest`.
 

@@ -1,10 +1,15 @@
+---
+verified_against:
+    v2: 'eca1d12a43082c2e7ff6f5ffdf15e2474afa7090'
+---
+
 # Translations
 
 [SDK coding standards](README.md)
 
 ## Where does the copy live?
 
-Write user-facing text, including accessible labels, in the [domain's source catalogue](../../packages/domains/reports/vue/translations/en-US.json) under `vue/translations/`. Use `pnpm run translations:sort` and `pnpm run translations:sync` rather than editing the [SDK delivery catalogues](../../packages/sdk/translations/) by hand.
+Write user-facing text, including accessible labels, in the [domain's source catalogue](../../packages/domains/reports/vue/translations/en-US.json) under `vue/translations/`. Sort it with `pnpm run translations:sort <file>`, then run `pnpm run translations:sync` rather than editing the [SDK delivery catalogues](../../packages/sdk/translations/) by hand.
 
 See [how translations work](../architecture/translations.md) for the path from these files to the screen.
 
