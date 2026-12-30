@@ -27,8 +27,16 @@ jobs:
           echo "HEAD_SHA=${{ github.event.pull_request.head.sha }}" >> $GITHUB_OUTPUT
 
       - name: Run TruffleHog
-        uses: trufflesecurity/trufflehog@v3.62.0
+        uses: docker://ghcr.io/trufflesecurity/trufflehog@sha256:690ced359cf0dbb746e191ec3e418e0624aeb7af919944128137ce5220e0bdbf # v3.101.0
         with:
-          path: .
-          base: ${{ steps.vars.outputs.BASE_SHA }}
-          head: ${{ steps.vars.outputs.HEAD_SHA }}
+          args: >-
+            git
+            file://.
+            --since-commit
+            "${{ steps.vars.outputs.BASE_SHA }}"
+            --branch
+            "${{ steps.vars.outputs.HEAD_SHA }}"
+            --fail
+            --no-update
+            --github-actions
+            ""
