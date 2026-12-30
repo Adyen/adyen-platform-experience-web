@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: '859d89adf76432db28c49b888f6c910e8e3b15f4'
+---
+
 # Payment link creation: implementation behaviors
 
 Behaviors to keep in mind when changing this component, with the surrounding code and flows in [architecture](architecture.md); they reflect current choices and can change with future requirements. Items marked **public contract** would affect the external public API in a non-backwards-compatible way and must stay intact.
@@ -28,7 +33,7 @@ Behaviors to keep in mind when changing this component, with the surrounding cod
 
 `fieldsConfig.data` prefills values and `fieldsConfig.visibility` controls presentation.
 
-- `data` is flattened into dotted keys (`amount.value`, `shopperName.firstName`, ...) and applied **once**: it only fills keys that are still empty, so user input is not overwritten.
+- `data` is flattened into dotted keys (`amount.value`, `shopperName.firstName`, ...) and applied initially and when the defaults reference changes. It only fills keys whose values are still `undefined`, so existing form values are not overwritten.
 - Prefilled values that are not allowed (a country that is not in the list, a currency the store does not offer, an invalid delivery date) are discarded rather than shown as errors.
 - `visibility` accepts `'hidden'` or `'readOnly'`. For `amount`, `shopperName`, `linkValidity`, `billingAddress`, and `deliveryAddress` it can be a single value for the whole group, or an object per child (for example `amount: { currency: 'readOnly' }`).
 - A hidden field is not rendered and is **not validated in the browser**, but a prefilled value is still sent. A hidden field that the backend requires and that has no prefilled value is rejected by the backend, so only hide fields that are optional or prefilled.
@@ -71,7 +76,7 @@ Validation is a zod schema built from the step's visible fields ([schema.ts](../
 
 - An account with no stores shows a warning alert and disables the next button; with `onContactSupport` it offers a contact-support action.
 - A failed stores request does not throw; the form shows the misconfiguration state only when the request succeeds with an empty list.
-- A failed submit keeps the user on the summary step. If the error carries `invalidFields`, the alert lists them, translated through `invalidFieldsConfig` (field name and message code). Fields or codes missing from that config are **dropped from the list**, so add new backend codes to [invalidFieldsConfig.json](../../domain/src/config/invalidFieldsConfig.json) (and the CDN copy) when the backend introduces them.
+- A failed submit keeps the user on the summary step. If the error carries `invalidFields`, the alert lists them through `invalidFieldsConfig` (field name and message code). An entry is **dropped from the list** only when neither maps to the config. An unmapped field keeps its raw name; an unmapped message is omitted. Add new backend fields and codes to [invalidFieldsConfig.json](../../domain/src/config/invalidFieldsConfig.json) (and the CDN copy) when the backend introduces them.
 - The mapping is requested from the CDN under `payByLink/invalidFieldsConfig` and falls back to the local JSON.
 
 ## Success and callbacks

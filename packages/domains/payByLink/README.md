@@ -1,26 +1,27 @@
+---
+verified_against:
+    v2: '859d89adf76432db28c49b888f6c910e8e3b15f4'
+---
+
 # Pay by Link
 
 The Pay by Link (PBL) domain provides four components that let platform users create, monitor, expire, and brand payment links from a host portal.
 
 1. **`PaymentLinksOverview`**
-
-- Filtered, paginated list of payment links, split into **Active** and **Inactive** tabs.
-- Opens details, creation, and settings in modals by default.
+    - Filtered, paginated list of payment links, split into **Active** and **Inactive** tabs.
+    - Opens details, creation, and settings in modals by default.
 
 2. **`PaymentLinkCreation`**
-
-- Step-by-step form (store, payment, customer, summary) that creates one payment link.
-- Can also be mounted standalone.
+    - Step-by-step form (store, payment, customer, summary) that creates one payment link.
+    - Can also be mounted standalone.
 
 3. **`PaymentLinkDetails`**
-
-- Details, activity history, and the "expire now" action for one payment link.
-- Can also be mounted standalone.
+    - Details, activity history, and the "expire now" action for one payment link.
+    - Can also be mounted standalone.
 
 4. **`PaymentLinkSettings`**
-
-- Per-store branding (theme) and terms and conditions.
-- Can also be mounted standalone.
+    - Per-store branding (theme) and terms and conditions.
+    - Can also be mounted standalone.
 
 This domain owns the link list, filters, the creation wizard and its validation, link details, manual expiration, and store theme and terms settings. It does not create authentication sessions, decide which fields a store may use (the backend configuration endpoint does), send links to shoppers, or process the shopper's payment.
 
@@ -32,7 +33,7 @@ Component guides live in [docs](docs), one folder per component. Each folder has
 | ---------------------- | ------------------------------------------- | --------------------------------------------- | --------------------------------------- |
 | `PaymentLinksOverview` | [Integration](docs/overview/integration.md) | [Architecture](docs/overview/architecture.md) | [Behaviors](docs/overview/behaviors.md) |
 | `PaymentLinkCreation`  | [Integration](docs/creation/integration.md) | [Architecture](docs/creation/architecture.md) | [Behaviors](docs/creation/behaviors.md) |
-| `PaymentLinkDetails`   | [Integration](docs/detail/integration.md)   | [Architecture](docs/detail/architecture.md)   | [Behaviors](docs/detail/behaviors.md)   |
+| `PaymentLinkDetails`   | [Integration](docs/details/integration.md)  | [Architecture](docs/details/architecture.md)  | [Behaviors](docs/details/behaviors.md)  |
 | `PaymentLinkSettings`  | [Integration](docs/settings/integration.md) | [Architecture](docs/settings/architecture.md) | [Behaviors](docs/settings/behaviors.md) |
 
 | Guide        | Contents                                                                                        |
@@ -43,11 +44,11 @@ Component guides live in [docs](docs), one folder per component. Each folder has
 
 ## Shared setup
 
-All four components share one Core instance (session and runtime). Initialize it once and pass it to every component. See the shared [Core initialization guide](../../../docs/architecture/core.md#initialize-core) for setup.
+Initialize Core as described in [Core initialization](../../../docs/architecture/core.md#initialize-core), and use [Auth session](../../../docs/architecture/auth-session.md) for session creation and refresh. All four components can share one Core instance.
 
 ### Roles decide what each component can do
 
-Components do not check roles by name. They check session endpoints both to determine component availability and to enable individual actions. The session therefore needs the roles below, which the mock mapping in [rolesToEndpointsMapping.ts](../../shared/testing/src/msw/rolesToEndpointsMapping.ts) mirrors.
+Components do not check roles by name. They check session endpoints both to determine component availability and to enable individual actions. The session therefore needs the roles below. The endpoint sets exported by [rolesToEndpointsMapping.ts](../../shared/testing/src/msw/rolesToEndpointsMapping.ts) match these roles for mocks; they are not an independent guarantee of live backend policy.
 
 | Role                                     | Endpoints it exposes                                                                                                                                          |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: '859d89adf76432db28c49b888f6c910e8e3b15f4'
+---
+
 # Payment links overview: integration guide
 
 `PaymentLinksOverview` lists a store's payment links in two tabs (**Active** and **Inactive**), with filters, cursor pagination, and modals for details, creation, and settings. See the [README](../../README.md) for the other components.
@@ -13,6 +18,8 @@ The [domain publish barrel](../../publish/src/index.ts) selects these exports, w
 
 ## Props
 
+The public `PaymentLinksOverviewProps` combines [Vue external props](../../vue/src/PaymentLinksOverview/types.ts), [domain props](../../domain/src/PaymentLinksOverview/types.ts), and shared [UIElementProps](../../../../shared/core/src/vue/types.ts). Only `core` is required; all other props are optional.
+
 | Prop                | Type                                        | Purpose                                                                                                           |
 | ------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `core`              | Core instance                               | Required. Owns the session and shared runtime.                                                                    |
@@ -22,11 +29,9 @@ The [domain publish barrel](../../publish/src/index.ts) selects these exports, w
 | `onContactSupport`  | `() => void`                                | Adds a contact-support action to errors and to the creation form's misconfiguration alert.                        |
 | `appearance`        | Global and data-grid appearance             | Hide titles, density, and similar shared settings.                                                                |
 
-> **Note:** The component also reads a `paymentLinkCreation` prop (`{ onCreate?, fieldsConfig? }`) and forwards it to the creation modal. It exists only on the internal `PaymentLinksOverviewComponentProps` type, so it is **not** part of the public `PaymentLinksOverviewProps`. Stories and integration tests use it. Do not document it for integrators, and check the [v2 migration notes](../../../../tools/cli/skills/adyen-platform-experience-migrate-v2/references/payment-links-overview.md) before changing it.
-
 ## 1. Initialize Core
 
-Create one Core instance as described in the shared [Core initialization guide](../../../../../docs/architecture/core.md#initialize-core).
+Create one Core instance as described in the shared [Core initialization guide](../../../../../docs/architecture/core.md#initialize-core). See [Auth session](../../../../../docs/architecture/auth-session.md) for session creation and refresh.
 
 > **Note:** Never put an Adyen API key in frontend code.
 
@@ -66,4 +71,4 @@ const overviewOptions: PaymentLinksOverviewProps = {
 };
 ```
 
-**Providing `onRecordSelection` intercepts automatic modal opening.** Route to your own detail view with `id` (mount [`PaymentLinkDetails`](../detail/integration.md) there), or call `showDetails()` to keep the built-in modal.
+**Providing `onRecordSelection` intercepts automatic modal opening.** Route to your own detail view with `id` (mount [`PaymentLinkDetails`](../details/integration.md) there), or call `showDetails()` to keep the built-in modal.

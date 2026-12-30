@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: '859d89adf76432db28c49b888f6c910e8e3b15f4'
+---
+
 # Payment link settings: architecture
 
 The flows below rely on the rules in [behaviors](behaviors.md); props and setup are in [integration](integration.md).
@@ -45,12 +50,19 @@ Framework-free logic lives in [domain/src/PaymentLinkSettings](../../domain/src/
 
 ## Where to make a change
 
+Follow the shared [Stories and tests guide](../../../../../docs/coding-standards/testing.md) when adding coverage.
+
 | Change                  | Start here                                                                                                                                                                                                                                                                                                                                                              | Cover                                                                                    |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | Add a settings section  | [constants.ts](../../domain/src/PaymentLinkSettings/constants.ts) (`menuItem`, `MENU_ITEMS`), [context.ts](../../vue/src/PaymentLinkSettings/composables/context.ts), [PaymentLinkSettingsContent.vue](../../vue/src/PaymentLinkSettings/components/PaymentLinkSettingsContent.vue), [useSaveAction.ts](../../vue/src/PaymentLinkSettings/composables/useSaveAction.ts) | Permission rule, fetch-on-select, save, reset on switch, mobile navigation, translations |
 | Logo limits             | [constants.ts](../../domain/src/PaymentLinkSettings/constants.ts), [LogoInput.vue](../../vue/src/PaymentLinkSettings/components/LogoInput.vue)                                                                                                                                                                                                                          | Both logo types, size and file-type errors, removing an uploaded logo                    |
 | Terms requirements text | [termsRequirementsConfig.json](../../domain/src/config/termsRequirementsConfig.json), [source translations](../../vue/translations/)                                                                                                                                                                                                                                    | Local fallback and the CDN copy                                                          |
 | Public API              | [Publish barrel](../../publish/src/index.ts), [Vue publish barrel](../../vue/publish/src/index.ts)                                                                                                                                                                                                                                                                      | Update prop types and barrels together, including `pnpm run check-publish-contract`      |
+| Translations            | [Source catalogs](../../vue/translations/), [where copy lives](../../../../../docs/coding-standards/translations.md#where-does-the-copy-live)                                                                                                                                                                                                                           | Update source copy and English instructions; run the translation checks                  |
+
+## Internal embedding options
+
+`embeddedInOverview`, `hideTitle`, `navigateBack`, and `settingsItems` exist only on `PaymentLinkSettingsComponentProps` in [Vue types](../../vue/src/PaymentLinkSettings/types.ts). Creation uses `settingsItems: ['termsAndConditions']` and `navigateBack` for its terms-and-conditions detour; these are not public constructor options.
 
 ## Load and save settings
 

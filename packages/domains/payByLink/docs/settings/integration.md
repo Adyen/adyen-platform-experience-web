@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: '859d89adf76432db28c49b888f6c910e8e3b15f4'
+---
+
 # Payment link settings: integration guide
 
 `PaymentLinkSettings` lets a platform user manage, per store, the branding (theme) shown on the payment page and the terms and conditions link. See the [README](../../README.md) for the other components.
@@ -15,6 +20,8 @@ The same component is opened from the [Overview](../overview/integration.md) in 
 
 ## Props
 
+The public `PaymentLinkSettingsProps` combines [Vue external props](../../vue/src/PaymentLinkSettings/types.ts), [domain props](../../domain/src/PaymentLinkSettings/types.ts), and shared [UIElementProps](../../../../shared/core/src/vue/types.ts). Only `core` is required; all other props are optional.
+
 | Prop               | Type                 | Purpose                                        |
 | ------------------ | -------------------- | ---------------------------------------------- |
 | `core`             | Core instance        | Required. Owns the session and shared runtime. |
@@ -22,11 +29,9 @@ The same component is opened from the [Overview](../overview/integration.md) in 
 | `onContactSupport` | `() => void`         | Adds a contact-support action to errors.       |
 | `appearance`       | Global appearance    | Hide titles and similar shared settings.       |
 
-> **Note:** `embeddedInOverview`, `hideTitle`, `navigateBack`, and `settingsItems` exist only on the internal component props. Creation uses `settingsItems: ['termsAndConditions']` and `navigateBack` for its terms-and-conditions detour.
-
 ## 1. Initialize Core
 
-Create one Core instance as described in the shared [Core initialization guide](../../../../../docs/architecture/core.md#initialize-core).
+Create one Core instance as described in the shared [Core initialization guide](../../../../../docs/architecture/core.md#initialize-core). See [Auth session](../../../../../docs/architecture/auth-session.md) for session creation and refresh.
 
 The session needs the **Pay By Link Component: Manage Settings** role (see the [README](../../README.md#roles-decide-what-each-component-can-do)).
 

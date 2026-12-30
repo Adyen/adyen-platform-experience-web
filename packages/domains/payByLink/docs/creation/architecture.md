@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: '859d89adf76432db28c49b888f6c910e8e3b15f4'
+---
+
 # Payment link creation: architecture
 
 The flows below rely on the rules in [behaviors](behaviors.md); props and setup are in [integration](integration.md).
@@ -41,6 +46,8 @@ Framework-free logic lives in [domain/src/PaymentLinkCreation](../../domain/src/
 
 ## Where to make a change
 
+Follow the shared [Stories and tests guide](../../../../../docs/coding-standards/testing.md) when adding coverage.
+
 | Change                              | Start here                                                                                                                                                                                                          | Cover                                                                                                          |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Add or change a field from the form | [formSteps.ts](../../domain/src/PaymentLinkCreation/formSteps.ts), the matching form under [Form/](../../vue/src/PaymentLinkCreation/components/Form/), [schema.ts](../../domain/src/PaymentLinkCreation/schema.ts) | Configuration-driven visibility, required rule, summary row, payload inclusion, prefilled and read-only states |
@@ -48,6 +55,11 @@ Framework-free logic lives in [domain/src/PaymentLinkCreation](../../domain/src/
 | Visibility options (public API)     | [types.ts](../../domain/src/PaymentLinkCreation/types.ts), [formSteps.ts](../../domain/src/PaymentLinkCreation/formSteps.ts)                                                                                        | Parent and child keys; update types, docs, and the [publish contract](../../../../../BOUNDARIES.md) together   |
 | Submit errors                       | [useInvalidFields.ts](../../vue/src/PaymentLinkCreation/components/PaymentLinkCreationFormContainer/useInvalidFields.ts), [invalidFieldsConfig.json](../../domain/src/config/invalidFieldsConfig.json)              | Mapped and unmapped fields, generic failure, contact support                                                   |
 | Public API                          | [Publish barrel](../../publish/src/index.ts), [Vue publish barrel](../../vue/publish/src/index.ts)                                                                                                                  | Update prop types and barrels together, including `pnpm run check-publish-contract`                            |
+| Translations                        | [Source catalogs](../../vue/translations/), [where copy lives](../../../../../docs/coding-standards/translations.md#where-does-the-copy-live)                                                                       | Update source copy and English instructions; run the translation checks                                        |
+
+## Callback payload mismatch
+
+The public `onCreate` type in [domain types](../../domain/src/PaymentLinkCreation/types.ts) declares `PaymentLinkCreationFormValues`, but the [container](../../vue/src/PaymentLinkCreation/components/PaymentLinkCreationContainer/PaymentLinkCreationContainer.vue) passes `PaymentLinkCreatedData`: the submitted form values plus a `paymentLink` property holding the backend response. Preserve that runtime payload, which gives the host the generated URL and ID. Aligning the public callback type with the runtime payload needs a separate type fix.
 
 ## Create a payment link
 
@@ -82,4 +94,4 @@ stateDiagram-v2
 ```
 
 - **Creation** → **Success** fires `onCreate` once and stores the link URL and ID.
-- **Success** → **Details** renders [`PaymentLinkDetails`](../detail/integration.md) in place. An internal `onShowDetails` callback can replace this transition (the Overview does not use it).
+- **Success** → **Details** renders [`PaymentLinkDetails`](../details/integration.md) in place. An internal `onShowDetails` callback can replace this transition (the Overview does not use it).

@@ -1,3 +1,8 @@
+---
+verified_against:
+    v2: '859d89adf76432db28c49b888f6c910e8e3b15f4'
+---
+
 # Payment links overview: architecture
 
 The flows below rely on the rules in [behaviors](behaviors.md); props and setup are in [integration](integration.md).
@@ -43,6 +48,8 @@ Domain-level constants live in [domain/src/PaymentLinksOverview](../../domain/sr
 
 ## Where to make a change
 
+Follow the shared [Stories and tests guide](../../../../../docs/coding-standards/testing.md) when adding coverage.
+
 | Change                         | Start here                                                                                                                                                                                                                                                                                 | Cover                                                                                                                                       |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Filters, tabs, or sorting      | [PaymentLinksFilters](../../vue/src/PaymentLinksOverview/components/PaymentLinksFilters.vue), [usePaymentLinksList](../../vue/src/PaymentLinksOverview/composables/usePaymentLinksList.ts), [PaymentLinksOverview](../../vue/src/PaymentLinksOverview/components/PaymentLinksOverview.vue) | Both tabs, compact filters, store scoping, fetch key and query params                                                                       |
@@ -50,6 +57,11 @@ Domain-level constants live in [domain/src/PaymentLinksOverview](../../domain/sr
 | Modals and post-action refresh | [PaymentLinksOverview](../../vue/src/PaymentLinksOverview/components/PaymentLinksOverview.vue), [PaymentLinkOverviewModal](../../vue/src/PaymentLinksOverview/components/PaymentLinkOverviewModal.vue)                                                                                     | Refresh after creation and after expiration, modal title changes                                                                            |
 | Errors and empty states        | [getPaymentLinksErrorMessage](../../vue/src/PaymentLinksOverview/utils/getPaymentLinksErrorMessage.ts)                                                                                                                                                                                     | `ACCOUNT_MISCONFIGURATION`, `WRONG_STORE_IDS`, `29_001`, `00_500`, unknown codes                                                            |
 | Public API                     | [Publish barrel](../../publish/src/index.ts), [Vue publish barrel](../../vue/publish/src/index.ts)                                                                                                                                                                                         | Update prop types and barrels together; [publish boundary rules](../../../../../BOUNDARIES.md), including `pnpm run check-publish-contract` |
+| Translations                   | [Source catalogs](../../vue/translations/), [where copy lives](../../../../../docs/coding-standards/translations.md#where-does-the-copy-live)                                                                                                                                              | Update source copy and English instructions; run the translation checks                                                                     |
+
+## Internal creation-modal options
+
+The internal `PaymentLinksOverviewComponentProps` in [Vue types](../../vue/src/PaymentLinksOverview/types.ts) adds `paymentLinkCreation` (`{ onCreate?, fieldsConfig? }`) and forwards it to the creation modal. It is not part of the public `PaymentLinksOverviewProps`. Stories and integration tests use it; check the [v2 migration notes](../../../../tools/cli/skills/adyen-platform-experience-migrate-v2/references/payment-links-overview.md) before changing it.
 
 ## Load the list
 
