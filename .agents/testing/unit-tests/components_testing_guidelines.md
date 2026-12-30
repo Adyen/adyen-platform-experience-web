@@ -51,23 +51,27 @@ describe('MyComponent', () => {
 4. Accessibility (ARIA attributes, keyboard navigation)
 5. Callback props fire with correct arguments
 
-## ESLint Rules
+## Setup
 
-- **react/jsx-no-literals**: Store string literals in centralized constants with `as const`
-- **arrow-parens**: Always wrap arrow function parameters in parentheses
+- Add `@vitest-environment jsdom` in a comment at the top of the file. Tests run without a DOM otherwise.
+- Mount the component with `createApp` on a new element, and unmount the app in `afterEach`. The repository does not use `@vue/test-utils` or `@testing-library/vue`.
+- Test flows that depend on layout, real Bento components or several components together with Playwright instead; see [integration tests](../integration.md).
+
+[ComponentShell.test.ts](../../../packages/shared/core/src/vue/componentShell/ComponentShell.test.ts) is a small example.
 
 ## Mocking
 
 - Keep mocks simple and behavior-focused
-- Re-use mocks from ./mocks folder whenever possible
-- Avoid hoisting in mock factories
+- Mock `@adyen/bento-vue3` components with minimal versions that expose the props and events the test needs
+- Mock `useCoreContext()` with an `i18n.get` that returns the key, then assert on keys
+- Reuse data from the domain's `mocks/` and `fixtures/` folders when it fits
+- Create values that a `vi.mock` factory needs with `vi.hoisted()`
 
 ## Common Anti-Patterns
 
-- Direct DOM access via container or document.querySelector (use Testing Library queries)
 - Testing internal state instead of rendered output
 - Over-specific assertions (exact DOM structure, innerHTML)
-- Not using semantic queries (prefer getByRole over getByTestId)
+- Selecting by CSS class (select by role, label, text or `data-testid`)
 
 ## Test Naming
 
@@ -96,16 +100,14 @@ Don't over-abstract tests. Sometimes repetition is clearer than excessive abstra
 
 ## Quality Checklist
 
-- Using semantic queries over test IDs
-- No direct DOM manipulation
+- Elements selected by role, label, text or test ID, not by CSS class
 - Testing user-visible behavior
 - Accessibility features tested
 - All user interactions tested
 - Conditional rendering tested
 - Callback props tested
 - Edge cases covered
-- String literals in constants
-- Arrow functions use parentheses
 - Mocks are reused
+- Every mounted app is unmounted
 - Async operations awaited
 - Test names are descriptive
