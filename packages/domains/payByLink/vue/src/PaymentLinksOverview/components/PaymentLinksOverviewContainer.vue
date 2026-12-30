@@ -16,6 +16,8 @@ const { filters: filterOptions, isFetching: isFilterOptionsLoading, error: filte
         :on-record-selection="props.onRecordSelection"
         :on-contact-support="props.onContactSupport"
         :payment-link-creation="props.paymentLinkCreation"
+        :on-settings-save="props.onSettingsSave"
+        :on-settings-save-error="props.onSettingsSaveError"
         :stores="filteredStores"
         :all-stores="allStores"
         :is-filters-loading="isStoresLoading || isFilterOptionsLoading"
