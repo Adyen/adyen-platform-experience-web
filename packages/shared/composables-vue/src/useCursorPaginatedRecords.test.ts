@@ -134,6 +134,43 @@ test('aborts stale fetches and ignores their results', async () => {
     scope.stop();
 });
 
+test('refetches the initial selection when switching back before the other request settles', async () => {
+    const otherRequest = createDeferred<{ records: string[] }>();
+    const fetchPage = vi
+        .fn()
+        .mockResolvedValueOnce({ records: ['initial-page'] })
+        .mockReturnValueOnce(otherRequest.promise)
+        .mockResolvedValueOnce({ records: ['initial-page'], nextCursor: 'next-cursor' });
+
+    const filterKey = ref('initial');
+    const scope = effectScope();
+
+    const pagination = scope.run(() =>
+        useCursorPaginatedRecords({
+            getFetchKey: () => filterKey.value,
+            fetchPage,
+            preferredLimit: 10,
+        })
+    )!;
+
+    await vi.waitFor(() => expect(pagination.records.value).toEqual(['initial-page']));
+
+    filterKey.value = 'other';
+    await vi.waitFor(() => expect(fetchPage).toHaveBeenCalledTimes(2));
+
+    filterKey.value = 'initial';
+    await nextTick();
+    otherRequest.resolve({ records: ['other-page'] });
+    await vi.waitFor(() => expect(pagination.fetching.value).toBe(false));
+
+    expect(pagination.records.value).toEqual(['initial-page']);
+    expect(pagination.hasNext.value).toBe(true);
+    expect(fetchPage.mock.calls[1]?.[0]?.signal.aborted).toBe(true);
+    expect(fetchPage).toHaveBeenCalledTimes(3);
+
+    scope.stop();
+});
+
 test('preserves cached pagination when fetching is re-enabled with an unchanged key', async () => {
     const fetchEnabled = ref(true);
 

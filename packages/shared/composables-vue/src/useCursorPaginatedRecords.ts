@@ -141,6 +141,7 @@ export function useCursorPaginatedRecords<T>({
         requestKey,
         (newKey, oldKey) => {
             if (!newKey || newKey === lastFetchedRequestKey.value) return;
+            lastFetchedRequestKey.value = null;
             if (oldKey !== undefined) resetPagination();
             requestPage();
         },

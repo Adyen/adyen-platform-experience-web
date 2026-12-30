@@ -93,6 +93,7 @@ export function useTransactionsTotals(props: () => UseTransactionsTotalsProps) {
         fetchKey,
         newKey => {
             if (!newKey || newKey === lastFetchedKey.value) return;
+            lastFetchedKey.value = null;
             void fetchTotals();
         },
         { immediate: true }

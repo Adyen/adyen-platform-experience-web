@@ -1,4 +1,4 @@
-import { effectScope, ref } from 'vue';
+import { effectScope, nextTick, ref } from 'vue';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { useConfigContext } from '@integration-components/core/vue';
 import type { TransactionsFilters } from '../types';
@@ -131,6 +131,35 @@ describe('useTransactionsTotals', () => {
             filters: { ...defaultFilters, createdSince: '2024-02-01T00:00:00.000Z' },
         };
         await vi.waitFor(() => expect(getTransactionTotals).toHaveBeenCalledTimes(2));
+
+        scope.stop();
+    });
+
+    test('refetches the initial account when switching back before the other request settles', async () => {
+        const createTotals = (total: number) => [
+            { currency: 'USD', expenses: 0, incomings: total, total, breakdown: { expenses: [], incomings: [] } },
+        ];
+        let resolveOtherRequest!: (value: { data: ReturnType<typeof createTotals> }) => void;
+        const getTransactionTotals = vi
+            .fn()
+            .mockResolvedValueOnce({ data: createTotals(100) })
+            .mockReturnValueOnce(new Promise(resolve => (resolveOtherRequest = resolve)))
+            .mockResolvedValueOnce({ data: createTotals(100) });
+        const { props, result, scope } = createHook(getTransactionTotals);
+
+        await vi.waitFor(() => expect(result.totals.value).toEqual(createTotals(100)));
+
+        props.value = { ...props.value, filters: { ...defaultFilters, balanceAccountId: 'BA2' } };
+        await vi.waitFor(() => expect(getTransactionTotals).toHaveBeenCalledTimes(2));
+
+        props.value = { ...props.value, filters: defaultFilters };
+        await nextTick();
+        resolveOtherRequest({ data: createTotals(200) });
+        await vi.waitFor(() => expect(result.isFetching.value).toBe(false));
+
+        expect(result.totals.value).toEqual(createTotals(100));
+        expect(getTransactionTotals.mock.calls[1]?.[0]?.signal.aborted).toBe(true);
+        expect(getTransactionTotals).toHaveBeenCalledTimes(3);
 
         scope.stop();
     });
