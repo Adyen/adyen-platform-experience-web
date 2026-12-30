@@ -1,4 +1,3 @@
-import { getRequestURL } from '@integration-components/testing/playwright/contract-utils';
 import { sessionAwareTest } from '@integration-components/testing/playwright/session-request-function';
 import { ExtractResponseType } from '@integration-components/types/api/endpoints';
 import { operations } from '@integration-components/types/api/resources/TransactionsResourceV1';
@@ -6,6 +5,7 @@ import { APIRequestContext, expect } from '@playwright/test';
 import { ENVS } from './env_constants';
 import process from 'node:process';
 import dotenv from 'dotenv';
+import { getRequestURL } from '@integration-components/testing/playwright/contract-utils';
 
 dotenv.config({ path: './envs/.env' });
 
@@ -29,7 +29,6 @@ const confirmTransactionDetails = async (
         }),
         { headers }
     );
-
     const responseData = await getTransaction.json();
 
     expect(getTransaction.status()).toBe(200);

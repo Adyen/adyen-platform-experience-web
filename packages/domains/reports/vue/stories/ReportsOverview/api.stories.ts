@@ -10,6 +10,9 @@ const meta: Meta<ElementProps<ReportsOverviewExternalProps>> = {
 
 export const Default: ElementStory<ReportsOverviewExternalProps, SessionControls> = {
     name: 'Default',
+    argTypes: {
+        session: { control: 'object' },
+    },
     args: {
         session: EMPTY_SESSION_OBJECT,
     },

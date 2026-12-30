@@ -11,6 +11,7 @@ vi.mock('@integration-components/core/vue', () => ({
 describe('useTransactionsTotals', () => {
     const mockUseConfigContext = vi.mocked(useConfigContext);
     type TotalsProps = {
+        accountKey?: string;
         filters: TransactionsFilters;
         fetchEnabled: boolean;
         applicableFilters?: Set<keyof TransactionsFilters>;
@@ -24,10 +25,11 @@ describe('useTransactionsTotals', () => {
         createdUntil: '2024-01-31T23:59:59.999Z',
         paymentPspReference: undefined,
     };
+    const accountKey = 'BA1-account-key';
 
     const createHook = (
         getTransactionTotals: ReturnType<typeof vi.fn> | undefined,
-        initialProps: TotalsProps = { filters: defaultFilters, fetchEnabled: true }
+        initialProps: TotalsProps = { accountKey, filters: defaultFilters, fetchEnabled: true }
     ) => {
         mockUseConfigContext.mockReturnValue({
             endpoints: { getTransactionTotals },
@@ -51,11 +53,13 @@ describe('useTransactionsTotals', () => {
 
         await vi.waitFor(() => expect(result.totals.value).toEqual(totals));
 
-        expect(getTransactionTotals.mock.lastCall?.[1]?.query).toEqual({
-            balanceAccountId: 'BA1',
-            createdSince: defaultFilters.createdSince,
-            createdUntil: defaultFilters.createdUntil,
-            statuses: ['Booked'],
+        expect(getTransactionTotals.mock.lastCall?.[1]).toEqual({
+            path: { accountKey },
+            query: {
+                createdSince: defaultFilters.createdSince,
+                createdUntil: defaultFilters.createdUntil,
+                statuses: ['Booked'],
+            },
         });
         expect(result.error.value).toBeUndefined();
         expect(result.canRefresh.value).toBe(true);
@@ -65,12 +69,28 @@ describe('useTransactionsTotals', () => {
 
     test('reports waiting while an available endpoint is disabled and no totals are loaded', () => {
         const getTransactionTotals = vi.fn();
-        const { result, scope } = createHook(getTransactionTotals, { filters: defaultFilters, fetchEnabled: false });
+        const { result, scope } = createHook(getTransactionTotals, { accountKey, filters: defaultFilters, fetchEnabled: false });
 
         expect(result.isAvailable.value).toBe(true);
         expect(result.isFetching.value).toBe(false);
         expect(result.isWaiting.value).toBe(true);
         expect(getTransactionTotals).not.toHaveBeenCalled();
+
+        scope.stop();
+    });
+
+    test('waits for the account key before fetching totals', async () => {
+        const getTransactionTotals = vi.fn().mockResolvedValue({ data: [] });
+        const { props, result, scope } = createHook(getTransactionTotals, { filters: defaultFilters, fetchEnabled: true });
+
+        await Promise.resolve();
+        expect(getTransactionTotals).not.toHaveBeenCalled();
+        expect(result.isWaiting.value).toBe(true);
+        expect(result.canRefresh.value).toBe(false);
+
+        props.value = { ...props.value, accountKey };
+        await vi.waitFor(() => expect(getTransactionTotals).toHaveBeenCalledOnce());
+        expect(getTransactionTotals.mock.lastCall?.[1]?.path).toEqual({ accountKey });
 
         scope.stop();
     });
@@ -112,6 +132,7 @@ describe('useTransactionsTotals', () => {
     test('refetches only when applicable filters change', async () => {
         const getTransactionTotals = vi.fn().mockResolvedValue({ data: [] });
         const { props, scope } = createHook(getTransactionTotals, {
+            accountKey,
             filters: defaultFilters,
             fetchEnabled: true,
             applicableFilters: new Set<keyof TransactionsFilters>(['balanceAccountId', 'createdSince', 'createdUntil']),
@@ -135,7 +156,7 @@ describe('useTransactionsTotals', () => {
         scope.stop();
     });
 
-    test('aborts stale requests when filters change or the scope is disposed', async () => {
+    test('aborts stale requests when the balance account changes or the scope is disposed', async () => {
         const getTransactionTotals = vi.fn().mockReturnValue(new Promise(() => undefined));
         const { props, scope } = createHook(getTransactionTotals);
 
@@ -144,10 +165,12 @@ describe('useTransactionsTotals', () => {
 
         props.value = {
             ...props.value,
+            accountKey: 'BA2-account-key',
             filters: { ...defaultFilters, balanceAccountId: 'BA2' },
         };
         await vi.waitFor(() => expect(getTransactionTotals).toHaveBeenCalledTimes(2));
         expect(firstSignal?.aborted).toBe(true);
+        expect(getTransactionTotals.mock.lastCall?.[1]?.path).toEqual({ accountKey: 'BA2-account-key' });
 
         const secondSignal = getTransactionTotals.mock.calls[1]?.[0]?.signal;
         scope.stop();

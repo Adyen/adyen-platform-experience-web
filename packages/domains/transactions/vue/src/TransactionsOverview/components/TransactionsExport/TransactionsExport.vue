@@ -29,7 +29,7 @@ const props = defineProps<{ disabled?: boolean }>();
 const { i18n } = useCoreContext();
 const config = useConfigContext();
 const userEvents = useEventDispatcherContext();
-const { filters } = useTransactionsOverviewContext();
+const { filters, selectedBalanceAccountKey } = useTransactionsOverviewContext();
 
 const { addToast } = useBentoToastController();
 let activeExportErrorToast: ReturnType<typeof addToast> | undefined;
@@ -58,7 +58,6 @@ const activeFilters = computed<readonly TransactionsTranslationKey[]>(() => {
 });
 
 const exportParams = computed(() => ({
-    balanceAccountId: filters.value.balanceAccountId ?? '',
     createdSince: filters.value.createdSince,
     createdUntil: filters.value.createdUntil,
     categories: filters.value.categories as string[],
@@ -71,8 +70,13 @@ const exportParams = computed(() => ({
 
 const { isFetching, error } = useDownload(
     'downloadTransactions',
-    () => ({ query: exportParams.value }),
-    () => canDownloadTransactions.value && popoverOpen.value && exportStarted.value && exportColumns.value.length > 0,
+    () => ({ path: { accountKey: selectedBalanceAccountKey.value }, query: exportParams.value }),
+    () =>
+        canDownloadTransactions.value &&
+        !!selectedBalanceAccountKey.value &&
+        popoverOpen.value &&
+        exportStarted.value &&
+        exportColumns.value.length > 0,
     data => downloadBlob(data as any)
 );
 

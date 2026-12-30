@@ -23,14 +23,19 @@ describe('AuthSession', () => {
         sessionsCreated = 0;
         vi.stubGlobal(
             'fetch',
-            vi.fn(async () => Response.json({ endpoints: {} }))
+            vi.fn(async input =>
+                Response.json(String(input).endsWith('/setup') ? { endpoints: { getAccounts: { method: 'GET', url: 'accounts' } } } : { data: [] })
+            )
         );
         session = new AuthSession();
         session.loadingContext = 'https://example.test/';
         session.onSessionCreate = async () => ({ id: `session-${++sessionsCreated}`, token: 'opaque-token' });
     });
 
-    afterEach(() => vi.unstubAllGlobals());
+    afterEach(() => {
+        session.freeze();
+        vi.unstubAllGlobals();
+    });
 
     test('should reuse a session without a deadline across component mounts and session ready checks', async () => {
         const unmountFirst = mountComponent();

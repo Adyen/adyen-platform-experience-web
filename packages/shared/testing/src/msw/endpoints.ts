@@ -15,11 +15,13 @@ export const CASH_OUT_UI_BASE_URL = 'https://cashout-ui-test.adyen.com/cashout-u
 export const MSW_CASH_OUT_UI_BASE_URL = 'https://cashout-ui-test.adyen.com/cashout-ui/api/v([0-9]+)';
 
 export const CROSS_DOMAIN_ENDPOINTS = {
-    balanceAccounts: `${MSW_BASE_URL}/balanceAccounts`,
+    accounts: `${MSW_BASE_URL}/accounts`,
+    balanceAccounts: `${MSW_BASE_URL}/:accountKey/balanceAccounts`,
     datasetsCountries: `/datasets/countries/:locale.json`,
     setup: `${MSW_BASE_URL}/setup`,
-    stores: `${MSW_BASE_URL}/stores`,
+    stores: `${MSW_BASE_URL}/:accountKey/paybylink/stores`,
 } as const;
 
 export const BALANCE_ACCOUNTS_ENDPOINT = CROSS_DOMAIN_ENDPOINTS.balanceAccounts;
+export const ACCOUNTS_ENDPOINT = CROSS_DOMAIN_ENDPOINTS.accounts;
 export const SETUP_ENDPOINT = CROSS_DOMAIN_ENDPOINTS.setup;

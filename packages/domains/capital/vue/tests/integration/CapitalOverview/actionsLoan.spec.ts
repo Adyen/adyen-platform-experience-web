@@ -1,4 +1,5 @@
 import { test, expect } from '@integration-components/testing/fixtures/eventDispatcher/events';
+import { SESSION_ACCOUNT_HOLDER } from '@integration-components/testing/fixtures';
 import { expectAnalyticsEvents, goToStory } from '@integration-components/testing/playwright/utils';
 import {
     dismissAnaCreditInformationAnalyticsEventProperties,
@@ -49,7 +50,11 @@ test.describe('Actions - Loan', () => {
     });
 
     test('should render business financing component when information submit button is clicked', async ({ page, analyticsEvents }) => {
+        const tokenRequest = page.waitForRequest(request =>
+            new URL(request.url()).pathname.endsWith(`/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/capital/onboardingConfiguration`)
+        );
         await page.getByRole('button', { name: 'Submit information', exact: true }).click();
+        expect((await tokenRequest).method()).toBe('GET');
         await Promise.all([
             expect(page.getByText('Additional information for business financing')).toBeVisible(),
             expectAnalyticsEvents(analyticsEvents, [

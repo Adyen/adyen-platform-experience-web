@@ -16,12 +16,12 @@ describe('useAccountBalances', () => {
         } as unknown as ReturnType<typeof useConfigContext>);
     };
 
-    const createHook = (initialBalanceAccountId?: string) => {
-        const balanceAccountId = ref(initialBalanceAccountId);
+    const createHook = (initialAccountKey?: string) => {
+        const accountKey = ref(initialAccountKey);
         const scope = effectScope();
-        const accountBalances = scope.run(() => useAccountBalances(() => balanceAccountId.value))!;
+        const accountBalances = scope.run(() => useAccountBalances(() => accountKey.value))!;
 
-        return { accountBalances, balanceAccountId, scope };
+        return { accountBalances, accountKey, scope };
     };
 
     beforeEach(() => {
@@ -33,12 +33,12 @@ describe('useAccountBalances', () => {
         const getBalances = vi.fn().mockResolvedValue({ data: balances });
         configureBalancesEndpoint(getBalances);
 
-        const { accountBalances, scope } = createHook('balance-account');
+        const { accountBalances, scope } = createHook('balance-account-key');
 
         await vi.waitFor(() => expect(accountBalances.balances.value).toEqual(balances));
 
         expect(getBalances).toHaveBeenCalledOnce();
-        expect(getBalances.mock.lastCall?.[1]?.path).toEqual({ balanceAccountId: 'balance-account' });
+        expect(getBalances.mock.lastCall?.[1]?.path).toEqual({ accountKey: 'balance-account-key' });
         expect(accountBalances.error.value).toBeUndefined();
         expect(accountBalances.isAvailable.value).toBe(true);
         expect(accountBalances.isFetching.value).toBe(false);
@@ -53,7 +53,7 @@ describe('useAccountBalances', () => {
         const getBalances = vi.fn().mockResolvedValueOnce({ data: initialBalances }).mockResolvedValueOnce({ data: refreshedBalances });
         configureBalancesEndpoint(getBalances);
 
-        const { accountBalances, scope } = createHook('balance-account');
+        const { accountBalances, scope } = createHook('balance-account-key');
 
         await vi.waitFor(() => expect(accountBalances.balances.value).toEqual(initialBalances));
 
@@ -61,7 +61,7 @@ describe('useAccountBalances', () => {
 
         await vi.waitFor(() => expect(accountBalances.balances.value).toEqual(refreshedBalances));
         expect(getBalances).toHaveBeenCalledTimes(2);
-        expect(getBalances.mock.lastCall?.[1]?.path).toEqual({ balanceAccountId: 'balance-account' });
+        expect(getBalances.mock.lastCall?.[1]?.path).toEqual({ accountKey: 'balance-account-key' });
 
         scope.stop();
     });
@@ -72,7 +72,7 @@ describe('useAccountBalances', () => {
         const getBalances = vi.fn().mockRejectedValueOnce(error).mockResolvedValueOnce({ data: balances });
         configureBalancesEndpoint(getBalances);
 
-        const { accountBalances, scope } = createHook('balance-account');
+        const { accountBalances, scope } = createHook('balance-account-key');
 
         await vi.waitFor(() => expect(accountBalances.error.value).toBe(error));
         expect(accountBalances.canRefresh.value).toBe(true);
@@ -86,36 +86,58 @@ describe('useAccountBalances', () => {
         scope.stop();
     });
 
-    test('does not refresh without an available endpoint or balance account', async () => {
+    test('waits for the account key before fetching balances', async () => {
         const getBalances = vi.fn().mockResolvedValue({ data: [] });
         configureBalancesEndpoint(getBalances);
 
-        const { accountBalances, scope } = createHook();
+        const { accountBalances, accountKey, scope } = createHook();
 
         await vi.waitFor(() => expect(accountBalances.isFetching.value).toBe(false));
-
         accountBalances.refresh();
-
         expect(getBalances).not.toHaveBeenCalled();
         expect(accountBalances.canRefresh.value).toBe(false);
+
+        accountKey.value = 'balance-account-key';
+
+        await vi.waitFor(() => expect(getBalances).toHaveBeenCalledOnce());
+        expect(getBalances.mock.lastCall?.[1]?.path).toEqual({ accountKey: 'balance-account-key' });
 
         scope.stop();
     });
 
-    test('aborts a stale request when the balance account changes', async () => {
+    test('aborts a stale request when the account key changes', async () => {
         const getBalances = vi.fn().mockResolvedValue({ data: [] });
         configureBalancesEndpoint(getBalances);
 
-        const { balanceAccountId, scope } = createHook('first-account');
+        const { accountKey, scope } = createHook('first-account-key');
 
         await vi.waitFor(() => expect(getBalances).toHaveBeenCalledOnce());
         const firstSignal = getBalances.mock.calls[0]?.[0]?.signal;
 
-        balanceAccountId.value = 'second-account';
+        accountKey.value = 'second-account-key';
 
         await vi.waitFor(() => expect(getBalances).toHaveBeenCalledTimes(2));
         expect(firstSignal?.aborted).toBe(true);
-        expect(getBalances.mock.lastCall?.[1]?.path).toEqual({ balanceAccountId: 'second-account' });
+        expect(getBalances.mock.lastCall?.[1]?.path).toEqual({ accountKey: 'second-account-key' });
+
+        scope.stop();
+    });
+
+    test('clears balances and aborts the request when the account key is removed', async () => {
+        const getBalances = vi.fn().mockReturnValue(new Promise(() => undefined));
+        configureBalancesEndpoint(getBalances);
+
+        const { accountBalances, accountKey, scope } = createHook('balance-account-key');
+
+        await vi.waitFor(() => expect(getBalances).toHaveBeenCalledOnce());
+        const signal = getBalances.mock.calls[0]?.[0]?.signal;
+
+        accountKey.value = undefined;
+
+        await vi.waitFor(() => expect(signal?.aborted).toBe(true));
+        expect(accountBalances.balances.value).toEqual([]);
+        expect(accountBalances.isFetching.value).toBe(false);
+        expect(accountBalances.canRefresh.value).toBe(false);
 
         scope.stop();
     });
@@ -124,7 +146,7 @@ describe('useAccountBalances', () => {
         const getBalances = vi.fn().mockReturnValue(new Promise(() => undefined));
         configureBalancesEndpoint(getBalances);
 
-        const { scope } = createHook('balance-account');
+        const { scope } = createHook('balance-account-key');
 
         await vi.waitFor(() => expect(getBalances).toHaveBeenCalledOnce());
         const signal = getBalances.mock.calls[0]?.[0]?.signal;

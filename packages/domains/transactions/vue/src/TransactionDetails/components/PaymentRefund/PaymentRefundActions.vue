@@ -2,7 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { useCoreContext, useConfigContext, useEventDispatcherContext } from '@integration-components/core/vue';
 import { BentoButtonActions } from '@adyen/bento-vue3';
-import { getBentoLoadingActionState } from '@integration-components/composables-vue';
+import { getBentoLoadingActionState, useSessionAccountKey } from '@integration-components/composables-vue';
 import { sharedTransactionDetailsEventProperties } from '../../../../../domain/src';
 import { isFunction } from '@integration-components/utils';
 import type { RefundReason, RefundResult } from '../../../../../domain/src';
@@ -26,12 +26,13 @@ const props = defineProps<{
 const { i18n } = useCoreContext();
 const config = useConfigContext();
 const userEvents = useEventDispatcherContext();
+const sessionAccountKey = useSessionAccountKey();
 
 const isLoading = ref(false);
 
 const amountWithinRange = computed(() => props.refundAmount > 0 && props.refundAmount <= props.maxAmount);
 const isFullRefund = computed(() => props.refundedAmount === 0 && props.refundingAmounts.length === 0 && props.refundAmount === props.maxAmount);
-const refundDisabled = computed(() => props.disabled || isLoading.value || !amountWithinRange.value);
+const refundDisabled = computed(() => props.disabled || isLoading.value || !amountWithinRange.value || !sessionAccountKey.value);
 
 const refundButtonLabel = computed(() => {
     if (amountWithinRange.value) {
@@ -46,7 +47,8 @@ watch(isLoading, v => props.setRefundInProgress(v));
 async function handleRefund() {
     if (refundDisabled.value) return;
     const fn = config.endpoints.initiateRefund;
-    if (!isFunction(fn)) return;
+    const accountKey = sessionAccountKey.value;
+    if (!isFunction(fn) || !accountKey) return;
 
     props.beginRefund();
     userEvents.addEvent?.('Completed refund', {
@@ -62,7 +64,7 @@ async function handleRefund() {
                 contentType: 'application/json',
                 body: { amount: { currency: props.currency, value: props.refundAmount }, refundReason: props.refundReason },
             },
-            { path: { transactionId: props.transactionId } }
+            { path: { accountKey, transactionId: props.transactionId } }
         );
         props.setRefundResult('done');
     } catch {

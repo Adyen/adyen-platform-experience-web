@@ -1,3 +1,3 @@
-import { components } from '../resources/SetupResourceV1';
+import { components } from '../resources/SetupResourceV2';
 
 export type ILegalEntity = components['schemas']['LegalEntitySetupResponseDTO'];

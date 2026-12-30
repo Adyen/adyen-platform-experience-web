@@ -949,6 +949,7 @@ const getDisputeDefense = <T extends Pick<IDisputeListItem, 'reason' | 'disputeP
         suppliedDocuments.length = 0;
 
         for (const document of getApplicableDisputeDefenseDocuments(dispute, reason)) {
+            if (!document.documentTypeCode) continue;
             if (document.requirementLevel === 'OPTIONAL') {
                 optionalDocuments.push(document.documentTypeCode);
                 continue;

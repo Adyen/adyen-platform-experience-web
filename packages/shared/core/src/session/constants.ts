@@ -12,6 +12,7 @@ export const SETUP_ENDPOINTS_API_VERSIONS: Partial<Record<EndpointName, HttpOpti
 } as const;
 
 export const SETUP_ENDPOINT_PATH = '/setup';
+export const SETUP_API_VERSION = 2;
 export const AUTO_REFRESH = boolOrFalse(process.env.SESSION_AUTO_REFRESH);
 
 export const MAX_AGE_MS = (() => {

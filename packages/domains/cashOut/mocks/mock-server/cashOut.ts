@@ -8,10 +8,9 @@ import type {
     ICashOutRequest,
     ICashOutResponse,
     ICashOutState,
-    ISessionAccount,
 } from '@integration-components/types';
 import { BALANCE_ACCOUNTS, BALANCE_ACCOUNTS_SINGLE, setupBasicResponse } from '@integration-components/testing/fixtures';
-import { BALANCE_ACCOUNTS_ENDPOINT, SETUP_ENDPOINT, withDelay } from '@integration-components/testing/msw';
+import { accountsMock, BALANCE_ACCOUNTS_ENDPOINT, SETUP_ENDPOINT, withDelay } from '@integration-components/testing/msw';
 import { uuid } from '@integration-components/utils';
 import { ENDPOINTS } from '../endpoints';
 import {
@@ -145,9 +144,6 @@ const deductCashedOut = (accountKey: string, eligibility: ICashOutEligibility): 
     return { ...eligibility, availableForCashOutBalance, isCashoutAvailable: false, transferInstruments: [], unavailableReasons: ['zeroBalance'] };
 };
 
-// Like a session for an account holder, whose balance accounts can be picked from.
-const SESSION_ACCOUNT_HOLDER: ISessionAccount = { accountKey: 'BalanceAccountHolder.AH32272223222B5CTDQPM6W2H', accountType: 'BalanceAccountHolder' };
-
 // Like the API, which tells the state for the account of the session: an account holder, or a balance account for its account holder.
 const isSessionAccountKey = (accountKey: string) => accountKey.startsWith('BalanceAccountHolder.') || !!getBalanceAccountId(accountKey);
 
@@ -156,10 +152,6 @@ const eligibilityOf = (balanceAccountId: string) => ELIGIBILITY_BY_BALANCE_ACCOU
 
 // What it can cash out now, as its eligibility tells it once what it cashed out since the page loaded is deducted.
 const availableNowOf = (balanceAccountId: string) => deductCashedOut(balanceAccountId, eligibilityOf(balanceAccountId)).availableForCashOutBalance;
-
-// Balance accounts as the balance accounts endpoint returns them, with their account key.
-const withAccountKeys = (balanceAccounts: readonly IBalanceAccountBase[]) =>
-    balanceAccounts.map(account => ({ ...account, accountKey: `${BALANCE_ACCOUNT_KEY_PREFIX}${account.id}` }));
 
 // The available amounts of these balance accounts, like the API, which takes them from their eligibility.
 const availableAmountsOf = (balanceAccounts: readonly IBalanceAccountBase[], availableOf: (balanceAccountId: string) => ICashOutAmount) =>
@@ -251,10 +243,6 @@ const instructHandler = (feesOf: FeesOf = calculateFees) =>
     );
 
 export const cashOutMocks = [
-    http.get(
-        ENDPOINTS.accounts,
-        withDelay(() => HttpResponse.json({ data: [SESSION_ACCOUNT_HOLDER] }))
-    ),
     // What each balance account of the account holder can cash out, as its eligibility tells it.
     http.get(
         ENDPOINTS.availableAmounts,
@@ -419,17 +407,10 @@ export const CASH_OUT_HANDLERS = {
     // Like a session for a single balance account, which has nothing to pick from.
     singleBalanceAccount: {
         handlers: [
-            http.get(
-                ENDPOINTS.accounts,
-                withDelay(() =>
-                    HttpResponse.json({
-                        data: [{ accountKey: `${BALANCE_ACCOUNT_KEY_PREFIX}${BALANCE_ACCOUNTS_SINGLE[0]!.id}`, accountType: 'BalanceAccount' }],
-                    })
-                )
-            ),
+            ...accountsMock({ singleBalanceAccount: true }),
             http.get(
                 BALANCE_ACCOUNTS_ENDPOINT,
-                withDelay(() => HttpResponse.json({ data: withAccountKeys(BALANCE_ACCOUNTS_SINGLE) }))
+                withDelay(() => HttpResponse.json({ data: BALANCE_ACCOUNTS_SINGLE }))
             ),
         ],
     },
@@ -451,7 +432,7 @@ export const CASH_OUT_HANDLERS = {
         handlers: [
             http.get(
                 BALANCE_ACCOUNTS_ENDPOINT,
-                withDelay(() => HttpResponse.json({ data: withAccountKeys(MANY_BALANCE_ACCOUNTS) }))
+                withDelay(() => HttpResponse.json({ data: MANY_BALANCE_ACCOUNTS }))
             ),
             http.get(
                 ENDPOINTS.availableAmounts,

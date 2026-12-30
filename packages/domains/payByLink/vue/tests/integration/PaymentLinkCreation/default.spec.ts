@@ -1,4 +1,5 @@
 import { test, expect } from '@integration-components/testing/fixtures/eventDispatcher/events';
+import { SESSION_ACCOUNT_HOLDER } from '@integration-components/testing/fixtures';
 import type { Page } from '@playwright/test';
 import { expectAnalyticsEvents, goToStory } from '@integration-components/testing/playwright/utils';
 import { paymentLinkCreationAnalyticsEventProperties } from '../../../../fixtures/constants/analytics';
@@ -63,9 +64,14 @@ test('Shows the selected store description as selected value', async ({ page }) 
 });
 
 test.describe('Payment link creation - Link creation success', () => {
-    test('should successfully create a payment link after filling out all form fields', async ({ page }) => {
+    let requestPaths: string[];
+    test.beforeEach(async ({ page }) => {
+        requestPaths = [];
+        page.on('request', request => requestPaths.push(new URL(request.url()).pathname));
         await goToStory(page, { id: STORY_ID });
+    });
 
+    test('should successfully create a payment link after filling out all form fields', async ({ page }) => {
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 
         // Step 1: Store Selection
@@ -157,6 +163,10 @@ test.describe('Payment link creation - Link creation success', () => {
         );
         await page.getByRole('button', { name: 'Create payment link' }).click();
         const request = await createPaymentLinkRequest;
+        expect(new URL(request.url()).pathname.endsWith(`/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/paybylink/paymentLinks/STORE_NY_001`)).toBe(true);
+        for (const endpoint of ['stores', 'paymentLinks/STORE_NY_001/configuration', 'settings/STORE_NY_001', 'countries']) {
+            expect(requestPaths.some(path => path.endsWith(`/v1/${SESSION_ACCOUNT_HOLDER.accountKey}/paybylink/${endpoint}`))).toBe(true);
+        }
         expect(request.postDataJSON()).toMatchObject({
             amount: {
                 currency: 'CNY',

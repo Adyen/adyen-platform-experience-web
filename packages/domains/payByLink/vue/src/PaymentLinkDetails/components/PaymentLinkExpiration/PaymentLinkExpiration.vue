@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { BentoAlert, BentoButtonActions, BentoTypography, type BentoButtonActionsList } from '@adyen/bento-vue3';
 import { getBentoLoadingActionState } from '@integration-components/composables-vue';
+import { useSessionAccountKey } from '@integration-components/composables-vue/useSessionAccountKey';
 import { useConfigContext, useCoreContext, useModalContext } from '@integration-components/core/vue';
 import { isFunction } from '@integration-components/utils';
 import type { IPaymentLinkDetails } from '@integration-components/types';
@@ -16,18 +17,20 @@ const props = defineProps<{
 const { i18n } = useCoreContext();
 const { withinModal } = useModalContext();
 const config = useConfigContext();
+const sessionAccountKey = useSessionAccountKey();
 
 const isLoading = ref(false);
 const hasError = ref(false);
 
 async function handleConfirmExpire() {
     const fn = config.endpoints.expirePayByLinkPaymentLink;
-    if (!isFunction(fn) || isLoading.value) return;
+    const accountKey = sessionAccountKey.value;
+    if (!isFunction(fn) || !accountKey || isLoading.value) return;
 
     isLoading.value = true;
     hasError.value = false;
     try {
-        await fn({}, { path: { paymentLinkId: props.paymentLink.linkInformation.paymentLinkId } });
+        await fn({}, { path: { accountKey, paymentLinkId: props.paymentLink.linkInformation.paymentLinkId } });
         props.onExpirationSuccess();
     } catch {
         hasError.value = true;

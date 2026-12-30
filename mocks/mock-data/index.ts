@@ -1,3 +1,4 @@
+export * from './accounts';
 export * from './balanceAccounts';
 export * from '../../packages/domains/capital/mocks/mock-data';
 export * from '../../packages/domains/disputes/mocks/mock-data/disputes';

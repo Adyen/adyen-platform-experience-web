@@ -1,13 +1,10 @@
-import { BALANCE_ACCOUNTS, BALANCES } from '../mock-data';
+import { BALANCE_ACCOUNTS, BALANCES } from '../mock-data/balanceAccounts';
 import { endpoints } from '../../endpoints/endpoints';
 import { http, HttpResponse } from 'msw';
-import { withDelay } from '@integration-components/testing/msw';
+import { getBalanceAccountId, MSW_BASE_URL, withDelay } from '@integration-components/testing/msw';
 
 const mockEndpoints = endpoints();
 const networkError = false;
-
-// Like the API, which returns the account key of every balance account.
-const withAccountKey = <T extends { id: string }>(balanceAccount: T) => ({ ...balanceAccount, accountKey: `BalanceAccount.${balanceAccount.id}` });
 
 export const balanceAccountMock = [
     http.get(
@@ -17,8 +14,15 @@ export const balanceAccountMock = [
                 return HttpResponse.error();
             }
             return HttpResponse.json({
-                data: BALANCE_ACCOUNTS.map(withAccountKey),
+                data: BALANCE_ACCOUNTS,
             });
+        })
+    ),
+    http.get(
+        `${MSW_BASE_URL}/:accountKey/balances`,
+        withDelay(({ params }) => {
+            const balanceAccountId = getBalanceAccountId(params);
+            return HttpResponse.json({ data: balanceAccountId ? (BALANCES[balanceAccountId] ?? []) : [] });
         })
     ),
     http.get(

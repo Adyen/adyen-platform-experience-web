@@ -1,6 +1,6 @@
 import { MSW_BASE_URL } from '@integration-components/testing/msw';
 
-const CAPITAL_BASE_URL = `${MSW_BASE_URL}/capital`;
+const CAPITAL_BASE_URL = `${MSW_BASE_URL}/:accountKey/capital`;
 
 export const CAPITAL_ENDPOINTS = {
     anaCredit: `${CAPITAL_BASE_URL}/grants/missingActions/anaCredit`,

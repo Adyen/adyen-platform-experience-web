@@ -111,6 +111,7 @@ export const ELIGIBILITY_AVAILABLE = {
 export const MANY_BALANCE_ACCOUNTS: IBalanceAccountBase[] = [
     ...BALANCE_ACCOUNTS,
     ...['Payroll', 'Taxes', 'Savings', 'Marketing', 'Operations', 'Travel', 'Equipment', 'Rent', 'Reserve'].map((name, index) => ({
+        accountKey: `BalanceAccount.BA32272223222B5CTDQPM7W${index}A`,
         description: `S. Hopper - ${name}`,
         id: `BA32272223222B5CTDQPM7W${index}A`,
         timeZone: 'America/Sao_Paulo',

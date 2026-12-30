@@ -3,6 +3,7 @@ import { expectAnalyticsEvents, goToStory } from '@integration-components/testin
 import { disputeDetailsAnalyticsEventProperties } from '../../../../fixtures/constants/analytics';
 import { fileURLToPath } from 'url';
 import path from 'path';
+import { SESSION_ACCOUNT_HOLDER } from '@integration-components/testing/fixtures';
 
 const STORY_ID = 'mocked-disputes-dispute-management--chargeback-defendable';
 
@@ -36,7 +37,11 @@ test.describe('Chargeback - Defendable', () => {
 
         const submitButton = page.getByRole('button', { name: 'Submit' });
 
+        const documentsRequest = page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/documents/required'));
         await page.getByRole('button', { name: 'Continue' }).click();
+        const documentsUrl = new URL((await documentsRequest).url());
+        expect(documentsUrl.pathname).toContain(`/${SESSION_ACCOUNT_HOLDER.accountKey}/disputes/`);
+        expect(documentsUrl.searchParams.get('defenseReason')).toBe('AirlineFlightProvided');
         await expect(submitButton).toBeDisabled();
 
         await page.getByRole('combobox', { name: 'Select document type' }).click();
@@ -50,7 +55,9 @@ test.describe('Chargeback - Defendable', () => {
         const fileInput = page.locator('input[type="file"]');
         await fileInput.setInputFiles(fixture);
 
+        const defendRequest = page.waitForRequest(request => request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/defend'));
         await submitButton.click();
+        expect(new URL((await defendRequest).url()).pathname).toContain(`/${SESSION_ACCOUNT_HOLDER.accountKey}/disputes/`);
 
         await expect(page.getByText('Evidence has been submitted')).toBeVisible();
         await expect(page.getByText('The chargeback details will be reviewed by the scheme, which can take up to 60 days.')).toBeVisible();

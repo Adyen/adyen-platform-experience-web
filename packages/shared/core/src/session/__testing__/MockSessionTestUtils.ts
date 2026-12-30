@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, Mock, MockInstance, TestContext, vi } from 'vitest';
 import { createAbortable, EMPTY_OBJECT } from '@integration-components/utils';
 import { SetupEndpoint } from '@integration-components/types/api/endpoints';
-import { SETUP_ENDPOINT_PATH } from '../constants';
+import { SETUP_API_VERSION, SETUP_ENDPOINT_PATH } from '../constants';
 import { API_VERSION } from '../../Http/constants';
 import { Core } from '../../Core';
 import { http, HttpResponse } from 'msw';
@@ -35,7 +35,7 @@ export type SetupEndpoints = Partial<SetupEndpoint>;
 
 export const LOADING_CONTEXT = 'https://o_O.mocked';
 export const BASE_URL = `${LOADING_CONTEXT}/${API_VERSION}`;
-export const SETUP_ENDPOINT = `${BASE_URL}${SETUP_ENDPOINT_PATH}`;
+export const SETUP_ENDPOINT = `${LOADING_CONTEXT}/v${SETUP_API_VERSION}${SETUP_ENDPOINT_PATH}`;
 
 /**
  * Utility for creating a mock server context to use alongside with session-aware test suites. The `/setup` endpoint is

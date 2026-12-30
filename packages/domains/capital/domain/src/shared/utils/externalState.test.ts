@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { AuthSession } from '@integration-components/core';
 import { EMPTY_OBJECT } from '@integration-components/utils';
 import { ICapitalState } from '@integration-components/types';
+import { SESSION_ACCOUNT_HOLDER } from '@integration-components/testing/fixtures';
 import localSupportedRegions from '../../config/supportedRegions.json';
 import {
     CAPITAL_STATE_ACTIVE,
@@ -19,6 +20,7 @@ const createSession = (response: ICapitalState | undefined, shouldReject = false
         endpoint,
         session: {
             context: {
+                accounts: [{ accountType: 'BalanceAccount', accountKey: 'unselected-balance-key' }, SESSION_ACCOUNT_HOLDER],
                 endpoints: { getCapitalState: endpoint },
                 isExpired: false,
                 refreshing: false,
@@ -38,7 +40,7 @@ describe('getExternalCapitalState', () => {
         const getCdnConfig = vi.fn().mockResolvedValue(localSupportedRegions);
 
         await expect(getExternalCapitalState(session, getCdnConfig)).resolves.toMatchObject(expectedState);
-        expect(endpoint).toHaveBeenCalledWith(EMPTY_OBJECT, { query: EMPTY_OBJECT });
+        expect(endpoint).toHaveBeenCalledWith(EMPTY_OBJECT, { path: { accountKey: SESSION_ACCOUNT_HOLDER.accountKey } });
         expect(getCdnConfig).toHaveBeenCalledWith({
             subFolder: 'capital',
             name: 'supportedRegions',
@@ -52,6 +54,20 @@ describe('getExternalCapitalState', () => {
         await expectCapitalState(CAPITAL_STATE_GRANTS_LOAN, {
             isRegionSupported: true,
         });
+    });
+
+    test('does not fetch without a session account key', async () => {
+        const { endpoint, session } = createSession(CAPITAL_STATE_ACTIVE);
+        Object.assign(session.context, { accounts: undefined });
+        await expect(getExternalCapitalState(session)).resolves.toEqual({ isAvailable: false });
+        expect(endpoint).not.toHaveBeenCalled();
+    });
+
+    test('uses the balance account key for a balance-account session', async () => {
+        const { endpoint, session } = createSession(CAPITAL_STATE_ACTIVE);
+        Object.assign(session.context, { accounts: [{ accountType: 'BalanceAccount', accountKey: 'session-balance-key' }] });
+        await getExternalCapitalState(session);
+        expect(endpoint).toHaveBeenCalledWith(EMPTY_OBJECT, { path: { accountKey: 'session-balance-key' } });
     });
 
     test('indicates if the region is supported', async () => {

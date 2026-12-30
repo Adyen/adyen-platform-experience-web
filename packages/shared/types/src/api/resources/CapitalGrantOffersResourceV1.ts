@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    '/v1/capital/grantOffers/create': {
+    '/v1/{accountKey}/capital/grantOffers/create': {
         parameters: {
             query?: never;
             header?: never;
@@ -24,7 +24,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    '/v1/capital/grantOffers/dynamic': {
+    '/v1/{accountKey}/capital/grantOffers/dynamic': {
         parameters: {
             query?: never;
             header?: never;
@@ -44,7 +44,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    '/v1/capital/grantOffers/dynamic/configuration': {
+    '/v1/{accountKey}/capital/grantOffers/dynamic/configuration': {
         parameters: {
             query?: never;
             header?: never;
@@ -120,7 +120,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                accountKey: string;
+            };
             cookie?: never;
         };
         requestBody: {
@@ -147,7 +149,9 @@ export interface operations {
                 currency: string;
             };
             header?: never;
-            path?: never;
+            path: {
+                accountKey: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -167,7 +171,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                accountKey: string;
+            };
             cookie?: never;
         };
         requestBody?: never;

@@ -27,7 +27,7 @@ import {
 import Localization from '@integration-components/core/Localization';
 import { TRANSACTIONS_ENDPOINTS } from '../endpoints';
 import { http, HttpResponse, PathParams } from 'msw';
-import { withDelay, compareDates, computeHash, getPaginationLinks } from '@integration-components/testing/msw';
+import { withDelay, compareDates, computeHash, getBalanceAccountId, getPaginationLinks } from '@integration-components/testing/msw';
 import { clamp, getMappedValue, parsePaymentMethodType } from '@integration-components/utils';
 
 type _ITransactionTotals = Omit<ITransactionTotal, 'currency'>;
@@ -285,17 +285,18 @@ const enrichTransactionDataWithDetails = <T extends ITransaction>(
 };
 
 const fetchTransaction = async (params: PathParams) => {
-    const matchingMock = ALL_TRANSACTIONS.find(mock => mock.id === params.id);
+    const balanceAccountId = getBalanceAccountId(params);
+    const matchingMock = ALL_TRANSACTIONS.find(mock => mock.id === params.id && (!balanceAccountId || mock.balanceAccountId === balanceAccountId));
     if (!matchingMock) return HttpResponse.text('Cannot find matching Transaction mock', { status: 404 });
     passThroughRefundLockDeadlineCheckpoint();
     return HttpResponse.json(matchingMock);
 };
 
-const fetchTransactionsForRequest = (req: Request) => {
+const fetchTransactionsForRequest = (req: Request, params: PathParams) => {
     const url = new URL(req.url);
     const searchParams = url.searchParams;
 
-    const balanceAccount = searchParams.get('balanceAccountId');
+    const balanceAccount = getBalanceAccountId(params);
     const categories = searchParams.getAll('categories');
     const createdSince = searchParams.get('createdSince');
     const createdUntil = searchParams.get('createdUntil');
@@ -390,7 +391,7 @@ if (ALL_TRANSACTIONS.length === 0) {
 export const transactionsMocks = [
     http.get(
         mockEndpoints.transactions,
-        withDelay(({ request }) => {
+        withDelay(({ request, params }) => {
             if (networkError) return HttpResponse.error();
 
             if (serverError) {
@@ -411,7 +412,7 @@ export const transactionsMocks = [
             const cursor = +(url.searchParams.get('cursor') ?? 0);
             const limit = +(url.searchParams.get('limit') ?? DEFAULT_PAGINATION_LIMIT);
 
-            const { transactions } = fetchTransactionsForRequest(request);
+            const { transactions } = fetchTransactionsForRequest(request, params);
 
             return HttpResponse.json({
                 data: transactions.slice(cursor, cursor + limit).map(tx => {
@@ -424,8 +425,8 @@ export const transactionsMocks = [
     ),
     http.get(
         mockEndpoints.transactionsTotals,
-        withDelay(({ request }) => {
-            const { periodHash, periodTransactions, transactions } = fetchTransactionsForRequest(request);
+        withDelay(({ request, params }) => {
+            const { periodHash, periodTransactions, transactions } = fetchTransactionsForRequest(request, params);
             const isTotalsForPeriod = periodTransactions.length === transactions.length;
             let totals = isTotalsForPeriod ? TRANSACTIONS_TOTALS_CACHE.get(periodHash) : undefined;
 
@@ -486,8 +487,8 @@ export const transactionsMocks = [
     ),
     http.get(
         mockEndpoints.downloadTransactions,
-        withDelay(({ request }) => {
-            const { transactions } = fetchTransactionsForRequest(request);
+        withDelay(({ request, params }) => {
+            const { transactions } = fetchTransactionsForRequest(request, params);
             const columnsParam = new URLSearchParams(new URL(request.url).searchParams).getAll('columns');
             const columns = (Object.keys(downloadFields) as ITransactionExportColumn[]).filter(column => columnsParam.includes(column));
 

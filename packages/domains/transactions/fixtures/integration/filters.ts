@@ -2,6 +2,7 @@ import { expectAnalyticsEvents } from '@integration-components/testing/playwrigh
 import { test, expect } from '@integration-components/testing/fixtures/eventDispatcher/events';
 import { BalanceAccountFilter, DateRangeFilter } from '@integration-components/testing/playwright/utils/filters';
 import { goToView } from './utils';
+import { BALANCE_ACCOUNTS } from '@integration-components/testing/fixtures/balanceAccounts';
 import {
     sharedTransactionsInsightsAnalyticsEventProperties,
     sharedTransactionsListAnalyticsEventProperties,
@@ -89,21 +90,19 @@ export const testBalanceAccountFilter = (options: { variant: FilterVariant }) =>
             const filter = new Filter(page);
             await filter.expand('clickButton');
             const selectedBalanceAccountId = await filter.selectFirstUnselected();
+            const selectedAccountKey = BALANCE_ACCOUNTS.find(account => account.id === selectedBalanceAccountId)?.accountKey;
+            expect(selectedAccountKey).toBeTruthy();
 
             await expect
-                .poll(() => transactionTotalsResponses.some(url => url.searchParams.get('balanceAccountId') === selectedBalanceAccountId))
+                .poll(() => transactionTotalsResponses.some(url => url.pathname.endsWith(`/${selectedAccountKey}/transactions/totals`)))
                 .toBe(true);
             expect(transactionListRequests).toEqual([]);
 
             await page.getByRole('radio', { name: 'Transactions', exact: true }).click();
             await expect(page.getByRole('radio', { name: 'Transactions', exact: true, checked: true })).toBeVisible();
-            await expect
-                .poll(() => transactionListRequests.some(url => url.searchParams.get('balanceAccountId') === selectedBalanceAccountId))
-                .toBe(true);
+            await expect.poll(() => transactionListRequests.some(url => url.pathname.endsWith(`/${selectedAccountKey}/transactions`))).toBe(true);
 
-            const selectedAccountRequests = transactionListRequests.filter(
-                url => url.searchParams.get('balanceAccountId') === selectedBalanceAccountId
-            );
+            const selectedAccountRequests = transactionListRequests.filter(url => url.pathname.endsWith(`/${selectedAccountKey}/transactions`));
             selectedAccountRequests.forEach(url => expect(url.searchParams.get('cursor')).toBeNull());
             await expect(page.getByRole('button', { name: /Previous page/i })).toBeDisabled();
         });

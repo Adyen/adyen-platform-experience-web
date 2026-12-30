@@ -8,7 +8,25 @@ import { _RequiresParameter } from '@integration-components/core/ConfigContext.t
 export type AllowedHttpMethods = 'get' | 'post';
 export type AvailableVersions = 1 | 2;
 
-type _EndpointUrl = reportsPaths & transactionsPathsV1 & transactionsPathsV2 & payoutsPaths & balanceAccountsPaths;
+type _WithoutAccountKeyParams<Operation> = Operation extends { parameters: { path: infer Path } }
+    ? 'accountKey' extends keyof Path
+        ? Omit<Operation, 'parameters'> & { parameters: Omit<Operation['parameters'], 'path'> & { path: Omit<Path, 'accountKey'> } }
+        : Operation
+    : Operation;
+
+// Transactions V1 keeps its legacy URLs without accountKey, although the regenerated contract only lists account-key URLs.
+type _WithoutAccountKey<Paths> = {
+    [Path in keyof Paths as Path extends `/v${infer Version}/{accountKey}${infer Rest}` ? `/v${Version}${Rest}` : never]: {
+        [Method in keyof Paths[Path]]: _WithoutAccountKeyParams<Paths[Path][Method]>;
+    };
+};
+
+type _EndpointUrl = reportsPaths &
+    transactionsPathsV1 &
+    _WithoutAccountKey<transactionsPathsV1> &
+    transactionsPathsV2 &
+    payoutsPaths &
+    balanceAccountsPaths;
 type _StripVersion<T extends keyof Record<string, any>> = T extends `/v${number}/${infer Rest}` ? `/${Rest}` : T;
 type _WithVersion<T extends string, V extends AvailableVersions = 1> = T extends `${infer Rest}` ? `/v${V}${Rest}` : `/v${V}${T}`;
 

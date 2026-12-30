@@ -15,34 +15,39 @@ export const analyticsEndpoints = {
 };
 
 export const transactionsOverviewComponentView = {
+    getAccounts: {
+        method: 'GET' as HttpMethod,
+        url: 'accounts',
+        versions: [1],
+    },
     getBalanceAccounts: {
         method: 'GET' as HttpMethod,
-        url: 'balanceAccounts',
+        url: '{accountKey}/balanceAccounts',
         versions: [1],
     },
     getBalances: {
         method: 'GET' as HttpMethod,
-        url: 'balanceAccounts/{balanceAccountId}/balances',
+        url: '{accountKey}/balances',
         versions: [1],
     },
     getTransaction: {
         method: 'GET' as HttpMethod,
-        url: 'transactions/{transactionId}',
+        url: '{accountKey}/transactions/{transactionId}',
         versions: [1, 2],
     },
     getTransactionTotals: {
         method: 'GET' as HttpMethod,
-        url: 'transactions/totals',
+        url: '{accountKey}/transactions/totals',
         versions: [1, 2],
     },
     getTransactions: {
         method: 'GET' as HttpMethod,
-        url: 'transactions',
+        url: '{accountKey}/transactions',
         versions: [1, 2],
     },
     downloadTransactions: {
         method: 'GET' as HttpMethod,
-        url: 'transactions/download',
+        url: '{accountKey}/transactions/download',
         versions: [1, 2],
     },
     ...analyticsEndpoints,
@@ -52,44 +57,54 @@ export const transactionsOverviewComponentManageRefunds = {
     ...transactionsOverviewComponentView,
     initiateRefund: {
         method: 'POST' as HttpMethod,
-        url: 'transactions/{transactionId}/refund',
+        url: '{accountKey}/transactions/{transactionId}/refundPayment',
         versions: [1],
     },
 };
 
 export const reportsOverviewComponentView = {
+    getAccounts: {
+        method: 'GET' as HttpMethod,
+        url: 'accounts',
+        versions: [1],
+    },
     downloadReport: {
         method: 'GET' as HttpMethod,
-        url: 'reports/download',
+        url: '{accountKey}/reports/download',
         versions: [1],
     },
     getBalanceAccounts: {
         method: 'GET' as HttpMethod,
-        url: 'balanceAccounts',
+        url: '{accountKey}/balanceAccounts',
         versions: [1],
     },
     getReports: {
         method: 'GET' as HttpMethod,
-        url: 'reports',
+        url: '{accountKey}/reports',
         versions: [1],
     },
     ...analyticsEndpoints,
 };
 
 export const payoutsOverviewComponentView = {
+    getAccounts: {
+        method: 'GET' as HttpMethod,
+        url: 'accounts',
+        versions: [1],
+    },
     getBalanceAccounts: {
         method: 'GET' as HttpMethod,
-        url: 'balanceAccounts',
+        url: '{accountKey}/balanceAccounts',
         versions: [1],
     },
     getPayout: {
         method: 'GET' as HttpMethod,
-        url: 'payouts/breakdown',
+        url: '{accountKey}/payouts/breakdown',
         versions: [1],
     },
     getPayouts: {
         method: 'GET' as HttpMethod,
-        url: 'payouts',
+        url: '{accountKey}/payouts',
         versions: [1],
     },
     ...analyticsEndpoints,
@@ -98,7 +113,7 @@ export const payoutsOverviewComponentView = {
 export const cashOutComponentView = {
     getBalanceAccounts: {
         method: 'GET' as HttpMethod,
-        url: 'balanceAccounts',
+        url: '{accountKey}/balanceAccounts',
         versions: [1],
     },
     getAccounts: {
@@ -144,112 +159,127 @@ export const cashOutComponentManage = {
 };
 
 export const capitalComponentManage = {
+    getAccounts: {
+        method: 'GET' as HttpMethod,
+        url: 'accounts',
+        versions: [1],
+    },
     anaCreditActionDetails: {
         method: 'GET' as HttpMethod,
-        url: 'capital/grants/missingActions/anaCredit',
+        url: '{accountKey}/capital/grants/missingActions/anaCredit',
         versions: [1],
     },
     createGrantOffer: {
         method: 'POST' as HttpMethod,
-        url: 'capital/grantOffers/create',
+        url: '{accountKey}/capital/grantOffers/create',
         versions: [1, 2],
     },
     getDynamicGrantOffer: {
         method: 'GET' as HttpMethod,
-        url: 'capital/grantOffers/dynamic',
+        url: '{accountKey}/capital/grantOffers/dynamic',
         versions: [1, 2],
     },
     getDynamicGrantOffersConfiguration: {
         method: 'GET' as HttpMethod,
-        url: 'capital/grantOffers/dynamic/configuration',
+        url: '{accountKey}/capital/grantOffers/dynamic/configuration',
         versions: [1, 2],
     },
     getGrants: {
         method: 'GET' as HttpMethod,
-        url: 'capital/grants',
+        url: '{accountKey}/capital/grants',
         versions: [1],
     },
     getCapitalState: {
         method: 'GET' as HttpMethod,
-        url: 'capital/capitalState',
+        url: '{accountKey}/capital/capitalState',
         versions: [1],
     },
     getOnboardingConfiguration: {
         method: 'GET' as HttpMethod,
-        url: 'capital/onboardingConfiguration',
+        url: '{accountKey}/capital/onboardingConfiguration',
         versions: [1],
     },
     requestFunds: {
         method: 'POST' as HttpMethod,
-        url: 'capital/grants/{grantOfferId}',
+        url: '{accountKey}/capital/grants/{grantOfferId}',
         versions: [1],
     },
     signToSActionDetails: {
         method: 'GET' as HttpMethod,
-        url: 'capital/grants/missingActions/signToS',
+        url: '{accountKey}/capital/grants/missingActions/signToS',
         versions: [1],
     },
     ...analyticsEndpoints,
 };
 
 export const disputesComponentManage = {
+    getAccounts: {
+        method: 'GET' as HttpMethod,
+        url: 'accounts',
+        versions: [1],
+    },
     acceptDispute: {
         method: 'POST' as HttpMethod,
-        url: 'disputes/{disputePspReference}/accept',
+        url: '{accountKey}/disputes/{disputePspReference}/accept',
         versions: [1],
     },
     defendDispute: {
         method: 'POST' as HttpMethod,
-        url: 'disputes/{disputePspReference}/defend',
+        url: '{accountKey}/disputes/{disputePspReference}/defend',
         versions: [1],
     },
     downloadDefenseDocument: {
         method: 'GET' as HttpMethod,
-        url: 'disputes/{disputePspReference}/documents/download',
+        url: '{accountKey}/disputes/{disputePspReference}/documents/download',
         versions: [1],
     },
     getApplicableDefenseDocuments: {
         method: 'GET' as HttpMethod,
-        url: 'disputes/{disputePspReference}/documents',
+        url: '{accountKey}/disputes/{disputePspReference}/documents/required',
         versions: [1],
     },
     getBalanceAccounts: {
         method: 'GET' as HttpMethod,
-        url: 'balanceAccounts',
+        url: '{accountKey}/balanceAccounts',
         versions: [1],
     },
     getDisputeDetail: {
         method: 'GET' as HttpMethod,
-        url: 'disputes/{disputePspReference}',
+        url: '{accountKey}/disputes/{disputePspReference}',
         versions: [1],
     },
     getDisputeList: {
         method: 'GET' as HttpMethod,
-        url: 'disputes',
+        url: '{accountKey}/disputes',
         versions: [1],
     },
     ...analyticsEndpoints,
 };
 
 export const payByLinkComponentView = {
+    getAccounts: {
+        method: 'GET' as HttpMethod,
+        url: 'accounts',
+        versions: [1],
+    },
     getPaymentLinks: {
         method: 'GET' as HttpMethod,
-        url: 'paybylink/paymentLinks',
+        url: '{accountKey}/paybylink/paymentLinks',
         versions: [1],
     },
     getPayByLinkStores: {
         method: 'GET' as HttpMethod,
-        url: 'stores',
+        url: '{accountKey}/paybylink/stores',
         versions: [1],
     },
     payByLinkFilters: {
         method: 'GET' as HttpMethod,
-        url: 'paybylink/filters',
+        url: '{accountKey}/paybylink/filters',
         versions: [1],
     },
     getPayByLinkPaymentLinkById: {
         method: 'GET' as HttpMethod,
-        url: 'paybylink/paymentLinks/{paymentLinkId}',
+        url: '{accountKey}/paybylink/paymentLinks/{paymentLinkId}',
         versions: [1],
     },
     ...analyticsEndpoints,
@@ -259,61 +289,66 @@ export const payByLinkComponentManageLinks = {
     ...payByLinkComponentView,
     countries: {
         method: 'GET' as HttpMethod,
-        url: 'paybylink/countries',
+        url: '{accountKey}/paybylink/countries',
         versions: [1],
     },
     currencies: {
         method: 'GET' as HttpMethod,
-        url: 'paybylink/currencies',
+        url: '{accountKey}/paybylink/currencies',
         versions: [1],
     },
     expirePayByLinkPaymentLink: {
         method: 'POST' as HttpMethod,
-        url: 'paybylink/paymentLinks/{paymentLinkId}/expire',
+        url: '{accountKey}/paybylink/paymentLinks/{paymentLinkId}/expire',
         versions: [1],
     },
     getPayByLinkSettings: {
         method: 'GET' as HttpMethod,
-        url: 'paybylink/settings/{storeId}',
+        url: '{accountKey}/paybylink/settings/{storeId}',
         versions: [1],
     },
     createPBLPaymentLink: {
         method: 'POST' as HttpMethod,
-        url: 'paybylink/paymentLinks',
+        url: '{accountKey}/paybylink/paymentLinks/{storeId}',
         versions: [1],
     },
     getPayByLinkConfiguration: {
         method: 'GET' as HttpMethod,
-        url: 'paybylink/paymentLinks/{storeId}/configuration',
+        url: '{accountKey}/paybylink/paymentLinks/{storeId}/configuration',
         versions: [1],
     },
     ...analyticsEndpoints,
 };
 
 export const payByLinkComponentManageSettings = {
+    getAccounts: {
+        method: 'GET' as HttpMethod,
+        url: 'accounts',
+        versions: [1],
+    },
     getPayByLinkStores: {
         method: 'GET' as HttpMethod,
-        url: 'stores',
+        url: '{accountKey}/paybylink/stores',
         versions: [1],
     },
     getPayByLinkSettings: {
         method: 'GET' as HttpMethod,
-        url: 'paybylink/settings/{storeId}',
+        url: '{accountKey}/paybylink/settings/{storeId}',
         versions: [1],
     },
     savePayByLinkSettings: {
         method: 'POST' as HttpMethod,
-        url: 'paybylink/settings/{storeId}',
+        url: '{accountKey}/paybylink/settings/{storeId}',
         versions: [1],
     },
     getPayByLinkTheme: {
         method: 'GET' as HttpMethod,
-        url: 'paybylink/themes/{storeId}',
+        url: '{accountKey}/paybylink/themes/{storeId}',
         versions: [1],
     },
     updatePayByLinkTheme: {
         method: 'POST' as HttpMethod,
-        url: 'paybylink/themes/{storeId}',
+        url: '{accountKey}/paybylink/themes/{storeId}',
         versions: [1],
     },
     ...analyticsEndpoints,

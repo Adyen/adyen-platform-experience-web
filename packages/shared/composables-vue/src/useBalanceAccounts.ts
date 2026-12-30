@@ -2,9 +2,11 @@ import { ref, watch, computed, onScopeDispose } from 'vue';
 import { EMPTY_OBJECT, isFunction } from '@integration-components/utils';
 import type { IBalanceAccountBase } from '@integration-components/types';
 import { useConfigContext } from '@integration-components/core/vue';
+import { useSessionAccountKey } from './useSessionAccountKey';
 
-const cache = new WeakMap<(...args: any[]) => any, IBalanceAccountBase[]>();
-const pendingRequests = new WeakMap<(...args: any[]) => any, Promise<IBalanceAccountBase[]>>();
+type BalanceAccountsEndpoint = NonNullable<ReturnType<typeof useConfigContext>['endpoints']['getBalanceAccounts']>;
+const cache = new WeakMap<BalanceAccountsEndpoint, Map<string | undefined, IBalanceAccountBase[]>>();
+const pendingRequests = new WeakMap<BalanceAccountsEndpoint, Map<string | undefined, Promise<IBalanceAccountBase[]>>>();
 
 /**
  * Fetches the list of balance accounts once per endpoint (cached by endpoint callable reference),
@@ -12,6 +14,7 @@ const pendingRequests = new WeakMap<(...args: any[]) => any, Promise<IBalanceAcc
  */
 export function useBalanceAccounts(balanceAccountId?: () => string | undefined, enabled?: () => boolean | undefined) {
     const config = useConfigContext();
+    const sessionAccountKey = useSessionAccountKey();
 
     const getBalanceAccounts = computed(() => config.endpoints.getBalanceAccounts);
     const allBalanceAccounts = ref<IBalanceAccountBase[] | undefined>(undefined);
@@ -21,10 +24,11 @@ export function useBalanceAccounts(balanceAccountId?: () => string | undefined, 
 
     async function runFetch() {
         const fn = getBalanceAccounts.value;
+        const accountKey = sessionAccountKey.value;
         const isEnabled = (enabled?.() ?? true) !== false;
         if (!isFunction(fn) || !isEnabled) return;
 
-        const cached = cache.get(fn);
+        const cached = cache.get(fn)?.get(accountKey);
         if (cached) {
             allBalanceAccounts.value = cached;
             isFetching.value = false;
@@ -37,17 +41,21 @@ export function useBalanceAccounts(balanceAccountId?: () => string | undefined, 
         error.value = undefined;
 
         try {
-            let pending = pendingRequests.get(fn);
+            const requests = pendingRequests.get(fn) ?? new Map<string | undefined, Promise<IBalanceAccountBase[]>>();
+            pendingRequests.set(fn, requests);
+            let pending = requests.get(accountKey);
             if (!pending) {
                 pending = Promise.resolve()
-                    .then(() => fn(EMPTY_OBJECT))
+                    .then(() => fn(EMPTY_OBJECT, { path: { accountKey } }))
                     .then(response => {
                         const data = Array.isArray(response?.data) ? (response.data as IBalanceAccountBase[]) : [];
-                        cache.set(fn, data);
+                        const cachedAccounts = cache.get(fn) ?? new Map<string | undefined, IBalanceAccountBase[]>();
+                        cachedAccounts.set(accountKey, data);
+                        cache.set(fn, cachedAccounts);
                         return data;
                     })
-                    .finally(() => pendingRequests.delete(fn));
-                pendingRequests.set(fn, pending);
+                    .finally(() => requests.delete(accountKey));
+                requests.set(accountKey, pending);
             }
 
             const data = await pending;
@@ -60,9 +68,10 @@ export function useBalanceAccounts(balanceAccountId?: () => string | undefined, 
     }
 
     watch(
-        [getBalanceAccounts, () => enabled?.()],
+        [getBalanceAccounts, sessionAccountKey, () => enabled?.()],
         () => {
             runId += 1;
+            allBalanceAccounts.value = undefined;
             if (enabled?.() === false || !isFunction(getBalanceAccounts.value)) {
                 isFetching.value = false;
                 return;
@@ -81,7 +90,12 @@ export function useBalanceAccounts(balanceAccountId?: () => string | undefined, 
         return allBalanceAccounts.value?.filter(account => !id || id === account.id);
     });
 
-    return { balanceAccounts, isFetching, error } as const;
+    const selectedBalanceAccountKey = computed(() => {
+        const id = balanceAccountId?.();
+        return id ? allBalanceAccounts.value?.find(account => account.id === id)?.accountKey : undefined;
+    });
+
+    return { balanceAccounts, selectedBalanceAccountKey, isFetching, error } as const;
 }
 
 export default useBalanceAccounts;
