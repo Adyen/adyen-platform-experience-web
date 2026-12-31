@@ -12,19 +12,28 @@ export function useStoreTermsAndConditions(selectedStore: Ref<string | undefined
     const isFetching = ref(false);
     const error = ref<AdyenPlatformExperienceError | undefined>(undefined);
 
+    let latestRequestId = 0;
+
     async function run() {
+        const requestId = ++latestRequestId;
         const fn = getPayByLinkSettings.value;
         const store = selectedStore.value;
-        if (!isFunction(fn) || !enabled.value || !store) return;
+
+        error.value = undefined;
+        raw.value = undefined;
+        if (!isFunction(fn) || !enabled.value || !store) {
+            isFetching.value = false;
+            return;
+        }
 
         isFetching.value = true;
-        error.value = undefined;
         try {
-            raw.value = await fn(EMPTY_OBJECT, { path: { storeId: store } });
+            const response = await fn(EMPTY_OBJECT, { path: { storeId: store } });
+            if (requestId === latestRequestId) raw.value = response;
         } catch (e) {
-            error.value = e as AdyenPlatformExperienceError;
+            if (requestId === latestRequestId) error.value = e as AdyenPlatformExperienceError;
         } finally {
-            isFetching.value = false;
+            if (requestId === latestRequestId) isFetching.value = false;
         }
     }
 
