@@ -9,7 +9,7 @@ Domain docs exist for three readers: a **host integrator** who mounts components
 - **Put each fact in one place.** Link to it from elsewhere instead of repeating it. Link shared topics (Core setup, auth sessions, customization, translations, testing) to the repository guides instead of restating them.
 - **Stay proportionate.** A simple component gets short sections; a complex one gets more rules and flows. Length follows complexity, but every guide keeps its standard headings.
 - **Explain why when it is not obvious.** A rule is easier to keep when the reader knows what it protects.
-- **Age well.** Link files and name symbols; avoid line anchors, exhaustive file lists, and narrating every branch.
+- **Age well.** Link files and name symbols. For public exports, link to the publish barrel (e.g. `publish/src/index.ts`), not implementation files. Avoid line anchors, exhaustive file lists, and narrating every branch.
 
 ## Content to consider
 

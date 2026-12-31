@@ -40,7 +40,7 @@
 - [ ] Integration has required public props, styles, a stable mount target, and cleanup; no internal wiring props.
 - [ ] Internal-only props and embedding callbacks live in architecture; public-type/runtime mismatches have a clear caveat rather than an invented public API.
 - [ ] Examples do not accidentally mount multiple instances into one target.
-- [ ] Architecture separates code navigation from actionable change locations.
+- [ ] Architecture separates code navigation from actionable change locations; the public exports row in "Where to start" links to the publish barrel (e.g. `publish/src/index.ts`), not an implementation file.
 - [ ] “Where to make a change” links shared Stories and tests guidance.
 - [ ] Stories, fixtures, mocks, tests, and translation paths actually exist.
 - [ ] Behaviors explain non-obvious conditions, resets, failures, and precedence without duplicating flows.

@@ -186,7 +186,7 @@ The flows below rely on the rules in [behaviors](behaviors.md); props and setup 
 
 ## Where to start
 
-<Looking for | Start here. Always include rows for public exports and constructor types, mounting, user-facing text, mock requests and scenario data, and stories and tests, plus component-specific rows.>
+<Looking for | Start here. Always include rows for public exports (link to the publish barrel, e.g. `publish/src/index.ts`) and constructor types, mounting, user-facing text, mock requests and scenario data, and stories and tests, plus component-specific rows.>
 
 ## Where to make a change
 
