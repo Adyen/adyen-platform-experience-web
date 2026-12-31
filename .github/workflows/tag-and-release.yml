@@ -105,7 +105,7 @@ jobs:
 
       - name: Push tags and create a release
         id: changesets
-        uses: changesets/action@v1
+        uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0
         with:
           publish: pnpx @changesets/cli@2.29.8 tag
         env:
