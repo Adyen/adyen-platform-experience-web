@@ -167,6 +167,46 @@ describe('useStoreTermsAndConditions', () => {
         expect(data.value).toEqual(NO_TERMS);
     });
 
+    describe.each([
+        { change: 'the section is disabled', disable: true },
+        { change: 'the store is cleared', disable: false },
+    ])('when $change after a request', ({ disable }) => {
+        test('clears the error of a failed request', async () => {
+            const { data, enabled, error, selectedStore } = setup();
+            const failure = new Error('Store A failed');
+            await settle(0, { error: failure });
+            expect(error.value).toBe(failure);
+
+            if (disable) enabled.value = false;
+            else selectedStore.value = undefined;
+            await nextTick();
+
+            expect(error.value).toBeUndefined();
+            expect(data.value).toEqual(NO_TERMS);
+        });
+
+        test('clears the loaded terms and fetches again once available', async () => {
+            const { data, enabled, isFetching, selectedStore } = setup();
+            await settle(0, { data: TERMS_A });
+            expect(data.value).toEqual(TERMS_A);
+
+            if (disable) enabled.value = false;
+            else selectedStore.value = undefined;
+            await nextTick();
+
+            expect(data.value).toEqual(NO_TERMS);
+            expect(isFetching.value).toBe(false);
+
+            enabled.value = true;
+            selectedStore.value = STORE_A;
+            await nextTick();
+            expect(requestedStores()).toEqual([STORE_A, STORE_A]);
+
+            await settle(1, { data: TERMS_A });
+            expect(data.value).toEqual(TERMS_A);
+        });
+    });
+
     test('fetches again when enabled after being disabled during a request', async () => {
         const { data, enabled, isFetching } = setup();
         enabled.value = false;

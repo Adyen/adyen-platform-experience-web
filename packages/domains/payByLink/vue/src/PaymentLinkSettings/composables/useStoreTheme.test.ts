@@ -168,6 +168,46 @@ describe('useStoreTheme', () => {
         expect(theme.value).toEqual({});
     });
 
+    describe.each([
+        { change: 'the section is disabled', disable: true },
+        { change: 'the store is cleared', disable: false },
+    ])('when $change after a request', ({ disable }) => {
+        test('clears the error of a failed request', async () => {
+            const { enabled, error, selectedStore, theme } = setup();
+            const failure = new Error('Store A failed');
+            await settle(0, { error: failure });
+            expect(error.value).toBe(failure);
+
+            if (disable) enabled.value = false;
+            else selectedStore.value = undefined;
+            await nextTick();
+
+            expect(error.value).toBeUndefined();
+            expect(theme.value).toEqual({});
+        });
+
+        test('clears the loaded theme and fetches again once available', async () => {
+            const { enabled, isFetching, selectedStore, theme } = setup();
+            await settle(0, { data: RESPONSE_A });
+            expect(theme.value).toEqual(THEME_A);
+
+            if (disable) enabled.value = false;
+            else selectedStore.value = undefined;
+            await nextTick();
+
+            expect(theme.value).toEqual({});
+            expect(isFetching.value).toBe(false);
+
+            enabled.value = true;
+            selectedStore.value = STORE_A;
+            await nextTick();
+            expect(requestedStores()).toEqual([STORE_A, STORE_A]);
+
+            await settle(1, { data: RESPONSE_A });
+            expect(theme.value).toEqual(THEME_A);
+        });
+    });
+
     test('fetches again when enabled after being disabled during a request', async () => {
         const { enabled, isFetching, theme } = setup();
         enabled.value = false;

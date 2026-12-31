@@ -19,14 +19,15 @@ export function useStoreTheme(selectedStore: Ref<string | undefined>, enabled: R
         const requestId = ++latestRequestId;
         const fn = getPayByLinkTheme.value;
         const store = selectedStore.value;
+
+        error.value = undefined;
+        data.value = undefined;
         if (!isFunction(fn) || !enabled.value || !store) {
             isFetching.value = false;
             return;
         }
 
         isFetching.value = true;
-        error.value = undefined;
-        data.value = undefined;
         try {
             const response = await fn(EMPTY_OBJECT, { path: { storeId: store } });
             if (requestId === latestRequestId) data.value = response;

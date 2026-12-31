@@ -25,4 +25,22 @@ test.describe('Error - Terms and Conditions Error', () => {
         const refreshButton = page.getByRole('button', { name: 'Refresh' });
         await expect(refreshButton).toBeVisible();
     });
+
+    test('Should display the save button when opening the theme after terms and conditions fail', async ({ page }) => {
+        await goToStory(page, { id: STORY_ID });
+
+        const termsNavButton = page.getByRole('button', { name: 'Terms and conditions' });
+        await termsNavButton.click();
+
+        await expect(page.getByText('We couldn’t load your payment links terms and conditions URL.')).toBeVisible();
+
+        const saveButton = page.getByRole('button', { name: 'Save' });
+        await expect(saveButton).not.toBeVisible();
+
+        const themeNavButton = page.getByRole('button', { name: 'Theme' });
+        await themeNavButton.click();
+
+        await expect(page.getByRole('textbox', { name: 'Brand name' })).toBeVisible();
+        await expect(saveButton).toBeVisible();
+    });
 });

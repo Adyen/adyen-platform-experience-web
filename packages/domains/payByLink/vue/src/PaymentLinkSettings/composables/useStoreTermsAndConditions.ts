@@ -18,14 +18,15 @@ export function useStoreTermsAndConditions(selectedStore: Ref<string | undefined
         const requestId = ++latestRequestId;
         const fn = getPayByLinkSettings.value;
         const store = selectedStore.value;
+
+        error.value = undefined;
+        raw.value = undefined;
         if (!isFunction(fn) || !enabled.value || !store) {
             isFetching.value = false;
             return;
         }
 
         isFetching.value = true;
-        error.value = undefined;
-        raw.value = undefined;
         try {
             const response = await fn(EMPTY_OBJECT, { path: { storeId: store } });
             if (requestId === latestRequestId) raw.value = response;

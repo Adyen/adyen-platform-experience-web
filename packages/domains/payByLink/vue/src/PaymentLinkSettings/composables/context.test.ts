@@ -136,6 +136,23 @@ describe.each(SECTIONS)('providePaymentLinkSettings switching stores in $item', 
         expect(savedForStoreB).not.toContainEqual(saved(STORE_A));
     });
 
+    test('clears the error of a failed section when opening the other section', async () => {
+        endpoints.getPayByLinkTheme.mockResolvedValue({});
+        endpoints.getPayByLinkSettings.mockResolvedValue({ termsOfServiceUrl: '' });
+        const sectionError = item === menuItem.theme ? context.themeError : context.termsAndConditionsError;
+        const failure = new Error('Store A failed');
+        requests[0]!.response.reject(failure);
+        await flush();
+        expect(sectionError.value).toBe(failure);
+
+        context.setSelectedMenuItem(otherItem);
+        await flush();
+
+        expect(context.isLoadingContent.value).toBe(false);
+        expect(context.themeError.value).toBeUndefined();
+        expect(context.termsAndConditionsError.value).toBeUndefined();
+    });
+
     test('stops loading the section left during its request', async () => {
         endpoints.getPayByLinkTheme.mockResolvedValue({});
         endpoints.getPayByLinkSettings.mockResolvedValue({ termsOfServiceUrl: '' });
