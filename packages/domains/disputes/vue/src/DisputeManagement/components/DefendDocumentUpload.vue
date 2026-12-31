@@ -82,6 +82,13 @@ const availableOptionalDocuments = computed<SelectDropdownItem[]>(() => {
     }));
 });
 
+const availableOneOrMoreDocuments = computed<SelectDropdownItem[]>(() =>
+    oneOrMoreDocuments.value.map(document => ({
+        ...document,
+        disabled: optionalSelectedDocuments.value.includes(document.id),
+    }))
+);
+
 const canAddOptionalDocument = computed(() => {
     const optionalDocumentsCount = optionalDocuments.value.length + Math.max(0, oneOrMoreDocuments.value.length - 1);
     return optionalDocumentsCount > 0 && optionalDocumentsCount !== optionalSelectedDocuments.value.length && !isSubmittingDefense.value;
@@ -110,7 +117,7 @@ function getOnlyAvailableDocumentType(documents: SelectDropdownItem[]) {
 }
 
 watch(
-    [oneOrMoreDocuments, oneOrMoreSelectedDocument],
+    [availableOneOrMoreDocuments, oneOrMoreSelectedDocument],
     ([documents, selectedDocument]) => {
         const documentType = getOnlyAvailableDocumentType(documents);
 
@@ -245,7 +252,7 @@ const uploadActionButtons = computed(() => [
                         {{ i18n.get('disputes.management.defend.documentTypes.required') }}
                     </BentoTypography>
                     <SelectDropdown
-                        :items="oneOrMoreDocuments"
+                        :items="availableOneOrMoreDocuments"
                         :model-value="oneOrMoreSelectedDocument"
                         :placeholder="i18n.get('disputes.management.defend.documentSelect.a11yLabel')"
                         :disabled="isSubmittingDefense"
