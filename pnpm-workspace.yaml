@@ -59,7 +59,7 @@ overrides:
   "typescript": "catalog:"
   "uuid": "11.1.1"
   "webpack": "catalog:"
-  "ws": "8.21.0"
+  "ws": "8.23.4"
 minimumReleaseAgeExclude:
   - "@adyen/*"
   - "@storybook/builder-vite@10.6.2"
