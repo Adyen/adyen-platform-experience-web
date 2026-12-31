@@ -1,4 +1,5 @@
-import { onUnmounted, ref, type Ref } from 'vue';
+import { onUnmounted, ref, watch, type Ref } from 'vue';
+import { useAbortController } from '@integration-components/composables-vue';
 import { useConfigContext } from '@integration-components/core/vue';
 import { isFunction, isUndefined } from '@integration-components/utils';
 import type { EndpointHttpCallables } from '@integration-components/core';
@@ -38,7 +39,14 @@ export function useSaveAction({
     navigateBack,
 }: UseSaveActionParams) {
     const { updatePayByLinkTheme, savePayByLinkSettings } = useConfigContext().endpoints;
+    const { abort, createSignal } = useAbortController();
     const navigationTimeout = ref<ReturnType<typeof setTimeout>>();
+
+    // Ignore the reply of a save once its form is no longer shown. The signal is not sent, so the save itself still completes.
+    watch([activeMenuItem, selectedStore], () => {
+        abort();
+        clearTimeout(navigationTimeout.value);
+    });
 
     onUnmounted(() => {
         if (navigationTimeout.value) clearTimeout(navigationTimeout.value);
@@ -58,12 +66,14 @@ export function useSaveAction({
         if (!store || isUndefined(currentPayload) || !getIsValid() || !isThemePayload(currentPayload)) return;
         if (!isFunction(updatePayByLinkTheme)) return;
 
+        const signal = createSignal();
         setIsSaving(true);
         try {
             const data = await updatePayByLinkTheme(
                 { contentType: 'multipart/form-data', body: currentPayload as unknown as UpdatePayByLinkThemeRequest['body'] },
                 { path: { storeId: store } }
             );
+            if (signal.aborted) return;
             const themeData = { brandName: data?.brandName, logo: data?.logoUrl, fullWidthLogo: data?.fullWidthLogoUrl };
             setSavedData(themeData);
             setPayload(getThemePayload(themeData));
@@ -71,6 +81,7 @@ export function useSaveAction({
             setIsSaveSuccess(true);
             setIsSaving(false);
         } catch {
+            if (signal.aborted) return;
             setIsSaveError(true);
             setIsSaveSuccess(false);
             setIsSaving(false);
@@ -83,12 +94,14 @@ export function useSaveAction({
         if (!store || isUndefined(currentPayload) || !getIsValid() || isThemePayload(currentPayload)) return;
         if (!isFunction(savePayByLinkSettings)) return;
 
+        const signal = createSignal();
         setIsSaving(true);
         try {
             const data = await savePayByLinkSettings(
                 { contentType: 'application/json', body: currentPayload as unknown as SavePayByLinkSettingsRequest['body'] },
                 { path: { storeId: store } }
             );
+            if (signal.aborted) return;
             const savedData = !data || !data.termsOfServiceUrl ? { termsOfServiceUrl: '' } : data;
             setSavedData(savedData);
             setPayload(savedData);
@@ -96,6 +109,7 @@ export function useSaveAction({
             setIsSaveSuccess(true);
             onSaveComplete();
         } catch {
+            if (signal.aborted) return;
             setIsSaveError(true);
             setIsSaveSuccess(false);
             setIsSaving(false);
